@@ -11,7 +11,7 @@ export function Finder({ graph, hrefOf = (id) => `/family/${graph.familyOf(id)}?
   const box = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const items: Item[] = useMemo(
-    () => [...graph.families.map((f) => familyItem(f, "Family")), ...peopleItems(graph, graph.people.filter((p) => graph.familyOf(p.id)))],
+    () => [...graph.families.map((f) => familyItem(f)), ...peopleItems(graph, graph.people.filter((p) => graph.familyOf(p.id)))],
     [graph],
   );
   return (

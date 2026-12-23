@@ -107,7 +107,7 @@ export async function updatePerson(personId: string, form: FormData) {
     if (!birthName) throw new Refused("Add a name.");
     const birth = readDate(form, "birth");
     const death = readDate(form, "death");
-    if (birth && death && isBefore(death, birth)) throw new Refused("They can’t have died before they were born.");
+    if (birth && death && isBefore(death, birth)) throw new Refused("These dates don’t fit together. The last one is before they were born.");
     const order = text(form, "order");
     if (order && !/^[1-9]\d?$/.test(order)) throw new Refused("Order among brothers and sisters should be a number, such as 2.");
     const homeFamilyId = text(form, "family") || null;
@@ -130,8 +130,8 @@ export async function updatePerson(personId: string, form: FormData) {
           homeFamilyId,
         })
         .where(eq(person.id, personId));
-      await saveMoment(tx, user.id, { personId }, "birth", birth, await savePlace(tx, user.id, form, "birth-place"));
-      await saveMoment(tx, user.id, { personId }, "death", death, await savePlace(tx, user.id, form, "death-place"));
+      await saveMoment(tx, user.id, { personId }, "birth", birth, await savePlace(tx, user, form, "birth-place"));
+      await saveMoment(tx, user.id, { personId }, "death", death, await savePlace(tx, user, form, "death-place"));
     });
     revalidatePath("/", "layout");
   });

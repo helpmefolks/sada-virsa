@@ -91,6 +91,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     stage.style.setProperty("--view", `translate(${v.x}px, ${v.y}px) scale(${v.s})`);
     stage.style.setProperty("--k", clamp(0.86 / v.s, 1, 1.25).toFixed(3));
     stage.toggleAttribute("data-far", v.s < 0.42);
+    stage.toggleAttribute("data-near", v.s >= 0.58);
   };
   const held = ({ x, y, s }: View) => {
     const l = tree();
@@ -131,7 +132,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     if (fit >= least) {
       // Start lower if the oldest people would stand under the family's name
       const left = innerWidth / 2 + (Math.min(...l.hills[0].busy.map(([x]) => x)) - (l.x0 + l.x1) / 2) * fit;
-      if (!isPhone() && left < 450) p.t = 130;
+      if (!isPhone() && left < 560) p.t = 130;
       const middle = p.t + (innerHeight - p.t - p.b) / 2;
       const room = (innerHeight - p.t - p.b) / (l.y1 - l.y0);
       return look((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, innerWidth / 2, middle, Math.max(least, Math.min(fit, room)));
@@ -155,6 +156,17 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     const phone = isPhone();
     const panel = phone ? 0 : Math.min(460, innerWidth * 0.4);
     glide(look(x, y, (innerWidth - panel) / 2, innerHeight * (phone ? 0.2 : 0.46), phone ? 0.6 : clamp(now.s, 0.78, 1)), ms);
+  };
+  // Close enough to see all of these spots. If they would be too small to read, the first one goes in the middle
+  const around = (spots: { x: number; y: number }[]) => {
+    if (!spots.length) return;
+    const p = pads();
+    const [xs, ys] = [spots.map((q) => q.x), spots.map((q) => q.y)];
+    const [x0, x1, y0, y1] = [Math.min(...xs) - 90, Math.max(...xs) + 90, Math.min(...ys) - 80, Math.max(...ys) + 170];
+    const fit = Math.min((innerWidth - p.l - p.r) / (x1 - x0), (innerHeight - p.t - p.b) / (y1 - y0));
+    const s = clamp(fit, isPhone() ? 0.42 : 0.5, clamp(now.s, 0.6, 0.95));
+    const [x, y] = fit < s ? [spots[0].x, spots[0].y] : [(x0 + x1) / 2, (y0 + y1) / 2];
+    glide(held(look(x, y, innerWidth / 2, p.t + (innerHeight - p.t - p.b) / 2, s)), 900);
   };
   const zoomBy = (k: number) => glide(held(zoomed(now, innerWidth / 2, innerHeight / 2, now.s * k)), 250);
 
@@ -222,6 +234,6 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   }, on);
   addEventListener("resize", () => set(held(now)), on);
 
-  return { home, settle, show, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };
+  return { home, settle, show, around, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };
 }
 export type Camera = ReturnType<typeof createCamera>;

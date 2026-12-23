@@ -16,7 +16,7 @@ const loose = (date: string | null, precision: Precision | null): LooseDate | nu
 export const load = cache(async () => {
   const [families, rows, marriages, links, owners, places, events, pictures, inPhotos, stories, inStories] = await Promise.all([
     db
-      .select({ id: family.id, surname: family.surname, origin: family.origin, landscape: family.landscape })
+      .select({ id: family.id, surname: family.surname, origin: family.origin, fromId: family.ancestralPlaceId, landscape: family.landscape })
       .from(family)
       .where(isNull(family.deletedAt))
       .orderBy(asc(family.surname)),
@@ -39,7 +39,7 @@ export const load = cache(async () => {
       .where(isNull(parentChild.deletedAt))
       .orderBy(asc(parentChild.createdAt), asc(parentChild.id)),
     db.select().from(familyOwner),
-    db.select({ id: place.id, name: place.name }).from(place).where(isNull(place.deletedAt)).orderBy(asc(place.name)),
+    db.select({ id: place.id, name: place.name, district: place.district, state: place.state, country: place.country }).from(place).where(isNull(place.deletedAt)).orderBy(asc(place.name)),
     db
       .select()
       .from(event)
@@ -50,13 +50,14 @@ export const load = cache(async () => {
     db.select({ story, author: user.name }).from(story).innerJoin(user, eq(user.id, story.authorId)).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt)),
     db.select().from(storyPerson),
   ]);
-  const placeNames = new Map(places.map((p) => [p.id, p.name]));
-  const placeOf = (id: string | null) => (id ? (placeNames.get(id) ?? null) : null);
+  const placesById = new Map(places.map((p) => [p.id, p]));
+  const placeOf = (id: string | null) => (id ? (placesById.get(id) ?? null) : null);
+  const used = new Set([...families.map((f) => f.fromId), ...rows.flatMap((r) => [r.bl, r.dl]), ...[...marriages, ...events, ...pictures].map((x) => x.placeId)]);
   const photos = await Promise.all(pictures.map(async (m) => ({ ...m, ...(await photoLinks(m.fileKey)) })));
   const smallOf = new Map(photos.map((p) => [p.id, p.small]));
   const here = new Set(rows.map((r) => r.person.id));
   const world: World = {
-    families,
+    families: families.map(({ fromId, ...f }) => ({ ...f, from: placeOf(fromId) })),
     people: rows.map(({ person: p, bd, bp, bl, dd, dp, dl }) => ({
       id: p.id,
       homeFamilyId: families.some((f) => f.id === p.homeFamilyId) ? p.homeFamilyId : null,
@@ -106,7 +107,7 @@ export const load = cache(async () => {
       author,
       people: inStories.filter((t) => t.storyId === s.id && here.has(t.personId)).map((t) => t.personId),
     })),
-    places: places.map((p) => p.name),
+    places: places.filter((p) => used.has(p.id)),
   };
   const linked = new Map(rows.flatMap(({ person: p }) => (p.linkedUserId ? [[p.linkedUserId, p.id] as const] : [])));
   return { world, graph: connect(world), owners, linked };
@@ -149,7 +150,7 @@ export async function loadEverything() {
         };
       };
       const tables = {
-        families: sheet(family, families, [], () => ({})),
+        families: sheet(family, families, ["comes_from"], (f) => ({ comes_from: look(placeName, f.ancestralPlaceId) })),
         people: sheet(person, people, ["family"], (p) => ({ family: look(familyName, p.homeFamilyId) })),
         "parents-and-children": sheet(parentChild, links, ["parent", "child"], (l) => ({ parent: look(personName, l.parentId), child: look(personName, l.childId) })),
         marriages: sheet(marriage, marriages, ["couple"], (m) => ({ couple: couple.get(m.id) })),

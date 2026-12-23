@@ -12,17 +12,18 @@ type Props = {
   items: Item[];
   name?: string; // sends the chosen id with the form
   start?: string; // the id chosen at first
-  pick?: (id: string) => void;
+  pick?: (id: string, typed: string) => void;
   clears?: boolean; // empties after each choice, for choosing several
   required?: boolean;
   hint?: string;
   hideLabel?: boolean;
   open?: boolean; // the list always shows, for the search window
   disabled?: boolean;
+  left?: (typed: string) => string; // the id to choose when something was typed but nothing was chosen
 };
 
 // Type part of a name and choose from the list
-export function Picker({ label, items, name, start, pick, clears, required, hint = "Type a name", hideLabel, open: always, disabled }: Props) {
+export function Picker({ label, items, name, start, pick, clears, required, hint = "Type a name", hideLabel, open: always, disabled, left }: Props) {
   const id = useId();
   const [chosen, setChosen] = useState(start);
   const [typed, setTyped] = useState<string | null>(null); // null until something is typed
@@ -57,7 +58,11 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
   function choose(item: Item) {
     if (!clears) setChosen(item.id);
     close();
-    pick?.(item.id);
+    pick?.(item.id, typed ?? "");
+  }
+  function leave() {
+    if (left && typed !== null) setChosen(left(typed.trim()));
+    close();
   }
   function key(e: React.KeyboardEvent) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -101,7 +106,7 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
           }}
           onFocus={(e) => e.target.select()}
           onClick={() => setOpen(true)}
-          onBlur={close}
+          onBlur={leave}
           onKeyDown={key}
         />
         {name && <input type="hidden" name={name} value={chosen ?? ""} />}

@@ -18,9 +18,9 @@
 .land-mass svg { display: block; width: 100%; overflow: visible; }
 .reef { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 34; stroke-linejoin: round; }
 .foam { fill: #fff; stroke: #fff; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 5px 5px rgba(20, 70, 90, .35)); }
-.isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 calc(31px * var(--fit))/1 var(--font-display), serif; color: var(--deep); }
+.isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 var(--fit)/1 var(--font-display), serif; color: var(--deep); }
 .isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
-.small b { bottom: auto; top: calc(100% + 3px); font-size: 18px; text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
+.small b { bottom: auto; top: calc(100% + 3px); font-size: 17px; text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
 .small small { top: calc(100% + 22px); font-size: 13.5px; }
 /* A little mist, so a route does not run through the words */
 .isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, #b5dce0 55%, transparent); }
@@ -55,9 +55,8 @@
 @media (max-width: 760px) {
   .ocean > header { height: 84px; }
   .ocean h1 { left: 16px; font-size: 31px; }
-  .isle b { font-size: calc(23px * var(--fit)); }
   .isle small { font-size: 13px; }
-  .small b { font-size: 15px; }
+  .small b { font-size: 14px; }
   .small small { top: calc(100% + 18px); font-size: 12px; }
   .faces .frame, .busy .faces .frame { width: 25px; height: 28px; margin: 0; }
   .crossing { gap: 2px; }

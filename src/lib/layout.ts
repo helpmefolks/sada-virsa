@@ -2,9 +2,9 @@
 import type { Graph, Marriage, Person } from "./world";
 
 export const W = 138; // room for one person
-export const ROW = 276; // from one generation to the next
+export const ROW = 292; // from one generation to the next
 export const MID = 52; // height of the rings, from the top of a portrait
-export const BAR = 187; // height of the line that children hang from
+export const BAR = 203; // height of the line that children hang from
 const GAP = 26;
 export const FEET = 66;
 
@@ -31,12 +31,14 @@ export type Layout = ReturnType<typeof layout>;
 type Unit = { row: string[]; unions: Union[]; kids: { unit: Unit | string; x: number }[]; edges: [number, number][] };
 const pairKey = (a: string, b: string) => [a, b].sort().join("+");
 
-export function layout(graph: Graph, familyId: string, folded: Set<string>, hold?: { id: string; x: number; y: number }) {
+// also: other families opened inside this tree
+export function layout(graph: Graph, familyId: string, folded: Set<string>, hold?: { id: string; x: number; y: number }, also: string[] = []) {
+  const families = new Set([familyId, ...also]);
   const home = (id: string) => graph.person(id)?.homeFamilyId ?? null;
-  const mine = (id: string) => home(id) === familyId;
+  const mine = (id: string) => families.has(home(id) ?? "");
   const open = (id: string) => home(id) === null || mine(id); // not known to belong to another family
   // Born here, or with no known family but closest to this one
-  const ours = new Set(graph.people.filter((p) => graph.familyOf(p.id) === familyId).map((p) => p.id));
+  const ours = new Set(graph.people.filter((p) => families.has(graph.familyOf(p.id) ?? "")).map((p) => p.id));
   const core = graph.people.filter((p) => mine(p.id)).map((p) => p.id);
   const born = new Map<string, number>();
   for (const p of graph.people) if (p.homeFamilyId) born.set(p.homeFamilyId, (born.get(p.homeFamilyId) ?? 0) + 1);
@@ -53,7 +55,7 @@ export function layout(graph: Graph, familyId: string, folded: Set<string>, hold
   const placed = new Set<string>();
   const joined = new Set<string>();
   const doors: Door[] = [];
-  const doorCount = (g: string | null): g is string => !!g && g !== familyId && !!graph.family(g);
+  const doorCount = (g: string | null): g is string => !!g && !families.has(g) && !!graph.family(g);
 
   function unit(id: string): Unit {
     placed.add(id);
@@ -169,7 +171,8 @@ export function layout(graph: Graph, familyId: string, folded: Set<string>, hold
     seen.add(id);
     return 1 + graph.children(id).reduce((s, c) => s + (open(c.id) ? size(c.id, seen) : 0), 0);
   };
-  const tops = [...new Set(core.map(top))].map((id) => ({ id, size: size(id) })).sort((a, b) => b.size - a.size);
+  const main = new Set(core.filter((id) => home(id) === familyId).map(top));
+  const tops = [...new Set(core.map(top))].map((id) => ({ id, size: size(id) })).sort((a, b) => Number(main.has(b.id)) - Number(main.has(a.id)) || b.size - a.size);
   // Someone who married into a branch stands there, not in a branch of their own
   const roots = tops.filter((t) => !graph.partners(t.id).some((p) => mine(p) && underParents(p)));
   // People with no known family who belong here only through a relative
@@ -180,9 +183,28 @@ export function layout(graph: Graph, familyId: string, folded: Set<string>, hold
   // Separate branches start at the generation their birth years suggest
   const year = (p?: Person) => (p?.birth ? Number(p.birth.date.slice(0, 4)) : null);
   const first = year(graph.person(branches[0]?.id));
-  const steps = branches.map(({ id }) => {
+  const steps: number[] = [];
+  const gens: Map<string, number>[] = [];
+  const ties: (string | undefined)[] = []; // who in an earlier branch someone here married
+  branches.forEach(({ id, unit: u }, i) => {
     const y = year(graph.person(id));
-    return first && y ? Math.round((y - first) / 28) : 0;
+    steps[i] = first && y ? Math.round((y - first) / 28) : 0;
+    const gen = (gens[i] = new Map<string, number>());
+    const walk = (at: Unit, n: number) => {
+      at.row.forEach((p) => gen.set(p, n));
+      at.kids.forEach((k) => typeof k.unit !== "string" && walk(k.unit, n + 1));
+    };
+    walk(u, 0);
+    if (!also.length) return;
+    // A family opened here stands level with the marriage that joins it
+    for (const [p, n] of gen)
+      for (const partner of graph.partners(p)) {
+        const j = gens.findIndex((g, k) => k < i && g.has(partner));
+        if (j < 0) continue;
+        steps[i] = steps[j] + gens[j].get(partner)! - n;
+        ties[i] = partner;
+        return;
+      }
   });
   const lift = Math.min(0, ...steps);
 
@@ -209,11 +231,16 @@ export function layout(graph: Graph, familyId: string, folded: Set<string>, hold
       set.push(l);
     }
   };
-  let x = 0;
+  // Side by side, a family opened here on the side of the marriage that joins it
+  let [from, to] = [0, 0];
   branches.forEach(({ unit: u }, i) => {
     const left = Math.min(...u.edges.map(([l]) => l));
-    put(u, x - left, steps[i] - lift);
-    x += Math.max(...u.edges.map(([, r]) => r)) - left + GAP * 3;
+    const right = Math.max(...u.edges.map(([, r]) => r));
+    const tie = ties[i];
+    const before = tie && at[tie].x < (from + to) / 2;
+    put(u, before ? from - GAP * 3 - right : to - left, steps[i] - lift);
+    if (before) from -= right - left + GAP * 3;
+    else to += right - left + GAP * 3;
   });
 
   // Marriages between two people who both stand here for other reasons
@@ -228,7 +255,7 @@ export function layout(graph: Graph, familyId: string, folded: Set<string>, hold
   for (const id of Object.keys(at)) {
     if (!graph.person(id) || underParents(id)) continue;
     const own = home(id);
-    const g = own && own !== familyId ? own : graph.parents(id).map((p) => home(p.id)).find(doorCount);
+    const g = own && !families.has(own) ? own : graph.parents(id).map((p) => home(p.id)).find(doorCount);
     if (!doorCount(g ?? null) || (born.get(g!) ?? 0) < 2) continue;
     if (shown.some((d) => d.familyId === g && d.place !== "up" && unions.some((u) => u.key === d.at && (u.a === id || u.b === id)))) continue;
     shown.push({ key: `${id}^${g}`, familyId: g!, place: "up", at: id, count: 0 });

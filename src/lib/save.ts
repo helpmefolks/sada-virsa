@@ -4,7 +4,7 @@ import type { db } from "@/db";
 import { event, marriage, parentChild, person, place } from "@/db/schema";
 import { Refused } from "./attempt";
 import type { LooseDate } from "./dates";
-import { leftOut, nameOf, type World } from "./world";
+import { leftOut, nameOf, placeParts, type World } from "./world";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Gender = "male" | "female" | "other" | null;
@@ -21,7 +21,7 @@ export async function addPerson(tx: Tx, userId: string, form: FormData, gender: 
   const birthName = text(form, "name");
   const lifeStatus = choice(form, "life", ["living", "deceased"]);
   if (!birthName) throw new Refused("Add a name.");
-  if (!lifeStatus) throw new Refused("Choose living or deceased.");
+  if (!lifeStatus) throw new Refused("Choose living or no longer with us.");
   const [made] = await tx.insert(person).values({ birthName, lifeStatus, gender, homeFamilyId, createdBy: userId }).returning({ id: person.id });
   return made.id;
 }
@@ -70,15 +70,38 @@ export async function marry(tx: Tx, userId: string, a: string, b: string) {
   return true;
 }
 
-// A place is only a name. The same name again means the same place.
-export async function savePlace(tx: Tx, userId: string, form: FormData, field: string) {
-  const name = text(form, field).replace(/\s+/g, " ");
+// A place chosen from the list comes with its id. A new one needs a village and a state.
+export async function savePlace(tx: Tx, user: { id: string; role?: string | null }, form: FormData, field: string) {
+  const read = (key: string) => {
+    const value = text(form, key).replace(/\s+/g, " ");
+    if (value.length > 120) throw new Refused("That place name is too long.");
+    return value || null;
+  };
+  const name = read(field);
   if (!name) return null;
-  if (name.length > 120) throw new Refused("That place name is too long.");
-  const [known] = await tx.select({ id: place.id }).from(place).where(and(eq(sql`lower(${place.name})`, name.toLowerCase()), isNull(place.deletedAt))).limit(1);
-  if (known) return known.id;
-  const [made] = await tx.insert(place).values({ name, createdBy: userId }).returning({ id: place.id });
-  return made.id;
+  const given = Object.fromEntries(placeParts.map((k) => [k, read(`${field}-${k}`)])) as Record<(typeof placeParts)[number], string | null>;
+  const id = text(form, `${field}-id`);
+  let known: typeof place.$inferSelect | undefined;
+  if (id) {
+    [known] = await tx.select().from(place).where(and(eq(sql`${place.id}::text`, id), isNull(place.deletedAt)));
+    if (!known) throw new Refused("That place is no longer here. Choose another.");
+  } else {
+    if (!given.state) throw new Refused(`Add the state ${name} is in.`);
+    // Already here after all, unless something about it differs
+    const same = await tx.select().from(place).where(and(eq(sql`lower(${place.name})`, name.toLowerCase()), isNull(place.deletedAt))).orderBy(place.createdAt, place.id);
+    known = same.find((p) => placeParts.every((k) => !given[k] || !p[k] || p[k].toLowerCase() === given[k].toLowerCase()));
+  }
+  if (!known) {
+    const [made] = await tx.insert(place).values({ name, ...given, createdBy: user.id }).returning({ id: place.id });
+    return made.id;
+  }
+  // Others use this place too, so an owner can only fill in what is missing. The admin can correct it.
+  const old = known;
+  const fix = !!id && user.role === "admin";
+  if (fix && old.state && form.has(`${field}-state`) && !given.state) throw new Refused(`Add the state ${old.name} is in.`);
+  const news = placeParts.filter((k) => form.has(`${field}-${k}`) && (fix ? given[k] !== old[k] : given[k] && !old[k]));
+  if (news.length) await tx.update(place).set(Object.fromEntries(news.map((k) => [k, given[k]]))).where(eq(place.id, old.id));
+  return old.id;
 }
 
 // When and where someone was born, died or married live only in events. With neither, the event goes.

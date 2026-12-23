@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/access";
 import { peopleItems } from "@/lib/find";
 import { load } from "@/lib/load";
 import { FrameDefs } from "../(tree)/frame";
+import { familyName } from "@/lib/world";
 import { AccountRow, NewAccount } from "./forms";
 
 export default async function Accounts() {
@@ -16,7 +17,7 @@ export default async function Accounts() {
     .from(user)
     .orderBy(asc(user.name));
   const { graph, linked, owners } = await load();
-  const looksAfter = (id: string) => owners.filter((o) => o.userId === id).flatMap((o) => graph.family(o.familyId)?.surname ?? []).sort();
+  const looksAfter = (id: string) => owners.filter((o) => o.userId === id).map((o) => graph.family(o.familyId)).flatMap((f) => (f ? familyName(f) : [])).sort();
   const people = peopleItems(graph);
   const taken = [...linked.values()];
   const free = (mine?: string) => people.filter((p) => p.id === mine || !taken.includes(p.id));

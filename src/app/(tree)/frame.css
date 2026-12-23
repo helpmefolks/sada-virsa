@@ -2,10 +2,10 @@
 .mount { fill: #fff; stroke: #fff; stroke-width: 15; stroke-linejoin: round; filter: drop-shadow(0 4px 5px rgba(34, 48, 74, .28)); }
 .edge { fill: none; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; }
 .pane { fill: #e8ebf1; stroke: #fff; stroke-width: 3; }
-.gone .pic { filter: grayscale(.85) contrast(.92); }
+.gone .pic { filter: grayscale(.7) sepia(.4) brightness(1.05); }
 .male .edge { stroke: url(#gm); }
 .male .pane { fill: #dcebf9; }
 .female .edge { stroke: url(#gf); }
 .female .pane { fill: #fde4ee; }
 .gone .edge { stroke-opacity: .5; }
-.gone .pane { fill: #eceff3; }
+.gone .pane { fill: #f3ede2; }

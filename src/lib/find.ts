@@ -1,7 +1,7 @@
 // What the search boxes look through. Safe to use in the browser.
 import { lifespan } from "./dates";
 import type { Landscape } from "./landscapes";
-import { type Family, type Graph, nameOf, type Person } from "./world";
+import { type Family, familyName, type Graph, nameOf, type Person, type Place, placeRest, wholePlace } from "./world";
 
 export type Item = {
   id: string;
@@ -14,17 +14,18 @@ export type Item = {
 };
 
 export const personItem = (graph: Graph, p: Person): Item => {
-  const surname = graph.family(p.homeFamilyId)?.surname;
+  const family = graph.family(p.homeFamilyId);
   return {
     id: p.id,
     label: nameOf(p),
-    note: [surname && `${surname} family`, lifespan(p)].filter(Boolean).join(", "),
-    words: [p.birthName, p.nickname, surname].filter(Boolean).join(" "),
+    note: [family && familyName(family), lifespan(p)].filter(Boolean).join(", "),
+    words: [p.birthName, p.nickname, family?.surname].filter(Boolean).join(" "),
     person: p,
   };
 };
 export const peopleItems = (graph: Graph, people = graph.people) => people.map((p) => personItem(graph, p)).sort((a, b) => a.label.localeCompare(b.label));
-export const familyItem = (f: Family, note?: string): Item => ({ id: f.id, label: f.surname, note, landscape: f.landscape });
+export const familyItem = (f: Family): Item => ({ id: f.id, label: familyName(f), note: f.from ? `From ${wholePlace(f.from)}` : undefined, landscape: f.landscape });
+export const placeItem = (p: Place): Item => ({ id: p.id, label: p.name, note: placeRest(p), words: wholePlace(p) });
 
 // Capitals and Latin accents make no difference
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();

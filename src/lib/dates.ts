@@ -37,24 +37,37 @@ export function showDate({ date, precision }: LooseDate) {
 
 type Life = { lifeStatus: "living" | "deceased" | "unknown"; birth: LooseDate | null; death: LooseDate | null };
 
-export function lifespan({ lifeStatus, birth, death }: Life) {
-  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Died ${yearOf(death)}`;
-  if (lifeStatus === "deceased") return birth ? `Born ${yearOf(birth)}, has died` : "Has died";
+export function lifespan({ birth, death }: Life) {
+  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Until ${yearOf(death)}`;
   return birth ? `Born ${yearOf(birth)}` : "";
 }
 
+// "Birthday today", or on which day if it is within two weeks. Only for the living, and only if the day is known.
+export function birthdaySoon({ lifeStatus, birth }: Life, today: string) {
+  if (!today || lifeStatus !== "living" || birth?.precision !== "exact") return "";
+  const [year, month, day] = birth.date.split("-").map(Number);
+  const now = Date.parse(today);
+  const from = Number(today.slice(0, 4));
+  const next = [from, from + 1].map((y) => Date.UTC(y, month - 1, day)).find((t) => t >= now)!;
+  const days = Math.round((next - now) / 86400000);
+  if (days > 14 || new Date(next).getUTCFullYear() === year) return "";
+  return days === 0 ? "Birthday today" : days === 1 ? "Birthday tomorrow" : `Birthday ${new Date(next).getUTCDate()} ${months[new Date(next).getUTCMonth()].slice(0, 3)}`;
+}
+
 // In years: today, or when they died. Not known without a birth date, or for someone who died at an unknown time.
-export function ageOf({ lifeStatus, birth, death }: Life) {
+export function ageOf({ lifeStatus, birth, death }: Life, today = new Date().toISOString().slice(0, 10)) {
   if (!birth || (lifeStatus === "deceased" && !death)) return null;
-  const end = death?.date ?? new Date().toISOString().slice(0, 10);
+  const end = death?.date ?? today;
   return Number(end.slice(0, 4)) - Number(birth.date.slice(0, 4)) - (end.slice(5) < birth.date.slice(5) ? 1 : 0);
 }
 
 export const yearOf = (d: LooseDate) => (d.precision === "approximate" ? "c. " : "") + d.date.slice(0, 4);
 
-// The few words under a name on the tree
-export function shortLife({ lifeStatus, birth, death }: Life) {
-  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Died ${yearOf(death)}`;
-  if (lifeStatus === "deceased") return birth ? `${yearOf(birth)}, died` : "Has died";
-  return birth ? yearOf(birth) : "";
+// The few words under a name on the tree, with an age only when it is sure
+export function shortLife(life: Life, today = "") {
+  const { lifeStatus, birth, death } = life;
+  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Until ${yearOf(death)}`;
+  if (!birth) return "";
+  const age = today && lifeStatus === "living" && birth.precision === "exact" ? ageOf(life, today) : null;
+  return age && age < 120 ? `${yearOf(birth)}, age ${age}` : yearOf(birth);
 }

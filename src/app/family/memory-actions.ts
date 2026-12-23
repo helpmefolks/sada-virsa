@@ -36,7 +36,7 @@ const chosen = ({ graph }: Rights, form: FormData, name: string) => [...new Set(
 
 /* ---------- Events ---------- */
 
-async function eventValues(tx: Tx, userId: string, form: FormData) {
+async function eventValues(tx: Tx, user: Rights["user"], form: FormData) {
   const title = text(form, "title");
   if (!title) throw new Refused("Say what happened.");
   const date = readDate(form, "date");
@@ -51,7 +51,7 @@ async function eventValues(tx: Tx, userId: string, form: FormData) {
     startDate: date?.date ?? null,
     datePrecision: date?.precision ?? ("exact" as const),
     endDate: until ? `${until}-01-01` : null,
-    placeId: await savePlace(tx, userId, form, "place"),
+    placeId: await savePlace(tx, user, form, "place"),
   };
 }
 
@@ -62,7 +62,7 @@ export async function addEvent(about: About, form: FormData) {
     if (about.kind === "marriage") throw new Refused("Add this to one of the two people.");
     const owner = about.kind === "family" ? { familyId: about.id } : { personId: about.id };
     await db.transaction(async (tx) => {
-      await tx.insert(event).values({ ...owner, type: "other", ...(await eventValues(tx, rights.user.id, form)), createdBy: rights.user.id });
+      await tx.insert(event).values({ ...owner, type: "other", ...(await eventValues(tx, rights.user, form)), createdBy: rights.user.id });
     });
     refresh();
   });
@@ -79,7 +79,7 @@ export async function updateEvent(id: string, form: FormData) {
   return attempt(async () => {
     const { user } = await allowedEvent(id);
     await db.transaction(async (tx) => {
-      await tx.update(event).set(await eventValues(tx, user.id, form)).where(eq(event.id, id));
+      await tx.update(event).set(await eventValues(tx, user, form)).where(eq(event.id, id));
     });
     refresh();
   });
@@ -97,7 +97,7 @@ export async function deleteEvent(id: string) {
 
 async function savePhotoDetails(tx: Tx, rights: Rights, id: string, form: FormData) {
   const date = readDate(form, "date");
-  const placeId = await savePlace(tx, rights.user.id, form, "place");
+  const placeId = await savePlace(tx, rights.user, form, "place");
   await tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId }).where(eq(media.id, id));
 
   const people = chosen(rights, form, "people");

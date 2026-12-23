@@ -22,7 +22,7 @@ export async function updateMarriage(marriageId: string, form: FormData) {
     await db.transaction(async (tx) => {
       const status = choice(form, "status", ["current", "divorced", "unknown"]) ?? undefined;
       await tx.update(marriage).set({ status, updatedAt: new Date() }).where(eq(marriage.id, marriageId));
-      await saveMoment(tx, user.id, { marriageId }, "marriage", date, await savePlace(tx, user.id, form, "place"));
+      await saveMoment(tx, user.id, { marriageId }, "marriage", date, await savePlace(tx, user, form, "place"));
     });
     revalidatePath("/", "layout");
   });

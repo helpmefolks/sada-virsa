@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type LooseDate, showDate } from "@/lib/dates";
-import { type Graph, nameOf, type Photo } from "@/lib/world";
+import { type Graph, nameOf, type Photo, wholePlace } from "@/lib/world";
 import { Chip, type HrefOf } from "./chip";
 import { PhotoForm } from "./memory-forms";
 import { go, plain } from "./shell";
@@ -82,7 +82,7 @@ export function PhotoView({ photo, graph, can, hrefOf }: { photo: Photo; graph: 
           <img src={photo.large} alt={photo.caption ?? (names ? `Photo of ${names}` : "Photo")} />
           <figcaption>
             {photo.caption}
-            {(photo.date || photo.place) && <p>{[when(photo.date), photo.place].filter(Boolean).join(", ")}</p>}
+            {(photo.date || photo.place) && <p>{[when(photo.date), photo.place && wholePlace(photo.place)].filter(Boolean).join(", ")}</p>}
           </figcaption>
           {people.length > 0 && <div className="chips">{people.map((p) => <Chip key={p.id} person={p} hrefOf={hrefOf} />)}</div>}
           {can.families.includes(photo.familyId) && <button className="link" onClick={() => setEditing(true)}>Edit photo</button>}

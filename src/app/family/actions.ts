@@ -8,7 +8,7 @@ import { event, family, media, person, story } from "@/db/schema";
 import { requireAdmin, requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { type Landscape, landscapes } from "@/lib/landscapes";
-import { addPerson, choice, text } from "@/lib/save";
+import { addPerson, choice, savePlace, text } from "@/lib/save";
 
 function details(form: FormData) {
   const surname = text(form, "surname");
@@ -27,7 +27,10 @@ async function allowed(familyId: string) {
 export async function createFamily(form: FormData) {
   return attempt(async () => {
     const user = await requireAdmin();
-    const [made] = await db.insert(family).values({ ...details(form), createdBy: user.id }).returning({ id: family.id });
+    const values = details(form);
+    const [made] = await db.transaction(async (tx) =>
+      tx.insert(family).values({ ...values, ancestralPlaceId: await savePlace(tx, user, form, "from"), createdBy: user.id }).returning({ id: family.id }),
+    );
     revalidatePath("/", "layout");
     redirect(`/family/${made.id}`);
   });
@@ -35,8 +38,11 @@ export async function createFamily(form: FormData) {
 
 export async function updateFamily(familyId: string, form: FormData) {
   return attempt(async () => {
-    await allowed(familyId);
-    await db.update(family).set(details(form)).where(eq(family.id, familyId));
+    const user = await allowed(familyId);
+    const values = details(form);
+    await db.transaction(async (tx) => {
+      await tx.update(family).set({ ...values, ancestralPlaceId: await savePlace(tx, user, form, "from") }).where(eq(family.id, familyId));
+    });
     revalidatePath("/", "layout");
   });
 }

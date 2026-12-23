@@ -13,7 +13,7 @@ import type { Can } from "./tree";
 export type { About };
 type Common = { graph: Graph; done: () => void };
 
-export function EventForm({ about, event, graph, done }: Common & { about: About; event?: Happening }) {
+export function EventForm({ about, event, graph, can, done }: Common & { can: Can; about: About; event?: Happening }) {
   return (
     <>
       <ActionForm action={event ? updateEvent.bind(null, event.id) : addEvent.bind(null, about)} button="Save" done={done}>
@@ -28,7 +28,7 @@ export function EventForm({ about, event, graph, done }: Common & { about: About
           <input name="until" inputMode="numeric" maxLength={4} placeholder="Year" defaultValue={event?.until ?? ""} autoComplete="off" />
           <small>Only if it went on for years</small>
         </label>
-        <PlaceField name="place" label="Where" value={event?.place} places={graph.places} />
+        <PlaceField name="place" label="Where" value={event?.place} places={graph.places} admin={can.care.admin} />
         <label>
           More about it
           <textarea name="text" rows={4} defaultValue={event?.text ?? ""} />
@@ -88,7 +88,7 @@ export function PhotoForm({ about, photo, graph, people = [], can, done, removed
           <input name="caption" defaultValue={photo?.caption ?? ""} autoComplete="off" maxLength={300} />
         </label>
         <DateFields legend="When" name="date" value={photo?.date} />
-        <PlaceField name="place" label="Where" value={photo?.place} places={graph.places} />
+        <PlaceField name="place" label="Where" value={photo?.place} places={graph.places} admin={can.care.admin} />
         <PeoplePicker legend="Who is in it?" graph={graph} value={tagged} change={setTagged} />
         {faces.length > 0 && (
           <fieldset>

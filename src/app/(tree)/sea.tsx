@@ -7,7 +7,7 @@ import { yearOf } from "@/lib/dates";
 import { chart, FACES, type Island } from "@/lib/chart";
 import { island } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
-import { type Graph, nameOf } from "@/lib/world";
+import { familyName, type Graph, nameOf } from "@/lib/world";
 import { Finder } from "./finder";
 import { Frame } from "./frame";
 import { dragging, isPhone, tween } from "./motion";
@@ -142,14 +142,14 @@ function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
       href={href}
       data-id={family.id}
       className={`isle${small ? " small" : ""}${own ? " own" : ""}${lit}`}
-      style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": Math.min(1, 9 / family.surname.length) } as React.CSSProperties}
-      aria-label={`${family.surname} family, ${count}${own ? ". Your family" : ""}${here ? ". You are here" : ""}`}
+      style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": `${Math.max(14, Math.min(27, (size * 1.45) / familyName(family).length))}px` } as React.CSSProperties}
+      aria-label={`${familyName(family)}, ${count}${own ? ". Your family" : ""}${here ? ". You are here" : ""}`}
       onClick={(e) => plain(e) && go(href)}
       {...point}
     >
       <span className="land-mass" dangerouslySetInnerHTML={{ __html: island(family.landscape, flip) }} />
       {own && <em>Your family</em>}
-      <b>{family.surname}</b>
+      <b>{familyName(family)}</b>
       <small>{count}</small>
     </a>
   );

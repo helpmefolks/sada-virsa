@@ -70,6 +70,11 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .choices label:hover span { border-color: var(--deep); }
 .choices input:checked + span { color: #fff; background: var(--deep); border-color: var(--deep); }
 .choices input:focus-visible + span, .landscapes input:focus-visible + img { outline: 3px solid var(--ink); outline-offset: 3px; }
+.where { display: grid; gap: 5px; justify-items: start; }
+.where > .field { width: 100%; }
+.where .link { font-size: 15.5px; }
+.parts { align-items: end; grid-template-columns: 1fr 1fr; gap: 10px 12px; width: 100%; margin-top: 8px; padding: 0 0 4px 16px; border-left: 3px solid var(--line); }
+.parts > small, .parts > .link { grid-column: 1 / -1; justify-self: start; }
 .date { display: grid; grid-template-columns: 68px 1fr 84px; gap: 8px; }
 .date .tick { grid-column: 1 / -1; }
 .tick { display: flex; align-items: center; gap: 9px; font-weight: 500; }

@@ -3,7 +3,11 @@
 import type { LooseDate } from "./dates";
 import type { Landscape } from "./landscapes";
 
-export type Family = { id: string; surname: string; origin: string | null; landscape: Landscape };
+// The name is the village, town or city. A new place needs a state too.
+export const placeParts = ["district", "state", "country"] as const;
+export type Place = { id: string; name: string } & Record<(typeof placeParts)[number], string | null>;
+// origin: a line about them. from: the place they come from.
+export type Family = { id: string; surname: string; origin: string | null; from: Place | null; landscape: Landscape };
 export type Person = {
   id: string;
   homeFamilyId: string | null;
@@ -15,16 +19,16 @@ export type Person = {
   birthOrder: number | null;
   bio: string | null;
   birth: LooseDate | null;
-  birthPlace: string | null;
+  birthPlace: Place | null;
   death: LooseDate | null;
-  deathPlace: string | null;
+  deathPlace: Place | null;
   photo: string | null; // a link to their profile photo
   photoId: string | null;
 };
-export type Marriage = { id: string; a: string; b: string; status: "current" | "divorced" | "unknown"; date: LooseDate | null; place: string | null };
+export type Marriage = { id: string; a: string; b: string; status: "current" | "divorced" | "unknown"; date: LooseDate | null; place: Place | null };
 // Something that happened to a person or a family. Births, deaths and weddings are kept with the people themselves.
-export type Happening = { id: string; personId: string | null; familyId: string | null; title: string; text: string | null; date: LooseDate | null; until: string | null; place: string | null };
-export type Photo = { id: string; familyId: string; caption: string | null; date: LooseDate | null; place: string | null; people: string[]; large: string; small: string };
+export type Happening = { id: string; personId: string | null; familyId: string | null; title: string; text: string | null; date: LooseDate | null; until: string | null; place: Place | null };
+export type Photo = { id: string; familyId: string; caption: string | null; date: LooseDate | null; place: Place | null; people: string[]; large: string; small: string };
 export type Story = { id: string; familyId: string; title: string; text: string; author: string; people: string[] };
 export type World = {
   families: Family[];
@@ -34,8 +38,18 @@ export type World = {
   events: Happening[];
   photos: Photo[];
   stories: Story[];
-  places: string[]; // every place name in use
+  places: Place[]; // every place in use
 };
+
+// "Kasur, Punjab, Pakistan", without saying the same thing twice
+export const placeRest = (p: Place) => {
+  const said = new Set([p.name.toLowerCase()]);
+  return placeParts.flatMap((k) => (p[k] && !said.has(p[k].toLowerCase()) && said.add(p[k].toLowerCase()) ? [p[k]] : [])).join(", ");
+};
+export const wholePlace = (p: Place) => [p.name, placeRest(p)].filter(Boolean).join(", ");
+
+// "Kumar’s Family", wherever a family is named on its own
+export const familyName = ({ surname }: Pick<Family, "surname">) => `${surname}’${/s$/i.test(surname) ? "" : "s"} Family`;
 
 export const nameOf = (p: Person) => p.currentName || p.birthName;
 

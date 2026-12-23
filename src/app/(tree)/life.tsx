@@ -1,7 +1,7 @@
 "use client";
 
 import { type LooseDate, showDate, yearOf } from "@/lib/dates";
-import { type Graph, type Happening, nameOf, type Person, type Photo } from "@/lib/world";
+import { type Graph, type Happening, nameOf, type Person, type Photo, type Place } from "@/lib/world";
 import { Rings } from "./frame";
 import { Gallery, Shot } from "./photos";
 import { go, plain } from "./shell";
@@ -11,7 +11,7 @@ type Item = {
   kind: "birth" | "death" | "wed" | "child" | "other" | "photo";
   date: LooseDate | null;
   until?: string | null;
-  place?: string | null;
+  place?: Place | null;
   title?: string;
   href?: string;
   text?: string | null;
@@ -44,20 +44,20 @@ function weave(items: Item[], photos: Photo[]) {
   return items.sort(inOrder);
 }
 
-export function PersonLife({ person, graph, familyId, hrefOf, edit }: { person: Person; graph: Graph; familyId: string; hrefOf: (id: string) => string; edit?: (id: string) => void }) {
+export function PersonLife({ person, graph, hrefOf, wedding, edit }: { person: Person; graph: Graph; hrefOf: (id: string) => string; wedding: (id: string) => string; edit?: (id: string) => void }) {
   const items = graph.eventsOf(person.id).map(happening);
   if (person.birth || person.birthPlace) items.push({ key: "birth", kind: "birth", date: person.birth, place: person.birthPlace, title: "Born", photos: [] });
-  if (person.death || person.deathPlace) items.push({ key: "death", kind: "death", date: person.death, place: person.deathPlace, title: "Died", photos: [] });
+  if (person.death || person.deathPlace) items.push({ key: "death", kind: "death", date: person.death, place: person.deathPlace, title: "Remembered with love", photos: [] });
   const spans: Span[] = [];
   for (const m of graph.marriages(person.id)) {
     if (!m.date && !m.place) continue;
     const partner = graph.partner(m, person.id);
-    items.push({ key: m.id, kind: "wed", date: m.date, place: m.place, title: `Married ${nameOf(partner)}`, href: `/family/${familyId}?marriage=${m.id}`, with: partner.id, apart: m.status === "divorced", photos: [] });
+    items.push({ key: m.id, kind: "wed", date: m.date, place: m.place, title: `Married ${nameOf(partner)}`, href: wedding(m.id), with: partner.id, apart: m.status === "divorced", photos: [] });
     if (m.date && m.status !== "divorced") spans.push({ from: m.date.date, to: partner.death?.date ?? "9999", color: colorOf(partner) });
   }
   // Places lived come before the children are added, and weddings are often somewhere else
   const lived = items.filter((i) => i.place && i.date && i.kind !== "wed").sort(inOrder);
-  const places = lived.filter((i, n) => i.place !== lived[n - 1]?.place);
+  const places = lived.filter((i, n) => i.place!.id !== lived[n - 1]?.place!.id);
   for (const child of graph.children(person.id))
     if (child.birth) items.push({ key: child.id, kind: "child", date: child.birth, place: child.birthPlace, title: `${child.gender === "male" ? "Son" : child.gender === "female" ? "Daughter" : "Child"} ${nameOf(child)} born`, href: hrefOf(child.id), photos: [] });
   const photos = graph.photosOf(person.id);
@@ -71,7 +71,11 @@ export function PersonLife({ person, graph, familyId, hrefOf, edit }: { person: 
           <ol className="journey">
             {places.map((i) => (
               <li key={i.key}>
-                <b>{i.place}</b> <span>{yearOf(i.date!)}</span>
+                <svg className="pin" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C7 23 1.5 18 1.5 11.5a10.5 10.5 0 0 1 21 0C22.5 18 17 23 12 31Z" /><circle cx="12" cy="11.5" r="4" /></svg>
+                <svg className="path" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C22 -4 34 0 50 10S80 22 100 10" /></svg>
+                <b>{i.place!.name}</b>
+                <span>{yearOf(i.date!)}</span>
+                {i.title && i.kind !== "death" && <span>{i.title}</span>}
               </li>
             ))}
           </ol>
@@ -101,7 +105,7 @@ function Thread({ items, color, spans = [], edit }: { items: Item[]; color: stri
     <ol className="life" style={{ "--c": color } as React.CSSProperties}>
       {items.map((i) => {
         const span = i.date && spans.find((s) => i.date!.date >= s.from && i.date!.date < s.to && i.kind !== "birth");
-        const when = [i.date && capital(showDate(i.date)) + (i.until ? ` to ${i.until}` : ""), i.place].filter(Boolean).join(", ");
+        const when = [i.date && capital(showDate(i.date)) + (i.until ? ` to ${i.until}` : ""), i.place?.name].filter(Boolean).join(", ");
         return (
           <li key={i.key} className={i.kind} style={span ? ({ "--t": span.color } as React.CSSProperties) : undefined}>
             {span && <span className="twin" />}
