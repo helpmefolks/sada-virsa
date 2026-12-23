@@ -4,14 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { FamilyFields } from "@/components/family-form";
 import { Choices, DateFields, living, PlaceField } from "@/components/fields";
+import { Picker } from "@/components/picker";
 import { lifespan, type LooseDate, showDate, yearOf } from "@/lib/dates";
 import { vignette } from "@/lib/draw-land";
+import { familyItem } from "@/lib/find";
 import { relation, spouseWord } from "@/lib/kin";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { type Family, type Graph, type Marriage, nameOf, type Person } from "@/lib/world";
 import { addFirstPerson, deleteFamily, updateFamily } from "@/app/family/actions";
 import { deleteMarriage, updateMarriage } from "@/app/family/marriage-actions";
-import { addRelative, deletePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
+import { addRelative, erasePerson, removePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
 import { Chip } from "./chip";
 import { Frame, Rings } from "./frame";
 import { FamilyHistory, PersonLife } from "./life";
@@ -224,15 +226,13 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
             <option value="other">Other</option>
           </select>
         </label>
-        <label>
-          Family they were born into
-          <select name="family" defaultValue={person.homeFamilyId ?? ""}>
-            <option value="">Not known</option>
-            {families.map((f) => (
-              <option key={f.id} value={f.id}>{f.surname}</option>
-            ))}
-          </select>
-        </label>
+        <Picker
+          name="family"
+          label="Family they were born into"
+          hint="Type a surname"
+          start={person.homeFamilyId ?? ""}
+          items={[{ id: "", label: "Not known", always: true }, ...families.map((f) => familyItem(f))]}
+        />
         <label>
           Order among brothers and sisters
           <input name="order" inputMode="numeric" maxLength={2} defaultValue={person.birthOrder ?? ""} />
@@ -254,7 +254,19 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
             quiet
           />
         ))}
-        <ActionForm action={deletePerson.bind(null, person.id)} button={`Delete ${name}`} ask={`Delete ${name} from the tree?`} done={close} quiet />
+        <ActionForm action={removePerson.bind(null, person.id)} button="Remove from the tree" ask={`Remove ${name} from the tree? Their record stays in the database.`} done={close} quiet />
+        {can.care.admin && (
+          <details className="erase">
+            <summary>Delete permanently</summary>
+            <ActionForm action={erasePerson.bind(null, person.id)} button="Delete permanently" done={close}>
+              <p>This erases {name}, their dates and events, their marriages and their links to parents. Photos and stories stay, without their name. It can’t be undone.</p>
+              <label>
+                Type {name} to confirm
+                <input name="confirm" autoComplete="off" required />
+              </label>
+            </ActionForm>
+          </details>
+        )}
       </footer>
     </>
   );

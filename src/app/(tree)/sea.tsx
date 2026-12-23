@@ -8,13 +8,15 @@ import { chart, FACES, type Island } from "@/lib/chart";
 import { island } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
 import { type Graph, nameOf } from "@/lib/world";
+import { Finder } from "./finder";
 import { Frame } from "./frame";
-import { isPhone, tween } from "./motion";
+import { dragging, isPhone, tween } from "./motion";
 import { go, plain } from "./shell";
 
 type Props = {
   graph: Graph;
   admin: boolean;
+  own: string | null; // the family of the person signed in
   familyId: string | null; // the tree under the sea, while one opens into the other
   phase: "still" | "arriving" | "leaving";
   done: () => void;
@@ -27,17 +29,20 @@ const watch = (changed: () => void) => {
 // On phones the height changes while scrolling, which should not move the islands
 const screenSize = () => `${innerWidth} ${isPhone() ? 700 : innerHeight}`;
 
-export function Sea({ graph, admin, familyId, phase, done }: Props) {
+export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
   const [width, height] = useSyncExternalStore(watch, screenSize, () => "1280 800").split(" ").map(Number);
-  const map = useMemo(() => chart(graph, width, height), [graph, width, height]);
+  const map = useMemo(() => chart(graph, width, height, own), [graph, width, height, own]);
   const waves = useMemo(() => drawWaves(map.width, map.height), [map]);
   const [near, setNear] = useState<string[] | null>(null);
   const sea = useRef<HTMLDivElement>(null);
 
-  // Start in the middle when the sea is wider than the screen
+  // Start at your own family, or in the middle at the top
   useLayoutEffect(() => {
-    sea.current!.scrollLeft = (map.width - width) / 2;
-  }, [map.width, width]);
+    const home = map.islands.find((i) => i.family.id === own);
+    const box = sea.current!;
+    box.scrollTo((home?.x ?? map.width / 2) - box.clientWidth / 2, home ? home.y - box.clientHeight / 2 : 0);
+  }, [map, own]);
+  useEffect(() => dragging(sea.current!), []);
 
   // The sea closes in on the island of the tree left behind, or opens from the island chosen
   const hole = useRef(phase === "still" ? 0 : 1);
@@ -77,14 +82,13 @@ export function Sea({ graph, admin, familyId, phase, done }: Props) {
   return (
     <div className="ocean" inert={phase === "leaving"}>
       <div ref={sea} className="sea" style={{ overflowX: map.width > width ? "auto" : "hidden" }}>
-        <main className={near ? "chart pick" : "chart"} style={{ width: map.width, height: map.height }}>
-          <h1>All families</h1>
+        <main className={`chart${near ? " pick" : ""}${map.routes.length > 9 ? " busy" : ""}`} style={{ width: map.width, height: map.height }}>
           <svg className="routes" width={map.width} height={map.height} aria-hidden="true">
             <path className="waves" d={waves} />
             {map.routes.map((r) => <path key={r.key} className={`route${litRoute(r.a, r.b)}`} d={r.line} />)}
           </svg>
           {map.islands.map((i, n) => (
-            <Isle key={i.family.id} isle={i} flip={n % 2 === 1} here={phase === "arriving" && i.family.id === familyId} lit={litIsle(i.family.id)} point={point([i.family.id])} />
+            <Isle key={i.family.id} isle={i} flip={n % 2 === 1} here={phase === "arriving" && i.family.id === familyId} own={i.family.id === own} lit={litIsle(i.family.id)} point={point([i.family.id])} />
           ))}
           {map.routes.map((r) => (
             <div key={r.key} className={`crossing${litRoute(r.a, r.b)}`} style={{ left: r.x, top: r.y }} {...point([r.a, r.b])}>
@@ -116,14 +120,20 @@ export function Sea({ graph, admin, familyId, phase, done }: Props) {
           )}
         </main>
       </div>
-      <Menu admin={admin} />
+      <header>
+        <h1>All families</h1>
+        <div className="corner">
+          <Menu admin={admin} />
+          <Finder graph={graph} />
+        </div>
+      </header>
     </div>
   );
 }
 
-type IsleProps = { isle: Island; flip: boolean; here: boolean; lit: string; point: object };
+type IsleProps = { isle: Island; flip: boolean; here: boolean; own: boolean; lit: string; point: object };
 
-function Isle({ isle, flip, here, lit, point }: IsleProps) {
+function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
   const { family, people, size, small, x, y } = isle;
   const href = `/family/${family.id}`;
   const count = people === 1 ? "1 person" : `${people} people`;
@@ -131,13 +141,14 @@ function Isle({ isle, flip, here, lit, point }: IsleProps) {
     <a
       href={href}
       data-id={family.id}
-      className={`isle${small ? " small" : ""}${lit}`}
+      className={`isle${small ? " small" : ""}${own ? " own" : ""}${lit}`}
       style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": Math.min(1, 9 / family.surname.length) } as React.CSSProperties}
-      aria-label={`${family.surname} family, ${count}${here ? ". You are here" : ""}`}
+      aria-label={`${family.surname} family, ${count}${own ? ". Your family" : ""}${here ? ". You are here" : ""}`}
       onClick={(e) => plain(e) && go(href)}
       {...point}
     >
       <span className="land-mass" dangerouslySetInnerHTML={{ __html: island(family.landscape, flip) }} />
+      {own && <em>Your family</em>}
       <b>{family.surname}</b>
       <small>{count}</small>
     </a>

@@ -25,18 +25,6 @@
 .reading .wires path:not(.lit) { opacity: .22; }
 .spot a { color: var(--ink); font-weight: inherit; text-decoration: none; }
 
-.frame { width: 92px; height: 103px; display: block; margin: 0 auto; flex: none; overflow: visible; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
-.mount { fill: #fff; stroke: #fff; stroke-width: 15; stroke-linejoin: round; filter: drop-shadow(0 4px 5px rgba(34, 48, 74, .28)); }
-.edge { fill: none; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; }
-.pane { fill: #e8ebf1; stroke: #fff; stroke-width: 3; }
-.gone .pic { filter: grayscale(.85) contrast(.92); }
-.male .edge { stroke: url(#gm); }
-.male .pane { fill: #dcebf9; }
-.female .edge { stroke: url(#gf); }
-.female .pane { fill: #fde4ee; }
-.gone .edge { stroke-opacity: .5; }
-.gone .pane { fill: #eceff3; }
-
 .node > a:first-child, .who { position: absolute; left: -67px; width: 134px; text-align: center; }
 .node > a:first-child:hover .frame { transform: translateY(-3px) scale(1.05); }
 .node b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 5px; padding-top: 2px; font-weight: 700; font-size: calc(17.5px * var(--k)); line-height: 1.05; overflow-wrap: anywhere; }
@@ -82,7 +70,14 @@
 .title a:hover small { text-decoration: underline; text-underline-offset: 5px; }
 .pill { font-weight: 600; color: var(--ink); background: #fff; border: 0; text-decoration: none; box-shadow: 0 2px 8px rgba(34, 48, 74, .2); }
 .pill:hover { color: #fff; background: var(--ink); }
-.all { position: absolute; right: 24px; top: 22px; padding: 11px 20px 8px; border-radius: 24px; }
+.corner { position: absolute; right: 24px; top: 22px; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
+.corner .pill { padding: 11px 20px 8px; border-radius: 24px; font-size: 16px; line-height: 1.45; cursor: pointer; }
+.corner .find { display: flex; align-items: center; gap: 9px; padding-left: 16px; }
+.find svg { margin-top: -3px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.finder { width: min(520px, calc(100% - 28px)); max-width: none; max-height: none; margin: 9vh auto auto; padding: 16px 16px 12px; border: 0; border-radius: 16px; color: var(--ink); background: var(--paper); box-shadow: 0 14px 44px rgba(34, 48, 74, .35); }
+.finder::backdrop { background: rgba(34, 48, 74, .4); }
+.finder input { padding: 13px 16px 11px; font-size: 19px; }
+.finder .picker ul { position: static; height: min(440px, 56vh); height: min(440px, 50dvh); max-height: none; margin: 10px 0 12px; padding: 0; box-shadow: none; background: none; }
 .zoom { position: absolute; right: 24px; bottom: 20px; display: grid; gap: 7px; }
 .zoom button { width: 42px; height: 42px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
 .begin { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 32px)); max-height: 84%; overflow: auto; }
@@ -120,6 +115,11 @@
 .into:hover b { text-decoration-thickness: 3px; }
 .panel footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 30px; }
 .panel > form { margin-bottom: 18px; }
+.erase { flex-basis: 100%; }
+.erase summary { width: fit-content; font-weight: 600; color: #b3261e; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; }
+.erase form { margin-top: 14px; padding: 16px; border: 1.5px solid #e3b5b1; border-radius: 10px; }
+.erase form p { margin: 0; line-height: 1.35; }
+.erase .button { background: #b3261e; }
 
 .journey { display: flex; flex-wrap: wrap; row-gap: 10px; list-style: none; margin: 10px 0 0; padding: 0; line-height: 1.15; }
 .journey li { position: relative; padding: 18px 26px 0 0; }
@@ -180,7 +180,13 @@
 @media (max-width: 760px) {
   .title { left: 16px; top: 14px; max-width: calc(100% - 160px); font-size: 48px; }
   .title small { font-size: 15.5px; line-height: 1.15; }
-  .all { right: 14px; top: 16px; padding: 10px 15px 7px; }
+  .corner { right: 14px; top: 16px; }
+  .tree .corner { flex-direction: column; align-items: flex-end; }
+  .corner .pill { padding: 10px 15px 7px; }
+  .corner .find { padding: 11px; }
+  .find svg { margin: 0; }
+  .find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .finder { margin-top: 14px; }
   .zoom { display: none; }
   .panel { top: auto; left: 0; width: auto; height: 64vh; height: 64dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
   .panel header { margin: 0 -20px 16px; padding: 58px 20px 0; gap: 14px; }

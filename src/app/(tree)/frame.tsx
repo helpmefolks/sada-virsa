@@ -1,5 +1,6 @@
 import type { Person } from "@/lib/world";
 import { Face } from "./face";
+import "./frame.css";
 
 // Men in an arched window, women in an oval, and a plain frame when gender is not recorded
 export const shapes = {
@@ -7,6 +8,25 @@ export const shapes = {
   female: "M42 3C63 3 77 23 77 47S63 92 42 92 7 71 7 47 21 3 42 3Z",
   none: "M20 5H64Q76 5 76 17V79Q76 91 64 91H20Q8 91 8 79V17Q8 5 20 5Z",
 };
+
+// Needed once on every page with frames
+export const FrameDefs = () => (
+  <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+    <defs>
+      <linearGradient id="gm" x2=".5" y2="1">
+        <stop stopColor="#7cc0f2" />
+        <stop offset="1" stopColor="#1f66ad" />
+      </linearGradient>
+      <linearGradient id="gf" x2=".5" y2="1">
+        <stop stopColor="#ff9dc0" />
+        <stop offset="1" stopColor="#d02f73" />
+      </linearGradient>
+      {Object.entries(shapes).map(([kind, d]) => (
+        <clipPath key={kind} id={`in-${kind}`}><path d={d} /></clipPath>
+      ))}
+    </defs>
+  </svg>
+);
 
 export function Frame({ person }: { person: Person }) {
   const kind = person.gender === "male" || person.gender === "female" ? person.gender : "none";

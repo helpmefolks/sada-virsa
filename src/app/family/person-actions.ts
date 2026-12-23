@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { event, family, familyOwner, parentChild, person } from "@/db/schema";
+import { event, family, familyOwner, marriage, media, parentChild, person, source } from "@/db/schema";
 import { requireRights, type Rights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { isBefore, readDate } from "@/lib/dates";
@@ -150,17 +150,25 @@ export async function unlinkParent(personId: string, parentId: string) {
   });
 }
 
-export async function deletePerson(personId: string) {
+// Whether this person can go: nobody may lose their only parent or be left outside every tree
+async function leaving(personId: string) {
+  const rights = await allowed(personId);
+  const { world, graph, person: found } = rights;
+  if (graph.children(personId).length) throw new Refused(`${nameOf(found)} still has children in the tree.`);
+  const marriages = graph.marriages(personId).map((m) => m.id);
+  keepInTrees(world, {
+    ...world,
+    people: world.people.filter((p) => p.id !== personId),
+    marriages: world.marriages.filter((m) => !marriages.includes(m.id)),
+    links: world.links.filter((l) => l.childId !== personId),
+  });
+  return { ...rights, marriages };
+}
+
+// Hides them. Their record stays in the database.
+export async function removePerson(personId: string) {
   return attempt(async () => {
-    const { world, graph, person: found } = await allowed(personId);
-    if (graph.children(personId).length) throw new Refused(`${nameOf(found)} still has children in the tree.`);
-    const marriages = graph.marriages(personId).map((m) => m.id);
-    keepInTrees(world, {
-      ...world,
-      people: world.people.filter((p) => p.id !== personId),
-      marriages: world.marriages.filter((m) => !marriages.includes(m.id)),
-      links: world.links.filter((l) => l.childId !== personId),
-    });
+    const { marriages } = await leaving(personId);
     const gone = { deletedAt: new Date() };
     await db.transaction(async (tx) => {
       await removeMarriages(tx, marriages);
@@ -168,6 +176,29 @@ export async function deletePerson(personId: string) {
       const links = or(eq(parentChild.childId, personId), eq(parentChild.parentId, personId));
       await tx.update(parentChild).set(gone).where(and(links, isNull(parentChild.deletedAt)));
       await tx.update(person).set(gone).where(eq(person.id, personId));
+    });
+    revalidatePath("/", "layout");
+  });
+}
+
+// Erases them and everything that is only about them, hidden rows too. Photos and stories stay, without their name.
+export async function erasePerson(personId: string, form: FormData) {
+  return attempt(async () => {
+    if (!(await requireRights()).admin) throw new Refused("Only the admin can delete someone permanently.");
+    const { person: found } = await leaving(personId);
+    const same = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+    if (same(text(form, "confirm")) !== same(nameOf(found))) throw new Refused(`Type ${nameOf(found)} to confirm.`);
+    await db.transaction(async (tx) => {
+      const theirs = await tx.select({ id: marriage.id }).from(marriage).where(or(eq(marriage.partner1Id, personId), eq(marriage.partner2Id, personId)));
+      const weddings = theirs.map((m) => m.id);
+      const about = or(eq(event.personId, personId), inArray(event.marriageId, weddings));
+      const events = (await tx.select({ id: event.id }).from(event).where(about)).map((e) => e.id);
+      await tx.update(media).set({ eventId: null }).where(inArray(media.eventId, events));
+      await tx.delete(source).where(inArray(source.recordId, [personId, ...weddings, ...events]));
+      await tx.delete(event).where(inArray(event.id, events));
+      await tx.delete(marriage).where(inArray(marriage.id, weddings));
+      await tx.delete(parentChild).where(or(eq(parentChild.childId, personId), eq(parentChild.parentId, personId)));
+      await tx.delete(person).where(eq(person.id, personId)); // also takes them off photos and stories
     });
     revalidatePath("/", "layout");
   });

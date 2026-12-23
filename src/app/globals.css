@@ -5,7 +5,8 @@
   --deep: #87301c;
   --line: #dbe1ea;
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-width: thin; }
+html { color-scheme: light; background: var(--paper); scrollbar-color: #9aa6ba transparent; }
 body {
   margin: 0;
   color: var(--ink);
@@ -40,7 +41,7 @@ button:disabled { opacity: .6; cursor: default; }
 .error { color: #b3261e; }
 .done { color: #0f5f52; }
 
-.new-account { grid-template-columns: 1fr 1fr auto; align-items: end; }
+.new-account { grid-template-columns: 1fr 1fr; align-items: end; }
 .new-account > p, .new-account > .password { grid-column: 1 / -1; }
 .password { width: 100%; padding: 14px 16px; background: #fbeee0; border-radius: 10px; }
 .password p { margin: 0 0 8px; }
@@ -81,5 +82,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .landscapes input:checked + img { box-shadow: 0 0 0 4px var(--deep); }
 .landscapes input:checked ~ span { font-weight: 700; }
 
-.accounts .who { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 12px; flex: 1 1 100%; font-weight: 400; font-size: 15.5px; color: var(--quiet); }
-.accounts .who select { padding: 6px 10px 4px; color: var(--ink); }
+.accounts .who { flex: 1 1 100%; font-size: 15.5px; }
+.accounts .field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 12px; }
+.accounts .field > label { font-weight: 400; color: var(--quiet); }
+.accounts .who input { padding: 7px 10px 5px; }
+.accounts form > .error { font-size: 15.5px; }

@@ -1,0 +1,49 @@
+// What the search boxes look through. Safe to use in the browser.
+import { lifespan } from "./dates";
+import type { Landscape } from "./landscapes";
+import { type Family, type Graph, nameOf, type Person } from "./world";
+
+export type Item = {
+  id: string;
+  label: string;
+  note?: string;
+  words?: string; // other names to find it by
+  person?: Person; // shown with their face
+  landscape?: Landscape; // shown with its land
+  always?: boolean; // stays in the list whatever is typed, such as "Not known"
+};
+
+export const personItem = (graph: Graph, p: Person): Item => {
+  const surname = graph.family(p.homeFamilyId)?.surname;
+  return {
+    id: p.id,
+    label: nameOf(p),
+    note: [surname && `${surname} family`, lifespan(p)].filter(Boolean).join(", "),
+    words: [p.birthName, p.nickname, surname].filter(Boolean).join(" "),
+    person: p,
+  };
+};
+export const peopleItems = (graph: Graph, people = graph.people) => people.map((p) => personItem(graph, p)).sort((a, b) => a.label.localeCompare(b.label));
+export const familyItem = (f: Family, note?: string): Item => ({ id: f.id, label: f.surname, note, landscape: f.landscape });
+
+// Capitals and Latin accents make no difference
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();
+
+// Every word typed must be in a name. Names that start with it come first.
+export function search(items: Item[], typed: string) {
+  const text = plain(typed.trim());
+  if (!text) return items;
+  const words = text.split(/\s+/);
+  const rank = (i: Item) => {
+    const all = ` ${plain(`${i.label} ${i.words ?? ""}`)}`;
+    if (!words.every((w) => all.includes(w))) return i.always ? 3 : null;
+    return plain(i.label).startsWith(text) ? 0 : words.every((w) => all.includes(` ${w}`)) ? 1 : 2;
+  };
+  return items
+    .flatMap((item) => {
+      const r = rank(item);
+      return r === null ? [] : [{ item, r }];
+    })
+    .sort((a, b) => a.r - b.r)
+    .map((x) => x.item);
+}

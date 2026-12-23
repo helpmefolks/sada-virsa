@@ -2,11 +2,11 @@
 
 import { randomInt } from "node:crypto";
 import { APIError } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { person } from "@/db/schema";
+import { event, family, familyOwner, marriage, media, parentChild, person, place, source, story, user } from "@/db/schema";
 import { requireAdmin } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { auth } from "@/lib/auth";
@@ -26,14 +26,18 @@ export async function createAccount(_: Result, form: FormData): Promise<Result> 
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!name || !email) return { error: "Add a name and an email." };
+  const personId = String(form.get("person") ?? "");
+  const found = await load();
   const password = temporaryPassword();
   try {
-    await auth.api.createUser({ headers: await headers(), body: { name, email, password, role: "user" } });
+    checkPerson(found, personId);
+    const made = await auth.api.createUser({ headers: await headers(), body: { name, email, password, role: "user" } });
+    if (personId) await link(found, made.user.id, personId, false);
   } catch (e) {
-    if (e instanceof APIError) return { error: e.message };
+    if (e instanceof APIError || e instanceof Refused) return { error: e.message };
     throw e;
   }
-  revalidatePath("/accounts");
+  revalidatePath("/", "layout");
   return { email, password };
 }
 
@@ -56,16 +60,52 @@ export async function setAccountOn(userId: string, on: boolean) {
   revalidatePath("/accounts");
 }
 
-// Which person in the tree an account belongs to. An empty choice removes the link.
+type Found = Awaited<ReturnType<typeof load>>;
+
+// Links an account to a person and makes it an owner of that person's family. The family of the person it had before is given up.
+async function link({ graph, linked }: Found, userId: string, personId: string, admin: boolean) {
+  const before = linked.get(userId);
+  const [old, now] = [before, personId].map((id) => (id ? graph.familyOf(id) : null));
+  await db.transaction(async (tx) => {
+    await tx.update(person).set({ linkedUserId: null }).where(eq(person.linkedUserId, userId));
+    if (personId) await tx.update(person).set({ linkedUserId: userId }).where(eq(person.id, personId));
+    if (admin || before === personId) return; // the admin can edit everything already
+    if (old && old !== now) await tx.delete(familyOwner).where(and(eq(familyOwner.familyId, old), eq(familyOwner.userId, userId)));
+    if (now) await tx.insert(familyOwner).values({ familyId: now, userId }).onConflictDoNothing();
+  });
+}
+
+function checkPerson({ graph, linked }: Found, personId: string, userId?: string) {
+  if (personId && !graph.person(personId)) throw new Refused("Choose a person.");
+  if (personId && [...linked].some(([user, id]) => id === personId && user !== userId)) throw new Refused("Another account already has this person.");
+}
+
+// An empty choice removes the link
 export async function linkAccount(userId: string, personId: string) {
   return attempt(async () => {
     await requireAdmin();
-    const { graph, linked } = await load();
-    if (personId && !graph.person(personId)) throw new Refused("Choose a person.");
-    if ([...linked].some(([user, id]) => id === personId && user !== userId)) throw new Refused("Another account already has this person.");
+    const found = await load();
+    checkPerson(found, personId, userId);
+    const [account] = await db.select({ role: user.role }).from(user).where(eq(user.id, userId));
+    if (!account) throw new Refused("That account no longer exists.");
+    await link(found, userId, personId, account.role === "admin");
+    revalidatePath("/", "layout");
+  });
+}
+
+// Deletes the account for good. Everything they added to the trees stays, and is recorded as the admin's from then on.
+export async function deleteAccount(userId: string) {
+  return attempt(async () => {
+    const me = await requireAdmin();
+    if (userId === me.id) throw new Refused("You can’t delete your own account.");
     await db.transaction(async (tx) => {
-      await tx.update(person).set({ linkedUserId: null }).where(eq(person.linkedUserId, userId));
-      if (personId) await tx.update(person).set({ linkedUserId: userId }).where(eq(person.id, personId));
+      // A story says who told it, so its teller can't disappear
+      const told = await tx.$count(story, and(eq(story.authorId, userId), isNull(story.deletedAt)));
+      if (told) throw new Refused(`They told ${told === 1 ? "a story" : `${told} stories`} on this site. Turn the account off instead, so their name stays on ${told === 1 ? "it" : "them"}.`);
+      await tx.update(story).set({ authorId: me.id, updatedAt: sql`${story.updatedAt}` }).where(eq(story.authorId, userId));
+      for (const table of [family, person, marriage, parentChild, event, place, media, story, source])
+        await tx.update(table).set({ createdBy: me.id, updatedAt: sql`${table.updatedAt}` }).where(eq(table.createdBy, userId));
+      await tx.delete(user).where(eq(user.id, userId)); // also ends their sessions, ownership and link to a person
     });
     revalidatePath("/", "layout");
   });

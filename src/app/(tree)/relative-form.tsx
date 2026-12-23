@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { Choices, living } from "@/components/fields";
+import { Picker } from "@/components/picker";
 import type { Result } from "@/lib/attempt";
-import { lifespan } from "@/lib/dates";
+import { familyItem, peopleItems } from "@/lib/find";
 import { type Graph, nameOf, type Person } from "@/lib/world";
 
 type Props = { action: (form: FormData) => Promise<Result>; done: () => void; graph: Graph; person: Person; addTo: string[] };
@@ -32,7 +33,6 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
     "daughter",
     ...(parents.length ? ["brother", "sister"] : []),
   ];
-  const about = (p: Person) => [graph.family(p.homeFamilyId)?.surname, lifespan(p)].filter(Boolean).join(", ");
 
   return (
     <ActionForm action={action} button="Add to the tree" done={done}>
@@ -70,17 +70,7 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
       )}
 
       {pick ? (
-        <label>
-          Person
-          <select name="existing" defaultValue="" key={gender} required>
-            <option value="" disabled>Choose a person</option>
-            {graph.people
-              .filter((p) => p.id !== person.id && (!p.gender || p.gender === gender))
-              .map((p) => (
-                <option key={p.id} value={p.id}>{about(p) ? `${nameOf(p)} (${about(p)})` : nameOf(p)}</option>
-              ))}
-          </select>
-        </label>
+        <Picker key={gender} name="existing" label="Person" items={peopleItems(graph, graph.people.filter((p) => p.id !== person.id && (!p.gender || p.gender === gender)))} required />
       ) : (
         <>
           <label>
@@ -93,16 +83,18 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
       )}
 
       {!pick && (spouse || relationship === "mother") && (
-        <label>
-          Family they were born into
-          <select name="family" value={family} onChange={(e) => setFamily(e.target.value)}>
-            <option value="">Not known</option>
-            {graph.families.filter((f) => addTo.includes(f.id)).map((f) => (
-              <option key={f.id} value={f.id}>{f.surname}</option>
-            ))}
-            <option value="new">A family not listed here</option>
-          </select>
-        </label>
+        <Picker
+          name="family"
+          label="Family they were born into"
+          hint="Type a surname"
+          start={family}
+          pick={setFamily}
+          items={[
+            { id: "", label: "Not known", always: true },
+            ...graph.families.filter((f) => addTo.includes(f.id)).map((f) => familyItem(f)),
+            { id: "new", label: "A family not listed here", always: true },
+          ]}
+        />
       )}
       {!pick && (spouse || relationship === "mother") && family === "new" && (
         <label>

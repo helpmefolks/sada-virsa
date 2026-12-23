@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { Picker } from "@/components/picker";
 import type { Family } from "@/lib/world";
 import { addOwner, removeOwner } from "@/app/family/owner-actions";
 import type { Can } from "./tree";
@@ -33,13 +34,7 @@ export function ManageOwners({ family, can }: { family: Family; can: Can }) {
       </ul>
       {others.length ? (
         <ActionForm key={owners.length} action={addOwner.bind(null, family.id)} button="Add owner">
-          <label>
-            Add an owner
-            <select name="account" defaultValue="" required>
-              <option value="" disabled>Choose an account</option>
-              {others.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-            </select>
-          </label>
+          <Picker name="account" label="Add an owner" hint="Type the name of an account" items={others} required />
           {!can.care.admin && <p>Only the admin can remove an owner later.</p>}
         </ActionForm>
       ) : (

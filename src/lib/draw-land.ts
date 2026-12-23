@@ -36,7 +36,7 @@ const crest = (x: number, y: number, s: number, amp: number) => y + swell(x, s, 
 const peaks = (cx: number, y: number, k: number, fill: string, snow: string, at = [[-620, 210], [-400, 300], [-150, 230], [130, 330], [390, 240], [640, 290]]) => at.map(([x, h]) => { const X = cx + x * k, H = h * k; return `<path fill="${fill}" d="M${X - H * .95} ${y}L${X - H * .3} ${y - H * .66}L${X} ${y - H}L${X + H * .36} ${y - H * .6}L${X + H * 1.05} ${y}Z"/><path fill="${snow}" d="M${X - H * .3} ${y - H * .66}L${X} ${y - H}L${X + H * .36} ${y - H * .6}L${X + H * .19} ${y - H * .66}L${X + H * .06} ${y - H * .5}L${X - H * .1} ${y - H * .68}L${X - H * .2} ${y - H * .56}Z"/>`; }).join('');
 // Shared colours for the drawings. Put these once on the page.
 export const landscapeDefs = Object.entries(LAND).map(([f, l]) => `<linearGradient id="sky-${f}" x2="0" y2="1"><stop stop-color="${l.sky[0]}"/><stop offset=".75" stop-color="${l.sky[1]}"/></linearGradient>`).join('') +
-  '<linearGradient id="gm" x2=".5" y2="1"><stop stop-color="#7cc0f2"/><stop offset="1" stop-color="#1f66ad"/></linearGradient><linearGradient id="gf" x2=".5" y2="1"><stop stop-color="#ff9dc0"/><stop offset="1" stop-color="#d02f73"/></linearGradient><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="26"/></filter>';
+  '<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="26"/></filter>';
 export const sky = (f: Landscape) => `linear-gradient(${LAND[f].sky[0]},${LAND[f].sky[1]} 62%)`;
 
 export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {

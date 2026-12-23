@@ -4,9 +4,10 @@ import { useState } from "react";
 import { type About, addEvent, addPhoto, addStory, deleteEvent, deletePhoto, deleteStory, updateEvent, updatePhoto, updateStory } from "@/app/family/memory-actions";
 import { ActionForm } from "@/components/action-form";
 import { DateFields, PlaceField } from "@/components/fields";
-import { lifespan } from "@/lib/dates";
+import { Picker } from "@/components/picker";
+import { peopleItems } from "@/lib/find";
 import { shrink } from "@/lib/shrink";
-import { type Graph, type Happening, nameOf, type Person, type Photo, type Story } from "@/lib/world";
+import { type Graph, type Happening, nameOf, type Photo, type Story } from "@/lib/world";
 import type { Can } from "./tree";
 
 export type { About };
@@ -107,8 +108,6 @@ export function PhotoForm({ about, photo, graph, people = [], can, done, removed
 }
 
 function PeoplePicker({ legend, graph, value, change }: { legend: string; graph: Graph; value: string[]; change: (ids: string[]) => void }) {
-  const about = (p: Person) => [graph.family(p.homeFamilyId)?.surname, lifespan(p)].filter(Boolean).join(", ");
-  const people = [...graph.people].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   return (
     <fieldset>
       <legend>{legend}</legend>
@@ -123,12 +122,7 @@ function PeoplePicker({ legend, graph, value, change }: { legend: string; graph:
           ))}
         </ul>
       )}
-      <select aria-label="Add a person" value="" onChange={(e) => change([...value, e.target.value])}>
-        <option value="" disabled>Add a person</option>
-        {people.filter((p) => !value.includes(p.id)).map((p) => (
-          <option key={p.id} value={p.id}>{about(p) ? `${nameOf(p)} (${about(p)})` : nameOf(p)}</option>
-        ))}
-      </select>
+      <Picker clears hideLabel label="Add a person" hint="Add a person" items={peopleItems(graph, graph.people.filter((p) => !value.includes(p.id)))} pick={(id) => change([...value, id])} />
     </fieldset>
   );
 }

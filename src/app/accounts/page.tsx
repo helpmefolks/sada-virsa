@@ -4,9 +4,9 @@ import { db } from "@/db";
 import { user } from "@/db/schema";
 import { Sheet } from "@/components/sheet";
 import { requireAdmin } from "@/lib/access";
-import { lifespan } from "@/lib/dates";
+import { peopleItems } from "@/lib/find";
 import { load } from "@/lib/load";
-import { nameOf } from "@/lib/world";
+import { FrameDefs } from "../(tree)/frame";
 import { AccountRow, NewAccount } from "./forms";
 
 export default async function Accounts() {
@@ -17,17 +17,18 @@ export default async function Accounts() {
     .orderBy(asc(user.name));
   const { graph, linked, owners } = await load();
   const looksAfter = (id: string) => owners.filter((o) => o.userId === id).flatMap((o) => graph.family(o.familyId)?.surname ?? []).sort();
-  const people = graph.people
-    .map((p) => ({ id: p.id, label: [nameOf(p), graph.family(p.homeFamilyId)?.surname, lifespan(p)].filter(Boolean).join(", ") }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+  const people = peopleItems(graph);
+  const taken = [...linked.values()];
+  const free = (mine?: string) => people.filter((p) => p.id === mine || !taken.includes(p.id));
   return (
     <Sheet wide>
       <h1>Accounts</h1>
-      <p>Everyone here can see all the families.</p>
-      <NewAccount />
+      <FrameDefs />
+      <p>Everyone here can see all the families. Choosing their person in the tree also lets them edit that person’s family.</p>
+      <NewAccount people={free()} />
       <ul className="accounts">
         {accounts.map((a) => (
-          <AccountRow key={a.id} account={{ ...a, personId: linked.get(a.id) ?? "", families: looksAfter(a.id) }} mine={a.id === me.id} people={people} />
+          <AccountRow key={a.id} account={{ ...a, personId: linked.get(a.id) ?? "", families: looksAfter(a.id) }} mine={a.id === me.id} people={free(linked.get(a.id))} />
         ))}
       </ul>
       <Link href="/">Back</Link>

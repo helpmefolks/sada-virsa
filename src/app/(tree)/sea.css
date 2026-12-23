@@ -1,10 +1,17 @@
 .ocean { position: fixed; inset: 0; z-index: 2; font-size: 16px; }
-.sea { position: absolute; inset: 0; overflow: auto; background: linear-gradient(#c9e6e8, #93cad3); background-attachment: local; mask-repeat: no-repeat; }
+.sea { position: absolute; inset: 0; overflow: auto; background: linear-gradient(#cbe8ea, #93cad3); mask-repeat: no-repeat; scrollbar-color: #5f9dab transparent; scroll-padding: 90px 20px 40px; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sea[data-drag] { cursor: grabbing; }
+.sea[data-drag] a { cursor: grabbing; pointer-events: none; }
 .chart { position: relative; overflow: clip; min-width: 100%; }
-.chart h1 { position: sticky; left: 34px; width: max-content; margin: 0; padding-top: 22px; font-size: 44px; color: var(--ink); }
+/* The title and buttons stay while the sea moves under them */
+.ocean > header { position: absolute; inset: 0 0 auto; height: 104px; pointer-events: none; animation: appear .5s; }
+.ocean > header::before { content: ""; position: absolute; inset: 0 14px 0 0; background: linear-gradient(#cbe8ea 45%, #cbe8ea00); }
+.ocean > header > .corner { pointer-events: auto; }
+.ocean[inert] > header { opacity: 0; transition: opacity .3s; }
+.ocean h1 { position: absolute; left: 34px; top: 22px; margin: 0; font-size: 44px; color: var(--ink); }
 .routes { position: absolute; left: 0; top: 0; fill: none; }
 .waves { stroke: #fff; stroke-opacity: .55; stroke-width: 2; stroke-linecap: round; }
-.route { stroke: #2c5a6c; stroke-width: 3; stroke-dasharray: 1 9; stroke-linecap: round; transition: stroke-width .3s, opacity .3s; }
+.route { stroke: #2c5a6c; stroke-opacity: .62; stroke-width: 3; stroke-dasharray: .1 9; stroke-linecap: round; transition: stroke-width .3s, opacity .3s; }
 
 .isle { position: absolute; transform: translate(-50%, -50%); text-align: center; font-weight: 400; text-decoration: none; color: var(--ink); transition: opacity .3s; }
 .land-mass { display: block; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
@@ -18,6 +25,8 @@
 /* A little mist, so a route does not run through the words */
 .isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, #b5dce0 55%, transparent); }
 .isle:hover { z-index: 1; }
+.own .foam { stroke: #fff6d6; stroke-width: 14; }
+.isle em { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 6px 12px 4px; font-style: normal; font-size: 14px; font-weight: 600; line-height: 1.1; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 14px; }
 .isle:hover .land-mass { transform: translateY(-5px) scale(1.04); }
 
 .crossing { position: absolute; display: flex; gap: 6px; transform: translate(-50%, -50%); transition: opacity .3s; }
@@ -29,27 +38,32 @@
 .crossing a:hover .frame { transform: translateY(-3px); }
 .crossing .more { align-self: center; padding: 6px 9px 4px; font-weight: 600; line-height: 1; background: #fff; border-radius: 14px; }
 .pick .isle:not(.lit), .pick .crossing:not(.lit), .pick .route:not(.lit) { opacity: .3; }
-.pick .route.lit { stroke-width: 4.5; }
+.pick .route.lit { stroke-width: 4.5; stroke-opacity: 1; }
+/* With many routes the couples are smaller, and their names wait until you point at them */
+.busy .faces .frame { width: 37px; height: 41px; }
+.busy .crossing b { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.busy.pick .crossing.lit { z-index: 2; }
+.busy.pick .crossing.lit b { opacity: 1; }
 
-.menu { position: absolute; right: 24px; top: 22px; }
-.menu summary { padding: 11px 20px 8px; border-radius: 24px; cursor: pointer; list-style: none; }
+.menu { position: relative; z-index: 1; }
+.menu summary { list-style: none; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu .link { text-align: left; }
 .menu nav { justify-items: start; position: absolute; right: 0; top: calc(100% + 10px); display: grid; gap: 14px; padding: 20px 24px 16px; white-space: nowrap; background: var(--paper); border-radius: 14px; box-shadow: 0 8px 26px rgba(34, 48, 74, .25); }
 .calm { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); text-align: center; font-size: 19px; }
 
 @media (max-width: 760px) {
-  .chart h1 { left: 16px; font-size: 31px; }
-  .menu { right: 14px; top: 16px; }
+  .ocean > header { height: 84px; }
+  .ocean h1 { left: 16px; font-size: 31px; }
   .isle b { font-size: calc(23px * var(--fit)); }
   .isle small { font-size: 13px; }
   .small b { font-size: 15px; }
   .small small { top: calc(100% + 18px); font-size: 12px; }
-  .faces .frame { width: 25px; height: 28px; margin: 0; }
+  .faces .frame, .busy .faces .frame { width: 25px; height: 28px; margin: 0; }
   .crossing { gap: 2px; }
   .crossing a { padding: 8px 0; }
   .crossing b { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ocean * { transition: none; }
+  .ocean, .ocean * { transition: none; animation: none; }
 }

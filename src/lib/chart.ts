@@ -34,14 +34,16 @@ function curve(a: Point, b: Point, bend: number) {
 }
 
 type Chart = { islands: Island[]; routes: Route[]; width: number; height: number };
-let last: { graph: Graph; screen: number; height: number; chart: Chart } | null = null;
+let last: { graph: Graph; screen: number; height: number; own: string | null; chart: Chart } | null = null;
 
-export function chart(graph: Graph, screen: number, height: number) {
-  if (last?.graph !== graph || last.screen !== screen || last.height !== height) last = { graph, screen, height, chart: seatAll(graph, screen, height) };
+// With an own family, that island is in the very middle and the others gather around it
+export function chart(graph: Graph, screen: number, height: number, own: string | null = null) {
+  if (last?.graph !== graph || last.screen !== screen || last.height !== height || last.own !== own)
+    last = { graph, screen, height, own, chart: seatAll(graph, screen, height, own) };
   return last.chart;
 }
 
-function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart {
+function seatAll(graph: Graph, screen: number, height: number, own: string | null, wider = 0): Chart {
   const phone = screen <= 760;
   const top = phone ? 84 : 96;
   const pairs = crossings(graph);
@@ -58,9 +60,9 @@ function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart
     const people = count.get(family.id) ?? 0;
     const small = people <= 2 && big > 0;
     const size = small ? (phone ? 66 : 96) : full * (0.82 + (0.18 * people) / most);
-    // Room for the land, with its name and count below
+    // Room for the land, with its name and count below, and "Your family" above
     const name = family.surname.length * (small ? 4.6 : 0) + 6;
-    isles.set(family.id, { family, people, small, size, x: 0, y: 0, w: Math.max(size / 2, name), h: size * 0.36 + (small ? 22 : 14) });
+    isles.set(family.id, { family, people, small, size, x: 0, y: 0, w: Math.max(size / 2, name), h: size * 0.36 + (small ? 22 : 14) + (family.id === own ? 24 : 0) });
   }
   const seat = (id: string) => isles.get(id)!;
   const faces = (r: { marriages: Marriage[] }): Omit<Box, keyof Point> => {
@@ -72,6 +74,7 @@ function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart
   const joined = new Map(graph.families.map((f) => [f.id, pairs.filter((p) => p.a === f.id || p.b === f.id)]));
   const other = (p: { a: string; b: string }, id: string) => (p.a === id ? p.b : p.a);
   const rank = [...graph.families].sort((p, q) => joined.get(q.id)!.length - joined.get(p.id)!.length || seat(q.id).people - seat(p.id).people).map((f) => f.id);
+  if (own) rank.sort((a, b) => Number(b === own) - Number(a === own));
   const order: string[] = [];
   for (const start of rank) {
     const queue = order.includes(start) ? [] : [start];
@@ -101,6 +104,7 @@ function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart
 
   // Tries places around those already there and keeps the best
   function settle(id: string) {
+    if (id === own && placed.size > 1) return; // the middle stays the middle
     const me = seat(id);
     placed.delete(id);
     const others = [...placed].map(seat);
@@ -108,12 +112,16 @@ function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart
     placed.add(id);
     const mine = joined.get(id)!.filter((p) => placed.has(other(p, id)));
     const cx = width / 2;
-    const cy = others.length ? others.reduce((s, o) => s + o.y, 0) / others.length : 0;
+    const cy = own ? 0 : others.length ? others.reduce((s, o) => s + o.y, 0) / others.length : 0;
     const reach = full * 1.7;
     const y0 = others.length ? Math.min(...others.map((o) => o.y)) - reach : 0;
     const y1 = others.length ? Math.max(...others.map((o) => o.y)) + reach : 0;
     const step = phone ? (width > screen ? 32 : 16) : 40;
     let best = { cost: Infinity, x: cx, y: 0 };
+    if (id === own) {
+      me.x = cx;
+      return;
+    }
     const edge = me.w + 12;
     for (let x = edge; x <= Math.max(edge, width - edge); x += step)
       for (let y = y0; y <= y1; y += step) {
@@ -161,16 +169,18 @@ function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart
     bend();
   }
 
-  if (phone && wider < 600 && tangled()) return seatAll(graph, screen, height, wider + 200);
+  if (phone && wider < 600 && tangled()) return seatAll(graph, screen, height, own, wider + 200);
 
   // Spread out to fill the screen, never closer together
   const all = [...isles.values()];
   const box = (list: Box[]) => ({ x0: Math.min(...list.map((i) => i.x - i.w)), x1: Math.max(...list.map((i) => i.x + i.w)), y0: Math.min(...list.map((i) => i.y - i.h)), y1: Math.max(...list.map((i) => i.y + i.h)) });
   const everything = () => box([...all, ...pairs.map((p) => ({ ...draw(p).middle, ...faces(p) }))]);
   let tall = height;
+  let wide = width;
   if (all.length) {
     const b = { ...everything(), ...(({ x0, x1 }) => ({ x0, x1 }))(box(all)) };
-    const kx = Math.max(1, Math.min(1.5, (width - (phone ? 20 : 80)) / (b.x1 - b.x0)));
+    const across = own ? 2 * Math.max(seat(own).x - b.x0, b.x1 - seat(own).x) : b.x1 - b.x0;
+    const kx = Math.max(1, Math.min(1.5, (width - (phone ? 20 : 80)) / across));
     const ky = Math.max(1, Math.min(1.4, (height - top - 40) / (b.y1 - b.y0)));
     const spread = (x: number, y: number) => {
       for (const i of all) {
@@ -184,14 +194,25 @@ function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart
     const c = everything();
     const land = box(all);
     tall = Math.max(height, c.y1 - c.y0 + top + 40);
+    let left = width / 2 - (land.x0 + land.x1) / 2;
+    let up = top + (tall - top - 40 - (c.y1 - c.y0)) / 2 - c.y0;
+    if (own) {
+      // Enough water on every side to bring this island to the middle of the screen
+      const { x, y } = seat(own);
+      const side = 12;
+      left = Math.max(width / 2, x - c.x0 + side) - x;
+      up = Math.max(height / 2, y - c.y0 + top) - y;
+      wide = x + left + Math.max(width / 2, c.x1 - x + side);
+      tall = y + up + Math.max(height / 2, c.y1 - y + 40);
+    }
     for (const i of all) {
-      i.x += width / 2 - (land.x0 + land.x1) / 2;
-      i.y += top + (tall - top - 40 - (c.y1 - c.y0)) / 2 - c.y0;
+      i.x += left;
+      i.y += up;
     }
   }
   const routes: Route[] = pairs.map((p) => {
     const { line, middle } = draw(p);
     return { ...p, line, ...middle };
   });
-  return { islands: all, routes, width, height: tall };
+  return { islands: all, routes, width: wide, height: tall };
 }

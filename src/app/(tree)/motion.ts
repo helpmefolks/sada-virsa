@@ -40,6 +40,43 @@ export function useSlide(to: Record<string, Spot>, hub: { x: number; y: number }
   return at;
 }
 
+// Lets a mouse pull a scrolling box around. Fingers can already do that.
+export function dragging(box: HTMLElement) {
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  let from: { x: number; y: number; left: number; top: number } | null = null;
+  let moved = false;
+  box.addEventListener("pointerdown", (e) => {
+    moved = false;
+    const r = box.getBoundingClientRect();
+    const onBar = e.clientX - r.left > box.clientWidth || e.clientY - r.top > box.clientHeight;
+    if (e.pointerType === "mouse" && e.button === 0 && !onBar) from = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
+  }, on);
+  addEventListener("pointermove", (e) => {
+    if (!from) return;
+    const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
+    if (!moved && Math.hypot(dx, dy) < 7) return;
+    moved = true;
+    box.toggleAttribute("data-drag", true);
+    box.scrollTo(from.left - dx, from.top - dy);
+  }, on);
+  const stop = () => {
+    from = null;
+    box.toggleAttribute("data-drag", false);
+  };
+  addEventListener("pointerup", stop, on);
+  addEventListener("pointercancel", stop, on);
+  // The end of a drag is not a click
+  box.addEventListener("click", (e) => {
+    if (!moved) return;
+    e.stopPropagation();
+    e.preventDefault();
+    moved = false;
+  }, { ...on, capture: true });
+  box.addEventListener("dragstart", (e) => e.preventDefault(), on);
+  return () => off.abort();
+}
+
 type View = { x: number; y: number; s: number };
 export const isPhone = () => innerWidth <= 760;
 

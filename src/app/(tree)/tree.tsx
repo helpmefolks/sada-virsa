@@ -7,6 +7,7 @@ import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
 import { type Graph, nameOf, type Person } from "@/lib/world";
+import { Finder } from "./finder";
 import { Frame, Rings } from "./frame";
 import { type Camera, createCamera, useSlide } from "./motion";
 import { FirstPerson, Panel, type Target } from "./panel";
@@ -186,7 +187,10 @@ export function Tree({ familyId, graph, you, can }: Props) {
           {family.origin && <small>{family.origin}</small>}
         </a>
       </h1>
-      <a href="/" className="pill all" onClick={(e) => plain(e) && go("/")}>All families</a>
+      <div className="corner">
+        <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>All families</a>
+        <Finder graph={graph} hrefOf={hrefOf} />
+      </div>
       {!empty && (
         <div className="zoom">
           <button className="pill" aria-label="Zoom in" onClick={() => camera.current!.zoomBy(1.3)}>+</button>

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { landscapeDefs } from "@/lib/draw-land";
 import { connect, type World } from "@/lib/world";
-import { shapes } from "./frame";
+import { FrameDefs } from "./frame";
 import { Sea } from "./sea";
 import { type Can, Tree } from "./tree";
 
@@ -39,15 +39,11 @@ export function Shell({ world, you, can, admin, children }: Props) {
     <>
       <svg width="0" height="0" className="defs" aria-hidden="true">
         <defs dangerouslySetInnerHTML={{ __html: landscapeDefs }} />
-        <defs>
-          {Object.entries(shapes).map(([kind, d]) => (
-            <clipPath key={kind} id={`in-${kind}`}><path d={d} /></clipPath>
-          ))}
-        </defs>
       </svg>
+      <FrameDefs />
       {treeId && <Tree familyId={treeId} {...{ graph, you, can }} />}
       {(here === null || from === null) && (
-        <Sea graph={graph} admin={admin} familyId={treeId} phase={here !== null ? "leaving" : treeId ? "arriving" : "still"} done={() => setNow({ here })} />
+        <Sea graph={graph} admin={admin} own={you && graph.familyOf(you)} familyId={treeId} phase={here !== null ? "leaving" : treeId ? "arriving" : "still"} done={() => setNow({ here })} />
       )}
       {children}
     </>
