@@ -29,17 +29,13 @@
 .mount { fill: #fff; stroke: #fff; stroke-width: 15; stroke-linejoin: round; filter: drop-shadow(0 4px 5px rgba(34, 48, 74, .28)); }
 .edge { fill: none; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; }
 .pane { fill: #e8ebf1; stroke: #fff; stroke-width: 3; }
-.gone image { filter: grayscale(.85) contrast(.92); }
-.frame text { font: 400 46px var(--font-display), serif; fill: #56607a; }
+.gone .pic { filter: grayscale(.85) contrast(.92); }
 .male .edge { stroke: url(#gm); }
 .male .pane { fill: #dcebf9; }
-.male text { fill: #1f5f9f; }
 .female .edge { stroke: url(#gf); }
 .female .pane { fill: #fde4ee; }
-.female text { fill: #b9266a; }
 .gone .edge { stroke-opacity: .5; }
 .gone .pane { fill: #eceff3; }
-.gone text { fill: #6f798e; }
 
 .node > a:first-child, .who { position: absolute; left: -67px; width: 134px; text-align: center; }
 .node > a:first-child:hover .frame { transform: translateY(-3px) scale(1.05); }
@@ -160,6 +156,10 @@
 .tale p { margin: 2px 0 14px; font-size: 18.5px; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; }
 .tale > .little { margin: 0 0 14px; }
 .tree .chips { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; }
+.owners { list-style: none; margin: 0 0 20px; padding: 0; }
+.owners li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 11px 0 9px; border-bottom: 1.5px solid var(--line); }
+.owners span { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.owners small { font-size: 15px; font-weight: 400; color: var(--quiet); }
 .picked { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .picked li { display: flex; align-items: center; padding: 5px 4px 3px 14px; border: 1.5px solid #8b97ab; border-radius: 22px; background: #fff; }
 .picked button { width: 32px; height: 32px; padding: 0; border: 0; background: none; font-size: 21px; line-height: 1; color: var(--quiet); }

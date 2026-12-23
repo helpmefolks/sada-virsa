@@ -1,6 +1,6 @@
 // The one place that reads family data. Deleted rows are always left out.
-import { and, asc, eq, isNull, notInArray, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, eq, getTableColumns, isNull, notInArray, sql } from "drizzle-orm";
+import { alias, type PgTable } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db } from "@/db";
 import { event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, story, storyPerson, user } from "@/db/schema";
@@ -111,3 +111,72 @@ export const load = cache(async () => {
   const linked = new Map(rows.flatMap(({ person: p }) => (p.linkedUserId ? [[p.linkedUserId, p.id] as const] : [])));
   return { world, graph: connect(world), owners, linked };
 });
+
+// Every row that isn't deleted, as it is stored, with names beside the ids. For the admin's download.
+export async function loadEverything() {
+  return db.transaction(
+    async (tx) => {
+      const families = await tx.select().from(family).where(isNull(family.deletedAt)).orderBy(asc(family.surname));
+      const people = await tx.select().from(person).where(isNull(person.deletedAt)).orderBy(asc(person.birthName));
+      const marriages = await tx.select().from(marriage).where(isNull(marriage.deletedAt)).orderBy(asc(marriage.createdAt));
+      const links = await tx.select().from(parentChild).where(isNull(parentChild.deletedAt)).orderBy(asc(parentChild.createdAt));
+      const events = await tx.select().from(event).where(isNull(event.deletedAt)).orderBy(sql`${event.startDate} nulls last`);
+      const places = await tx.select().from(place).where(isNull(place.deletedAt)).orderBy(asc(place.name));
+      const photos = await tx.select().from(media).where(isNull(media.deletedAt)).orderBy(asc(media.createdAt));
+      const inPhotos = await tx.select().from(mediaPerson);
+      const stories = await tx.select().from(story).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt));
+      const inStories = await tx.select().from(storyPerson);
+      const owners = await tx.select().from(familyOwner);
+      const accounts = await tx.select({ id: user.id, name: user.name, email: user.email }).from(user).orderBy(asc(user.name));
+
+      const familyName = new Map(families.map((f) => [f.id, f.surname]));
+      const personName = new Map(people.map((p) => [p.id, p.currentName ?? p.birthName]));
+      const placeName = new Map(places.map((p) => [p.id, p.name]));
+      const account = new Map(accounts.map((a) => [a.id, a]));
+      const couple = new Map(marriages.map((m) => [m.id, [m.partner1Id, m.partner2Id].map((id) => personName.get(id ?? "") ?? "not known").join(" and ")]));
+      const look = (names: Map<string, string>, id: string | null) => (id ? (names.get(id) ?? null) : null);
+      const tagged = (ids: string[]) => {
+        const here = ids.filter((id) => personName.has(id));
+        return { people: here.map((id) => personName.get(id)).join("; "), people_ids: here.join(" ") };
+      };
+
+      // The readable columns come first, then the stored ones under their names in the database
+      const sheet = <R extends object>(table: PgTable, rows: R[], extra: string[], names: (row: R) => Record<string, unknown>) => {
+        const stored = Object.entries(getTableColumns(table)).filter(([key]) => key !== "deletedAt");
+        return {
+          columns: [...extra, ...stored.map(([, column]) => column.name)],
+          rows: rows.map((r) => ({ ...names(r), ...Object.fromEntries(stored.map(([key, column]) => [column.name, r[key as keyof R]])) })),
+        };
+      };
+      const tables = {
+        families: sheet(family, families, [], () => ({})),
+        people: sheet(person, people, ["family"], (p) => ({ family: look(familyName, p.homeFamilyId) })),
+        "parents-and-children": sheet(parentChild, links, ["parent", "child"], (l) => ({ parent: look(personName, l.parentId), child: look(personName, l.childId) })),
+        marriages: sheet(marriage, marriages, ["couple"], (m) => ({ couple: couple.get(m.id) })),
+        events: sheet(event, events, ["about", "place"], (e) => ({
+          about: look(personName, e.personId) ?? look(couple, e.marriageId) ?? look(familyName, e.familyId),
+          place: look(placeName, e.placeId),
+        })),
+        places: sheet(place, places, [], () => ({})),
+        stories: sheet(story, stories, ["family", "told_by", "people", "people_ids"], (s) => ({
+          family: look(familyName, s.familyId),
+          told_by: account.get(s.authorId)?.name,
+          ...tagged(inStories.filter((t) => t.storyId === s.id).map((t) => t.personId)),
+        })),
+        photos: sheet(media, photos, ["family", "place", "people", "people_ids"], (m) => ({
+          family: look(familyName, m.familyId),
+          place: look(placeName, m.placeId),
+          ...tagged(inPhotos.filter((t) => t.mediaId === m.id).map((t) => t.personId)),
+        })),
+        owners: sheet(familyOwner, owners.filter((o) => familyName.has(o.familyId)), ["family", "name", "email"], (o) => ({
+          family: look(familyName, o.familyId),
+          name: account.get(o.userId)?.name,
+          email: account.get(o.userId)?.email,
+        })),
+        accounts: { columns: ["id", "name", "email"], rows: accounts },
+      };
+      return { tables, photoKeys: photos.map((p) => p.fileKey) };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" }, // one moment in time, and it can't change anything
+  );
+}

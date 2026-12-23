@@ -39,7 +39,7 @@ export function NewAccount() {
   );
 }
 
-type Account = { id: string; name: string; email: string; off: boolean | null; personId: string };
+type Account = { id: string; name: string; email: string; off: boolean | null; personId: string; families: string[] };
 type Option = { id: string; label: string };
 
 // Lets the tree say "Your grandfather"
@@ -77,6 +77,7 @@ export function AccountRow({ account, mine, people }: { account: Account; mine: 
       <div>
         <b>{account.name}</b>
         <span>{account.email}</span>
+        {account.families.length > 0 && <span>Looks after {new Intl.ListFormat("en-GB").format(account.families)}</span>}
       </div>
       {mine ? (
         <span>You</span>

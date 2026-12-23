@@ -17,6 +17,7 @@ import { Frame, Rings } from "./frame";
 import { FamilyHistory, PersonLife } from "./life";
 import { type About, EventForm, PhotoForm, StoryForm } from "./memory-forms";
 import { Gallery } from "./photos";
+import { LookedAfter, ManageOwners } from "./owners";
 import { RelativeForm } from "./relative-form";
 import { go, plain } from "./shell";
 import { Stories } from "./stories";
@@ -34,7 +35,7 @@ type Props = {
   unfold: (id: string) => void;
 };
 // Reading, or the form that is open: "event", "photo" and "story" add one, "event:id" and "story:id" change it
-type Mode = "read" | "edit" | "add" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
+type Mode = "read" | "edit" | "add" | "owners" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
 
 export function Panel(props: Props) {
   const { target, graph, familyId } = props;
@@ -49,7 +50,7 @@ export function Panel(props: Props) {
   const home = target.kind === "person" ? target.person.homeFamilyId : target.kind === "marriage" ? graph.person(target.marriage.a)!.homeFamilyId : target.family.id;
   const land = graph.family(home ?? familyId)!.landscape;
   const parts = { ...props, land, setMode };
-  const memory = !["read", "edit", "add"].includes(mode);
+  const memory = !["read", "edit", "add", "owners"].includes(mode);
   return (
     <aside ref={box} className="panel" aria-label="Details" style={{ "--deep": landscapes[land].deep } as React.CSSProperties}>
       <button className="pill shut" onClick={props.close}>Close</button>
@@ -338,6 +339,13 @@ function FamilyPanel({ family, mode, graph, can, hrefOf, land, setMode }: Parts 
         )}
       </>
     );
+  if (mode === "owners")
+    return (
+      <>
+        <ManageOwners family={family} can={can} />
+        <button type="button" className="link" onClick={() => setMode("read")}>Done</button>
+      </>
+    );
   const mayEdit = can.families.includes(family.id);
   const joined = graph.allMarriages.flatMap((m) => {
     const pair = [graph.person(m.a)!, graph.person(m.b)!];
@@ -355,6 +363,7 @@ function FamilyPanel({ family, mode, graph, can, hrefOf, land, setMode }: Parts 
         </div>
       </header>
       <p>{born.length === 1 ? "1 person so far was" : `${born.length} people so far were`} born into this family.</p>
+      <LookedAfter family={family} can={can} />
       {joined.length > 0 && <h3>Joined by marriage</h3>}
       {joined.map((j) => <Into key={j.id} family={j.theirs} note={j.note} />)}
       <FamilyHistory familyId={family.id} graph={graph} edit={mayEdit ? (id) => setMode(`event:${id}`) : undefined} />
@@ -362,6 +371,7 @@ function FamilyPanel({ family, mode, graph, can, hrefOf, land, setMode }: Parts 
       {mayEdit && (
         <footer>
           <button className="button" onClick={() => setMode("edit")}>Edit family</button>
+          <button className="link" onClick={() => setMode("owners")}>Manage owners</button>
           <button className="link" onClick={() => setMode("photo")}>Add a photo</button>
           <button className="link" onClick={() => setMode("event")}>Add an event</button>
           <button className="link" onClick={() => setMode("story")}>Add a story</button>

@@ -1,4 +1,5 @@
-import { nameOf, type Person } from "@/lib/world";
+import type { Person } from "@/lib/world";
+import { Face } from "./face";
 
 // Men in an arched window, women in an oval, and a plain frame when gender is not recorded
 export const shapes = {
@@ -14,11 +15,9 @@ export function Frame({ person }: { person: Person }) {
       <path className="mount" d={shapes[kind]} />
       <path className="edge" d={shapes[kind]} />
       <path className="pane" d={shapes[kind]} />
-      {person.photo ? (
-        <image href={person.photo} width="84" height="94" preserveAspectRatio="xMidYMin slice" clipPath={`url(#in-${kind})`} />
-      ) : (
-        <text x="42" y="65" textAnchor="middle">{[...nameOf(person)][0]?.toUpperCase()}</text>
-      )}
+      <g className="pic" clipPath={`url(#in-${kind})`}>
+        {person.photo ? <image href={person.photo} width="84" height="94" preserveAspectRatio="xMidYMin slice" /> : <Face person={person} />}
+      </g>
     </svg>
   );
 }

@@ -43,6 +43,13 @@ export function lifespan({ lifeStatus, birth, death }: Life) {
   return birth ? `Born ${yearOf(birth)}` : "";
 }
 
+// In years: today, or when they died. Not known without a birth date, or for someone who died at an unknown time.
+export function ageOf({ lifeStatus, birth, death }: Life) {
+  if (!birth || (lifeStatus === "deceased" && !death)) return null;
+  const end = death?.date ?? new Date().toISOString().slice(0, 10);
+  return Number(end.slice(0, 4)) - Number(birth.date.slice(0, 4)) - (end.slice(5) < birth.date.slice(5) ? 1 : 0);
+}
+
 export const yearOf = (d: LooseDate) => (d.precision === "approximate" ? "c. " : "") + d.date.slice(0, 4);
 
 // The few words under a name on the tree

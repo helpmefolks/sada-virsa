@@ -14,7 +14,14 @@ import { PhotoView } from "./photos";
 import { go, plain } from "./shell";
 
 // Ids of the families, people and marriages this account may change
-export type Can = { families: string[]; edit: string[]; addTo: string[] };
+type Account = { id: string; label: string; off: boolean };
+export type Can = {
+  families: string[];
+  edit: string[];
+  addTo: string[];
+  owners: Record<string, string[]>; // the names everyone sees, by family
+  care: { admin: boolean; owners: Record<string, Account[]>; accounts: Account[] }; // for managing owners, only of families they can edit
+};
 type Props = { familyId: string; graph: Graph; you: string | null; can: Can };
 
 type Point = { x: number; y: number; r: number };

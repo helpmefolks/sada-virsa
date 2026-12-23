@@ -163,6 +163,7 @@ function Menu({ admin }: { admin: boolean }) {
       <nav>
         {admin && <Link href="/family/new">Add a family</Link>}
         {admin && <Link href="/accounts">Accounts</Link>}
+        {admin && <a href="/export" download>Download all data</a>}
         <Link href="/password">Change password</Link>
         <form action={signOut}>
           <button className="link">Sign out</button>

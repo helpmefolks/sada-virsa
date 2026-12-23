@@ -15,7 +15,8 @@ export default async function Accounts() {
     .select({ id: user.id, name: user.name, email: user.email, off: user.banned })
     .from(user)
     .orderBy(asc(user.name));
-  const { graph, linked } = await load();
+  const { graph, linked, owners } = await load();
+  const looksAfter = (id: string) => owners.filter((o) => o.userId === id).flatMap((o) => graph.family(o.familyId)?.surname ?? []).sort();
   const people = graph.people
     .map((p) => ({ id: p.id, label: [nameOf(p), graph.family(p.homeFamilyId)?.surname, lifespan(p)].filter(Boolean).join(", ") }))
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -26,7 +27,7 @@ export default async function Accounts() {
       <NewAccount />
       <ul className="accounts">
         {accounts.map((a) => (
-          <AccountRow key={a.id} account={{ ...a, personId: linked.get(a.id) ?? "" }} mine={a.id === me.id} people={people} />
+          <AccountRow key={a.id} account={{ ...a, personId: linked.get(a.id) ?? "", families: looksAfter(a.id) }} mine={a.id === me.id} people={people} />
         ))}
       </ul>
       <Link href="/">Back</Link>

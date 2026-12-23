@@ -50,3 +50,14 @@ export async function photoLinks(key: string) {
   const [large, small] = await Promise.all([link(key), link(smallKey(key))]);
   return { large, small };
 }
+
+// The full-size photo itself, for the download. Empty if it can't be fetched.
+export async function readPhoto(Key: string) {
+  try {
+    const { Body } = await s3.send(new GetObjectCommand({ Bucket, Key }), { abortSignal: AbortSignal.timeout(30_000) });
+    return await Body!.transformToByteArray();
+  } catch (e) {
+    console.error("Could not read a photo for the download", e instanceof Error ? e.name : e);
+    return null;
+  }
+}
