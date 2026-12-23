@@ -1,0 +1,33 @@
+"use server";
+
+import { APIError } from "better-auth/api";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/access";
+import { auth } from "@/lib/auth";
+
+export type Result = { error?: string; done?: boolean } | null;
+
+export async function signOut() {
+  await auth.api.signOut({ headers: await headers() });
+  redirect("/login");
+}
+
+export async function changePassword(_: Result, form: FormData): Promise<Result> {
+  await requireUser();
+  const currentPassword = String(form.get("current") ?? "");
+  const newPassword = String(form.get("new") ?? "");
+  if (newPassword.length < 8) return { error: "Use at least 8 characters." };
+  if (newPassword !== form.get("repeat")) return { error: "The two new passwords are different." };
+  try {
+    await auth.api.changePassword({
+      headers: await headers(),
+      body: { currentPassword, newPassword, revokeOtherSessions: true },
+    });
+    return { done: true };
+  } catch (e) {
+    if (e instanceof APIError && e.body?.code === "INVALID_PASSWORD") return { error: "Your current password is not right." };
+    if (e instanceof APIError) return { error: e.message };
+    throw e;
+  }
+}

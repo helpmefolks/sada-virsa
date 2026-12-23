@@ -1,0 +1,60 @@
+:root {
+  --ink: #22304a;
+  --quiet: #5d6a82;
+  --paper: #fcfdfe;
+  --deep: #87301c;
+  --line: #dbe1ea;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 100%;
+  place-items: center;
+  padding: 24px 16px;
+  color: var(--ink);
+  background: #f3c0a0 url(/land.svg) center / cover fixed;
+  font: 400 17px/1.45 var(--font-body), Georgia, serif;
+}
+h1 { margin: 0 0 14px; font: 400 42px/1 var(--font-display), serif; color: var(--deep); }
+p { margin: 0 0 18px; }
+a, .link { color: var(--deep); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover, .link:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+.sheet { width: min(400px, 100%); padding: 34px 32px 28px; background: var(--paper); border-radius: 14px; box-shadow: 0 10px 34px rgba(34, 48, 74, .25); }
+.wide { width: min(680px, 100%); }
+.quiet, small { color: var(--quiet); font-size: 15px; }
+.quiet { margin: 22px 0 0; }
+.links { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+
+form { display: grid; gap: 16px; }
+.sheet > form { margin-bottom: 22px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+small { font-weight: 400; }
+input { width: 100%; padding: 11px 12px 9px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1.5px solid #8b97ab; border-radius: 8px; }
+button { font: inherit; font-weight: 600; cursor: pointer; }
+button:not(.link) { padding: 12px 20px 9px; color: #fff; background: var(--deep); border: 0; border-radius: 24px; }
+button:not(.link):hover { background: var(--ink); }
+button:disabled { opacity: .6; cursor: default; }
+.link { padding: 0; background: none; border: 0; }
+.error, .done { margin: 0; font-weight: 600; }
+.error { color: #b3261e; }
+.done { color: #0f5f52; }
+
+.new-account { grid-template-columns: 1fr 1fr auto; align-items: end; }
+.new-account > p, .new-account > .password { grid-column: 1 / -1; }
+.password { width: 100%; padding: 14px 16px; background: #fbeee0; border-radius: 10px; }
+.password p { margin: 0 0 8px; }
+.password code { margin-right: 18px; font: 600 21px/1.2 ui-monospace, Consolas, monospace; }
+.accounts { list-style: none; margin: 0 0 22px; padding: 0; border-top: 1.5px solid var(--line); }
+.accounts li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 13px 0; border-bottom: 1.5px solid var(--line); }
+.accounts li > div:first-child { flex: 1 1 220px; min-width: 0; line-height: 1.25; }
+.accounts b, .accounts div > span { display: block; overflow-wrap: anywhere; }
+.accounts div > span { color: var(--quiet); }
+.off > div:first-child { opacity: .55; }
+@media (max-width: 600px) {
+  .sheet { padding: 28px 22px 24px; }
+  .new-account { grid-template-columns: 1fr; }
+}

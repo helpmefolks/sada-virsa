@@ -1,0 +1,74 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { createAccount, resetPassword, setAccountOn } from "./actions";
+
+function Password({ value, name }: { value: string; name: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div role="status" className="password">
+      <p>Temporary password for {name}. It is shown only now, so pass it on before you leave this page.</p>
+      <code>{value}</code>
+      <button
+        type="button"
+        className="link"
+        onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true))}
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
+export function NewAccount() {
+  const [result, action, busy] = useActionState(createAccount, null);
+  return (
+    <form action={action} className="new-account">
+      <label>
+        Name
+        <input name="name" autoComplete="off" required />
+      </label>
+      <label>
+        Email
+        <input name="email" type="email" autoComplete="off" required />
+      </label>
+      <button disabled={busy}>Create account</button>
+      {result?.error && <p role="alert" className="error">{result.error}</p>}
+      {result?.password && <Password key={result.password} value={result.password} name={result.email!} />}
+    </form>
+  );
+}
+
+type Account = { id: string; name: string; email: string; off: boolean | null };
+
+export function AccountRow({ account, mine }: { account: Account; mine: boolean }) {
+  const [result, reset, busy] = useActionState(resetPassword.bind(null, account.id), null);
+  const ask = (question: string) => (e: React.FormEvent) => {
+    if (!confirm(question)) e.preventDefault();
+  };
+  return (
+    <li className={account.off ? "off" : undefined}>
+      <div>
+        <b>{account.name}</b>
+        <span>{account.email}</span>
+      </div>
+      {mine ? (
+        <span>You</span>
+      ) : (
+        <>
+          <form action={reset} onSubmit={ask(`Reset the password for ${account.name}? They will be signed out.`)}>
+            <button className="link" disabled={busy}>Reset password</button>
+          </form>
+          <form
+            action={setAccountOn.bind(null, account.id, !!account.off)}
+            onSubmit={account.off ? undefined : ask(`Turn off the account of ${account.name}? They will be signed out.`)}
+          >
+            <button className="link">{account.off ? "Turn on" : "Turn off"}</button>
+          </form>
+        </>
+      )}
+      {result?.error && <p role="alert" className="error">{result.error}</p>}
+      {result?.password && <Password key={result.password} value={result.password} name={account.name} />}
+    </li>
+  );
+}

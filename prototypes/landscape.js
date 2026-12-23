@@ -1,0 +1,68 @@
+// Every family is drawn in the place it came from. Each generation stands on its own ridge:
+// the oldest are far off and pale, the youngest are close and strong in colour.
+const LAND = {
+  mehra: { sky: ['#a9d8de', '#fdeedd'], sun: '#fffaf0', far: '#fbe3cd', near: '#efae8c', deep: '#87301c', amp: 13, kit: ['fort', 'tomb', 'cypress'] },
+  rao: { sky: ['#bfe0ee', '#fbf6d2'], sun: '#fffbe0', far: '#d3ead2', near: '#79bd9f', deep: '#0c5a50', amp: 17, kit: ['palm', 'palms', 'hut'] },
+  khanna: { sky: ['#cbd3ee', '#fdeac4'], sun: '#fff8e2', far: '#fbeebf', near: '#e6c467', deep: '#6b4a05', amp: 21, kit: ['tomb', 'palms', 'camel'] },
+  thomas: { sky: ['#cfe9e6', '#f6f7d6'], sun: '#fffde4', far: '#d9e9bf', near: '#9cc272', deep: '#3a5a10', amp: 25, kit: ['trees', 'church', 'palm'] },
+  dutta: { sky: ['#d5cdec', '#fde3e2'], sun: '#fff2ec', far: '#d3dcf1', near: '#8faedc', deep: '#363a8e', amp: 7, kit: ['boat', 'boats', 'hut'] },
+  bhatt: { sky: ['#bcd3ee', '#fdeae2'], sun: '#fff9f2', far: '#e6ebf5', near: '#a2b4d2', deep: '#274566', amp: 27, kit: ['pines', 'temple', 'pine'], peaks: 1 },
+};
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), blend = (a, b, k) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const chance = seed => { let h = seed * 9301 + 49297; return () => ((h = (h * 9301 + 49297) % 233280) / 233280); };
+// Small shapes standing on the ground at 0,0
+const frond = (x, y, k = 1) => [[-34, 8], [-27, -13], [-9, -25], [13, -25], [30, -11], [35, 10]].map(([a, b]) => `<path d="M${x} ${y}Q${x + a * .55 * k} ${y + (b - 13) * k} ${x + a * k} ${y + b * k}Q${x + a * .5 * k} ${y + (b - 3) * k} ${x} ${y}Z"/>`).join('');
+const palm = (x, h, lean) => `<path d="M${x - 3} 0Q${x + lean * .2} ${-h * .5} ${x + lean - 1.5} ${-h}H${x + lean + 1.5}Q${x + lean * .3 + 4} ${-h * .5} ${x + 4} 0Z"/>${frond(x + lean, -h, .9)}`;
+const dome = (x, y, w) => `<path d="M${x - w} ${y}C${x - w * 1.35} ${y - w * .9} ${x - w * .4} ${y - w * 1.3} ${x} ${y - w * 1.9}C${x + w * .4} ${y - w * 1.3} ${x + w * 1.35} ${y - w * .9} ${x + w} ${y}Z"/>`;
+const pine = (x, h) => `<path d="M${x} ${-h}L${x + h * .17} ${-h * .62}H${x + h * .09}L${x + h * .25} ${-h * .32}H${x + h * .13}L${x + h * .31} ${-h * .06}H${x + 3}V0H${x - 3}V${-h * .06}H${x - h * .31}L${x - h * .13} ${-h * .32}H${x - h * .25}L${x - h * .09} ${-h * .62}H${x - h * .17}Z"/>`;
+const boat = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-44 -12Q0 6 46 -15Q34 6 6 7Q-30 7 -44 -12Z"/><path d="M-1 -12V-72H2V-12Z"/><path d="M5 -70Q42 -46 34 -17Q20 -22 5 -18Z"/><path d="M-4 -62Q-28 -42 -26 -18Q-14 -22 -4 -19Z"/></g>`;
+const SHAPES = {
+  fort: () => `<path d="M-60 0V-34H-54V-39H-47V-34H-40V-39H-33V-34H-26V-39H-19V-34H60V-39H53V-34H46V-39H39V-34H32V0Z"/><path d="M60 0V-34H30V0Z"/>${dome(0, -46, 19)}<path d="M-19 0V-48H19V0Z"/>${dome(-68, -58, 7)}${dome(68, -58, 7)}<path d="M-75 0V-59H-61V0ZM61 0V-59H75V0Z"/>`,
+  tomb: () => `<path d="M-32 0V-34H32V0ZM-21 -32V-48H21V-32Z"/>${dome(0, -47, 18)}`,
+  cypress: () => '<path d="M-14 0C-26 -30 -20 -60 -13 -76C-5 -58 -1 -28 -11 0ZM12 0C2 -24 6 -46 13 -58C20 -44 25 -22 15 0Z"/>',
+  palm: () => palm(0, 82, 12), palms: () => palm(-18, 66, -13) + palm(12, 92, 15), hut: () => '<path d="M-30 0V-22H-40L0 -52L40 -22H30V0Z"/>' + palm(48, 70, 10),
+  camel: () => '<path d="M-30 0L-27 -27Q-22 -48 -9 -34Q-1 -54 11 -32Q22 -30 26 -44Q27 -56 40 -53L42 -48L33 -45Q32 -26 21 -21L23 0H18L14 -18H-14L-17 0H-22L-23 -18L-26 0Z"/>',
+  trees: () => '<path d="M-29 0V-20H-24V0ZM17 0V-26H23V0Z"/><path d="M-26 -14C-50 -16 -48 -44 -34 -46C-28 -60 -8 -54 -9 -40C2 -30 -6 -13 -26 -14ZM20 -20C-2 -20 -2 -48 10 -52C16 -70 36 -64 36 -50C50 -42 44 -19 20 -20Z"/>',
+  church: () => '<path d="M-32 0V-34L0 -58L32 -34V0Z"/><path d="M-10 -46V-70L0 -84L10 -70V-46Z"/><path d="M-1.500 -80V-98H1.500V-80ZM-6 -93H6V-90H-6Z"/>',
+  boat: () => boat(0, 14), boats: () => boat(-24, 16, .8) + boat(44, 22, .55),
+  pine: () => pine(0, 88), pines: () => pine(-26, 70) + pine(2, 98) + pine(29, 62), temple: () => '<path d="M-24 0V-22H-15C-15 -50 -8 -66 -3 -74V-82H3V-74C8 -66 15 -50 15 -22H40V0Z"/>',
+};
+const swell = (x, s, amp) => amp * (Math.sin(x / 260 + s * 1.9) + .55 * Math.sin(x / 117 + s * 4.1));
+function ridge(y, s, amp, x0, x1, base) { let d = `M${x0} ${base}`; for (let x = x0; x <= x1; x += 26) d += `L${x} ${(y + swell(x, s, amp)).toFixed(1)}`; return d + `V${base}Z`; }
+const crest = (x, y, s, amp) => y + swell(x, s, amp);
+const peaks = (cx, y, k, fill, snow, at = [[-620, 210], [-400, 300], [-150, 230], [130, 330], [390, 240], [640, 290]]) => at.map(([x, h]) => { const X = cx + x * k, H = h * k; return `<path fill="${fill}" d="M${X - H * .95} ${y}L${X - H * .3} ${y - H * .66}L${X} ${y - H}L${X + H * .36} ${y - H * .6}L${X + H * 1.05} ${y}Z"/><path fill="${snow}" d="M${X - H * .3} ${y - H * .66}L${X} ${y - H}L${X + H * .36} ${y - H * .6}L${X + H * .19} ${y - H * .66}L${X + H * .06} ${y - H * .5}L${X - H * .1} ${y - H * .68}L${X - H * .2} ${y - H * .56}Z"/>`; }).join('');
+document.getElementById('defs').innerHTML = Object.entries(LAND).map(([f, l]) => `<linearGradient id="sky-${f}" x2="0" y2="1"><stop stop-color="${l.sky[0]}"/><stop offset=".75" stop-color="${l.sky[1]}"/></linearGradient>`).join('') +
+  '<linearGradient id="gm" x2=".5" y2="1"><stop stop-color="#7cc0f2"/><stop offset="1" stop-color="#1f66ad"/></linearGradient><linearGradient id="gf" x2=".5" y2="1"><stop stop-color="#ff9dc0"/><stop offset="1" stop-color="#d02f73"/></linearGradient><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="26"/></filter>';
+
+// A small view of a family's land, used for the ways into it
+function vignette(f, w = 120, h = 120, seed = 1) {
+  const l = LAND[f], g = h * .56, mid = blend(l.far, l.near, .45), k = h / 185;
+  const put = (n, x, y, s, c) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${s})">${SHAPES[n]()}</g>`;
+  return `<svg class="scene" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${w}" height="${h}" fill="url(#sky-${f})"/><circle cx="${w * .74}" cy="${h * .25}" r="${h * .1}" fill="${l.sun}"/>${l.peaks ? peaks(w / 2, g + 6, h / 480, blend(l.far, l.near, .5), '#fff') : ''}
+  <path fill="${blend(l.far, l.near, .12)}" d="${ridge(g, seed, l.amp * k, 0, w + 26, h)}"/>${put(l.kit[0], w * .4, crest(w * .4, g, seed, l.amp * k) + 3, k * 1.05, blend(l.near, l.deep, .3))}${w > 200 ? put(l.kit[1], w * .85, crest(w * .85, g, seed, l.amp * k) + 3, k * .8, blend(l.near, l.deep, .22)) : ''}
+  <path fill="${mid}" d="${ridge(h * .73, seed + 2, l.amp * k, 0, w + 26, h)}"/>${put(l.kit[2], w * .77, crest(w * .77, h * .73, seed + 2, l.amp * k) + 3, k * .72, blend(l.near, l.deep, .42))}<path fill="${l.near}" d="${ridge(h * .88, seed + 5, l.amp * k, 0, w + 26, h)}"/></svg>`;
+}
+// The full landscape behind a tree. rows: [{ y, busy: [[x0, x1]...], line }], one per generation
+function landscape(f, cx, rows, x0, x1, [seeL, seeR]) {
+  const l = LAND[f], rnd = chance(f.length * 7 + f.charCodeAt(0)), X0 = x0 - 2600, X1 = x1 + 2600, n = Math.max(3, rows.length - 1), top = rows[0].y;
+  let s = `<circle cx="${cx + 390}" cy="${top - 190}" r="120" fill="${l.sun}" filter="url(#glow)" opacity=".8"/><circle cx="${cx + 390}" cy="${top - 190}" r="56" fill="${l.sun}"/>`;
+  if (l.peaks) s += peaks(cx, top + 40, 1.25, blend(l.sky[1], l.near, .42), '#ffffff');
+  const back = blend(l.sky[1], l.far, .75), by = top - 52; s += `<path fill="${back}" d="${ridge(by, 9, l.amp * 1.5, X0, X1, top + 400)}"/>`;
+  for (let i = -5; i <= 5; i++) if (i) { const x = cx + i * 285 + (rnd() - .5) * 90; s += `<g fill="${blend(back, l.near, .5)}" transform="translate(${x.toFixed(0)} ${(crest(x, by, 9, l.amp * 1.5) + 5).toFixed(0)}) scale(${(1 + rnd() * .5).toFixed(2)})">${SHAPES[l.kit[Math.abs(i * 2) % 3]]()}</g>`; }
+  rows.forEach((r, i) => {
+    const fill = blend(l.far, l.near, i / n), base = i === rows.length - 1 ? r.y + 3200 : rows[i + 1].y + 160, tone = blend(fill, l.deep, .17); s += `<path fill="${fill}" d="${ridge(r.y, i + 1, l.amp, X0, X1, base)}"/><path fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.500" d="${ridge(r.y, i + 1, l.amp, X0, X1, base).replace(/^M[^L]+L/, 'M').replace(/V[^V]+$/, '')}"/>`;
+    const busy = [...r.busy];
+    if (r.line) { // family history, written along the hillside in the nearest open ground
+      const len = r.line.length * 9.6 + 30, ok = x => x > seeL && x + len < seeR && busy.every(([a, b]) => x + len < a || x > b); let at = null; for (let d = 0; d < 2400 && at == null; d += 20) for (const x of [cx - len / 2 + d, cx - len / 2 - d]) if (ok(x)) { at = x; break; }
+      if (at != null) { let d = ''; for (let x = at; x <= at + len + 60; x += 20) d += `${d ? 'L' : 'M'}${x.toFixed(0)} ${(crest(x, r.y, i + 1, l.amp) + 32).toFixed(1)}`; s += `<path id="hill-${f}-${i}" d="${d}" fill="none"/><text class="hill" fill="${l.deep}"><textPath href="#hill-${f}-${i}">${r.line}</textPath></text>`; busy.push([at - 20, at + len + 20]); }
+    }
+    for (let x = x0 - 1300; x < x1 + 1300; x += 150 + rnd() * 190) if (busy.every(([a, b]) => x < a - 62 || x > b + 62)) s += `<g fill="${tone}" transform="translate(${x.toFixed(0)} ${(crest(x, r.y, i + 1, l.amp) + 4).toFixed(0)}) scale(${(.72 + rnd() * .4).toFixed(2)})">${SHAPES[l.kit[Math.floor(rnd() * 3)]]()}</g>`;
+  });
+  return s;
+}
+// A family's land as an island, for the view of all families. Drawn in a 240 by 176 box
+function island(f, name, flip) {
+  const l = LAND[f], mid = blend(l.far, l.near, .5), put = (n, x, y, s, c) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${s})">${SHAPES[n]()}</g>`, shore = 'M8 124C30 104 70 108 118 112S212 104 232 124C236 150 186 166 120 166S4 150 8 124Z';
+  return `<svg class="land-mass" viewBox="0 0 240 176" aria-hidden="true"><path class="reef" d="${shore}"/><path class="foam" d="${shore}"/><g${flip ? ' transform="matrix(-1 0 0 1 240 0)"' : ''}>${l.peaks ? peaks(120, 104, .26, blend(l.far, l.near, .75), '#fff', [[-170, 210], [190, 230], [20, 330]]) : ''}
+  ${put(l.kit[0], 92, l.peaks ? 88 : 72, l.peaks ? .5 : .68, blend(l.near, l.deep, .34))}<path fill="${l.far}" d="M22 122C40 84 66 66 100 70S176 92 216 122Z"/>${put(l.kit[1], 172, 96, .5, blend(l.near, l.deep, .24))}<path fill="${mid}" d="M10 124C46 92 84 92 128 100S206 88 231 124Z"/>${put(l.kit[2], 44, 112, .4, blend(l.near, l.deep, .42))}<path fill="${l.near}" d="${shore}"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" d="M8 124C30 104 70 108 118 112S212 104 232 124"/></g><text x="120" y="147" text-anchor="middle" fill="${blend(l.deep, '#000000', .15)}">${name}</text></svg>`;
+}

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family tree prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Laila:wght@400;500;600;700&family=Yatra+One&display=swap" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<main id="stage"><div id="lands"></div><div id="world"><svg id="wires" width="10" height="10" aria-hidden="true"></svg></div></main>
+<button id="title"></button>
+<button id="atlas-open">All families</button>
+<div id="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
+<div id="panel" role="dialog" aria-label="Details"></div><button id="shut">Close</button>
+<div id="atlas" role="dialog" aria-label="All families" hidden></div>
+<div id="view" role="dialog" aria-label="Photo" hidden></div>
+<script src="data.js"></script><script src="landscape.js"></script><script src="app.js"></script>
+</body></html>

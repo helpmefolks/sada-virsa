@@ -1,0 +1,84 @@
+/* Ink on a painted landscape */
+:root{--ink:#22304a;--quiet:#5d6a82;--paper:#fcfdfe;--deep:#86264a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfdde4;color:var(--ink);font:400 16px/1.42 'Laila',Georgia,serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:8px}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#stage.drag{cursor:grabbing}
+.land{position:absolute;inset:0;overflow:hidden}.land>svg{position:absolute;left:0;top:0;overflow:visible;transform-origin:0 0}
+.hill{font:500 19px 'Laila',serif;opacity:.78}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;--k:1}
+#wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#wires path{fill:none;stroke:var(--deep);stroke-width:2.6;stroke-linecap:round;transition:stroke .8s,filter .4s}#wires .wed{stroke-width:2}#wires .apart{stroke-dasharray:2 7}#wires .thread{stroke-dasharray:1 7;stroke-width:3.4}
+.node,.wed-tag,.knot,.kid,.way{position:absolute;left:0;top:0}.in{transition:opacity .4s}
+.node .who{position:absolute;width:134px;left:-67px;top:0;text-align:center}
+.frame{width:92px;height:103px;display:block;margin:0 auto;overflow:visible;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.who:hover .frame,.pair button:hover .frame{transform:translateY(-3px) scale(1.05)}
+.mount{fill:#fff;stroke:#fff;stroke-width:15;stroke-linejoin:round;filter:drop-shadow(0 4px 5px rgba(34,48,74,.28))}.edge{fill:none;stroke-width:9;stroke-linejoin:round}.gap{fill:#fff;stroke:#fff;stroke-width:3}
+.male .edge{stroke:url(#gm)}.female .edge{stroke:url(#gf)}.none .edge{stroke:#8089a0}
+.gone .pic{filter:grayscale(.85) contrast(.9)}.gone .edge{stroke-opacity:.55}.me .edge{stroke-width:13}
+.node b{display:block;font-weight:700;font-size:calc(17.5px*var(--k));line-height:1.05;margin-top:9px}.node .blank-name{font-weight:400;font-size:calc(15px*var(--k))}
+.node i{display:block;font-style:normal;font-size:calc(13.5px*var(--k));line-height:1.2;white-space:nowrap;margin:2px -20px 0;font-weight:500;color:#3a4863}
+.plaque{position:absolute;top:103px;left:0;transform:translate(-50%,-100%);background:#fff;color:var(--deep);font-weight:600;font-size:calc(12.5px*var(--k));line-height:1.1;padding:4px 8px 2px;border-radius:3px;width:max-content;max-width:122px;text-align:center;text-wrap:balance;box-shadow:0 2px 4px rgba(34,48,74,.25)}
+button.plaque:hover{background:var(--deep);color:#fff}.plaque.you{background:var(--deep);color:#fff;pointer-events:none}.plaque svg{height:.85em;margin-right:5px;overflow:visible}.plaque path{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.plaque .book{display:none}.snug button.plaque span{display:none}.snug button.plaque svg{display:block;margin:0;height:1.05em}.snug button.plaque{padding:5px 8px}.snug button.plaque:before{content:'';position:absolute;inset:-9px}
+.wed-tag button{position:absolute;transform:translate(-50%,-50%);color:var(--deep);padding:10px 4px}
+.wed-tag .rings{width:31px;display:block;background:#fff;border-radius:12px;box-shadow:0 0 0 3px #fff;transition:transform .2s}.wed-tag button:hover .rings{transform:scale(1.22)}
+.wed-tag span{position:absolute;left:50%;bottom:calc(100% - 4px);transform:translateX(-50%);font-size:calc(12.5px*var(--k));white-space:nowrap;color:var(--ink);line-height:1.05;text-align:center;font-weight:600}
+.kid div{position:absolute;left:9px;transform:translateY(-50%);font-size:calc(12.5px*var(--k));line-height:1;color:var(--deep);font-weight:500}
+.knot button{position:absolute;transform:translate(-50%,-50%);border-radius:20px;white-space:nowrap;background:#fff;box-shadow:0 0 0 2px var(--deep);color:var(--deep);font-weight:600;font-size:calc(14px*var(--k));line-height:1;min-width:18px;height:18px}
+.knot button:before{content:'';position:absolute;inset:-13px}.knot button:after{content:'';display:block;width:6px;height:6px;border:solid var(--deep);border-width:0 2px 2px 0;transform:translate(6px,7px) rotate(225deg)}
+.knot button.shut{height:auto;padding:8px 28px 6px 13px}.knot button.shut:after{position:absolute;right:14px;top:50%;transform:translateY(-70%) rotate(45deg)}.knot button:hover{background:var(--deep);color:#fff}.knot button:hover:after{border-color:#fff}
+.lens{display:block;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 4px #fff,0 3px 9px 4px rgba(34,48,74,.28);transition:transform .3s cubic-bezier(.3,1.5,.5,1)}.lens .scene{display:block;width:100%;height:100%}button:hover>.lens{transform:scale(1.13)}
+.way button{position:absolute;transform:translate(-50%,-50%);display:block}.way .lens{width:46px;height:46px}.way .name{position:absolute;left:calc(100% + 9px);top:50%;transform:translateY(-50%);white-space:nowrap;line-height:1.05}
+.way b{display:block;font:400 calc(17px*var(--k))/1.05 'Yatra One';color:var(--ink)}.way i{display:block;font-style:normal;font-size:calc(13px*var(--k));font-weight:500}.way.down .lens{width:70px;height:70px}.way.down b{font-size:calc(20px*var(--k))}
+.way button:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.far .kid,.far .knot,.far .plaque:not(.you),.far .node i{display:none}
+.reading .in:not(.lit){opacity:.24}.reading #wires path:not(.lit){filter:opacity(.22)}
+#title{position:fixed;left:34px;top:20px;z-index:3;line-height:1;transition:opacity .35s;padding-right:12px}#title b{display:block;font:400 78px/.95 'Yatra One'}#title i{font-style:normal;font-size:20px;font-weight:500;padding-left:4px}#title:hover i{text-decoration:underline;text-underline-offset:5px}
+#atlas-open,#zoom button,#shut,.close{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(34,48,74,.2)}
+#atlas-open{position:fixed;right:24px;top:22px;z-index:3;padding:11px 20px 8px;border-radius:24px}#atlas-open:hover,#zoom button:hover,#shut:hover,.close:hover{background:var(--ink);color:#fff}
+#zoom{position:fixed;right:24px;bottom:20px;z-index:3;display:flex;flex-direction:column;gap:7px}#zoom button{width:42px;height:42px;border-radius:50%;font-size:24px;line-height:1;text-align:center}
+#title,#atlas-open,#zoom{transition:opacity .3s,visibility .3s}.busy #atlas-open,.busy #zoom{opacity:0;visibility:hidden}
+
+#panel{position:fixed;z-index:6;right:0;top:0;bottom:0;width:min(460px,40vw);background:var(--paper);overflow:auto;overscroll-behavior:contain;transform:translateX(102%);visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility .5s;box-shadow:-8px 0 30px rgba(34,48,74,.22)}#panel.on{transform:none;visibility:visible}
+.in-panel{padding:0 34px 44px}.head{position:relative;margin:0 -34px;padding:88px 34px 0;display:flex;gap:18px;align-items:flex-end}.view-of{position:absolute;inset:0 0 auto;height:150px;display:flex}.view-of .scene{flex:1;min-width:0;height:150px;display:block}
+.head>.frame{position:relative;width:116px;height:130px;margin:0;flex:none}.head .names{position:relative;padding-top:74px;flex:1;min-width:0}.head h2{font:400 31px/1.02 'Yatra One';margin:0;outline:none;color:var(--hd)}.head p{margin:4px 0 0;line-height:1.25;color:var(--quiet)}.head .rel{color:var(--hd);font-weight:600}
+.head.fam{padding-top:98px}.head.fam h2{font-size:38px}.head.two{display:block;text-align:center;padding-top:60px}.pair{position:relative;display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:14px}.pair .frame{width:112px;height:126px}.pair .rings{width:46px;color:var(--hd);background:#fff;border-radius:18px;box-shadow:0 0 0 5px #fff}
+#shut{position:fixed;right:24px;top:16px;z-index:8;padding:8px 16px 5px;border-radius:20px;visibility:hidden;opacity:0;transition:opacity .3s .15s}#panel.on+#shut{visibility:visible;opacity:1}
+.facts{margin:18px 0 0}.lead{font-size:18.5px;line-height:1.45;margin:9px 0 0}.quiet,.signed{color:var(--quiet)}.signed{font-size:14px;margin:30px 0 0;padding-top:12px;border-top:1.5px solid #dbe1ea}
+#panel h3{font:400 23px/1 'Yatra One';margin:32px 0 12px;color:var(--hd)}.head+.facts+.kin{margin-top:18px}
+.kin{display:grid;grid-template-columns:82px 1fr;gap:12px 10px;margin:0}.kin dt{color:var(--quiet);padding-top:13px;line-height:1.15}.kin dd{margin:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.chip{display:flex;gap:9px;align-items:center;min-height:50px}.chip .frame{width:42px;height:47px;margin:0;filter:none;flex:none}.chip b{display:block;font-weight:600;line-height:1.05;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.chip:hover b{text-decoration-thickness:3px}.chip i{display:block;font-style:normal;font-size:15.500px;color:var(--quiet);line-height:1.15}
+.life{list-style:none;margin:0;padding:0}
+.life li{position:relative;padding:0 0 18px 40px;min-height:34px}
+.life li:before,.life li .twin{content:'';position:absolute;top:9px;bottom:-9px;width:4px;left:9px;background:var(--c);border-radius:3px}
+.life li .twin{left:17px;background:var(--t)}.life li.wed .twin{top:9px}.life li:last-child:before,.life li:last-child .twin{display:none}
+.life .dot{position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 3.5px var(--c);z-index:1}
+.life .birth .dot,.life .death .dot{background:var(--c)}
+.life .wed .rings{position:absolute;left:0;top:1px;width:32px;color:var(--text);background:var(--paper);z-index:1;border-radius:10px}
+.life time{display:block;color:var(--quiet);font-size:16px;line-height:1.2}.life b{display:block;font-weight:600;line-height:1.15}.life .more-text{line-height:1.25}
+.life .link{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;line-height:1.15}.link:hover{text-decoration-thickness:3px}
+.src{color:var(--quiet);font-size:16px;border-bottom:1.5px dotted;line-height:1.1;margin-left:9px;position:relative}.src:after{content:'';position:absolute;inset:-10px -4px}.src-text{display:block;border-left:3px solid #cfd7e3;padding:1px 0 1px 11px;margin-top:6px;font-size:16.500px;line-height:1.25}
+.shot{display:block;margin-top:9px;width:100%;max-width:250px}.shot svg.pic{display:block;width:100%;border:7px solid #fff;box-shadow:0 2px 8px rgba(34,48,74,.25);transition:transform .2s}.shot:hover svg.pic{transform:rotate(-1deg) scale(1.02)}.shot span{display:block;font-size:16px;line-height:1.2;margin-top:7px}
+.tale{border-top:1.5px solid #dbe1ea}.tale:last-child{border-bottom:1.5px solid #dbe1ea}.tale>button{display:block;width:100%;padding:11px 30px 11px 0;position:relative}.tale b{font-weight:600;font-size:21px;line-height:1.1;display:block}.tale>button i{font-style:normal;color:var(--quiet);font-size:16px}
+.tale>button:after{content:'';position:absolute;right:6px;top:20px;width:9px;height:9px;border:solid var(--hd);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .25s}.tale>button[aria-expanded=true]:after{transform:translateY(4px) rotate(225deg)}.tale>button:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.tale p{font-size:20px;line-height:1.38;margin:0 0 12px}.tale .kinrow{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:12px}
+.into{display:flex;align-items:center;gap:16px;margin:16px 0 0 4px;min-height:58px}.into .lens{width:52px;height:52px}.into b{display:block;font-weight:700;line-height:1.15;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}.into:hover b{text-decoration-thickness:3px}.into i{font-style:normal;font-size:14.5px;color:var(--quiet)}.joined .into:first-child{margin-top:0}
+.journey svg{display:block;width:100%;background:#eef3f7;border-radius:10px}.journey path{fill:none;stroke:var(--hd);stroke-width:2;stroke-dasharray:1 6;stroke-linecap:round}.journey circle{fill:var(--hd);stroke:#fff;stroke-width:2.5}.journey text{font:600 14px 'Laila';fill:var(--ink)}.journey .y{font-weight:400;font-size:12.5px;fill:var(--quiet)}
+
+#atlas{position:fixed;inset:0;z-index:7;overflow:hidden;background:linear-gradient(#c9e6e8,#93cad3)}#atlas h1{position:absolute;left:34px;top:22px;margin:0;font:400 44px/1 'Yatra One';pointer-events:none}#atlas .close{position:absolute;right:24px;top:22px;padding:11px 20px 8px;border-radius:24px}
+.sea{position:absolute;inset:0;overflow:auto}.chart{position:relative;overflow:hidden}.chart>svg{position:absolute;inset:0}.waves path{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:2;stroke-linecap:round}.route{fill:none;stroke:#2c5a6c;stroke-width:3;stroke-dasharray:1 9;stroke-linecap:round;transition:stroke-width .3s,opacity .3s}
+.isle{position:absolute;transform:translate(-50%,-50%);text-align:center;transition:opacity .3s}.land-mass{display:block;width:100%;overflow:visible;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}.land-mass text{font:400 27px 'Yatra One'}
+.reef{fill:none;stroke:#fff;stroke-opacity:.28;stroke-width:34;stroke-linejoin:round}.foam{fill:#fff;stroke:#fff;stroke-width:9;stroke-linejoin:round;filter:drop-shadow(0 5px 5px rgba(20,70,90,.35))}
+.isle>span,.who-both{text-shadow:0 0 3px #b2dade,0 0 3px #b2dade,0 0 5px #b2dade,0 0 5px #b2dade,0 0 8px #b2dade,0 0 8px #b2dade}.isle>span{display:block;font-size:15.5px;font-weight:500;line-height:1.2;margin-top:6px}.isle em{display:inline-block;font-style:normal;font-weight:600;font-size:14px;line-height:1;background:var(--c);color:#fff;border-radius:14px;padding:6px 11px 4px;margin-top:5px}.isle:hover .land-mass{transform:translateY(-5px) scale(1.04)}
+.pairing{position:absolute;transform:translate(-50%,-50%);text-align:center;transition:opacity .3s}.faces{display:flex;justify-content:center}.faces .frame{width:46px;height:52px;margin:0 -1px}.who-both{display:block;font-size:14.5px;font-weight:600;line-height:1.1;margin-top:5px;white-space:nowrap}.pairing:hover .who-both{text-decoration:underline;text-underline-offset:3px}.pairing:hover .frame{transform:translateY(-3px)}
+.pick .isle:not(.lit),.pick .pairing:not(.lit),.pick .route:not(.lit){opacity:.3}.pick .route.lit{stroke-width:4.5}
+#view{position:fixed;inset:0;z-index:9;background:rgba(27,37,70,.95);color:#fff;display:grid;place-items:center;overflow:auto;padding:60px 20px 30px}#view figure{margin:0;width:min(720px,100%,88vh)}#view>figure>svg.pic{display:block;width:100%;border:12px solid #fff;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}#view figcaption{font-size:20px;margin-top:20px;line-height:1.3}#view figcaption p{margin:2px 0 0;color:#c9d2e8;font-size:16px}#view .chips{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px}#view .close{position:fixed;right:22px;top:18px;border-radius:20px;padding:8px 16px 5px}
+@media(max-width:760px){
+ #panel{top:auto;left:0;width:auto;height:64vh;transform:translateY(103%);box-shadow:0 -8px 30px rgba(34,48,74,.25);border-radius:18px 18px 0 0}.in-panel{padding:0 20px 40px}.head{margin:0 -20px;padding:58px 20px 0;gap:14px}.view-of,.view-of .scene{height:112px}.head>.frame{width:94px;height:105px}.head .names{padding-top:62px}.head h2{font-size:26px}.head.fam{padding-top:62px}.head.fam h2{font-size:32px}.head.two{padding-top:34px}#shut{top:auto;bottom:calc(64vh - 46px);right:14px}.kin{grid-template-columns:70px 1fr}
+ #title{left:16px;top:14px}#title b{font-size:48px}#title i{font-size:16px}#atlas-open{right:14px;top:16px;padding:10px 15px 7px}#zoom{display:none}.busy #title{opacity:0;visibility:hidden}
+ #atlas h1{left:16px;top:20px;font-size:31px}#atlas .close{right:14px;top:16px;padding:9px 14px 6px}.isle>span{font-size:13.5px}.isle em{font-size:12.5px}.faces .frame{width:32px;height:36px}.who-both{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
