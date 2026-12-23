@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { signOut } from "@/app/actions";
+import { LanguageSwitch, useT } from "@/components/language";
 import { yearOf } from "@/lib/dates";
 import { chart, FACES, type Island } from "@/lib/chart";
 import { island } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
+import { listOf } from "@/lib/language";
 import { familyName, type Graph, nameOf } from "@/lib/world";
 import { Finder } from "./finder";
 import { Frame } from "./frame";
@@ -30,6 +32,7 @@ const watch = (changed: () => void) => {
 const screenSize = () => `${innerWidth} ${isPhone() ? 700 : innerHeight}`;
 
 export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
+  const t = useT();
   const [width, height] = useSyncExternalStore(watch, screenSize, () => "1280 800").split(" ").map(Number);
   const map = useMemo(() => chart(graph, width, height, own), [graph, width, height, own]);
   const waves = useMemo(() => drawWaves(map.width, map.height), [map]);
@@ -96,17 +99,17 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
                 const pair = [graph.person(m.a)!, graph.person(m.b)!].sort((p, q) => Number(p.gender === "female") - Number(q.gender === "female"));
                 const href = `/family/${pair[0].homeFamilyId}?marriage=${m.id}`;
                 return (
-                  <a key={m.id} href={href} onClick={(e) => plain(e) && go(href)} aria-label={`Marriage of ${pair.map(nameOf).join(" and ")}${m.date ? `, ${yearOf(m.date)}` : ""}`}>
+                  <a key={m.id} href={href} onClick={(e) => plain(e) && go(href)} aria-label={[t("Marriage of {names}", { names: pair.map(nameOf) }), m.date && yearOf(m.date, t)].filter(Boolean).join(", ")}>
                     <span className="faces">
                       <Frame person={pair[0]} />
                       <Frame person={pair[1]} />
                     </span>
-                    {r.marriages.length === 1 && <b>{pair.map((p) => nameOf(p).split(" ")[0]).join(" and ")}</b>}
+                    {r.marriages.length === 1 && <b>{listOf(pair.map((p) => nameOf(p).split(" ")[0]), t)}</b>}
                   </a>
                 );
               })}
               {r.marriages.length > FACES && (
-                <a href={`/family/${r.a}?about`} className="more" onClick={(e) => plain(e) && go(`/family/${r.a}?about`)} aria-label={`${r.marriages.length - FACES} more marriages`}>
+                <a href={`/family/${r.a}?about`} className="more" onClick={(e) => plain(e) && go(`/family/${r.a}?about`)} aria-label={t("{n} more marriages", { n: r.marriages.length - FACES })}>
                   +{r.marriages.length - FACES}
                 </a>
               )}
@@ -114,17 +117,18 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
           ))}
           {!map.islands.length && (
             <div className="calm">
-              <p>{admin ? "Every family you add becomes an island here." : "No families have been added yet."}</p>
-              {admin && <Link href="/family/new" className="button">Add your first family</Link>}
+              <p>{t(admin ? "Every family you add becomes an island here." : "No families have been added yet.")}</p>
+              {admin && <Link href="/family/new" className="button">{t("Add your first family")}</Link>}
             </div>
           )}
         </main>
       </div>
       <header>
-        <h1>All families</h1>
+        <h1>{t("All families")}</h1>
         <div className="corner">
           <Menu admin={admin} />
           <Finder graph={graph} />
+          <LanguageSwitch />
         </div>
       </header>
     </div>
@@ -134,28 +138,30 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
 type IsleProps = { isle: Island; flip: boolean; here: boolean; own: boolean; lit: string; point: object };
 
 function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
+  const t = useT();
   const { family, people, size, small, x, y } = isle;
   const href = `/family/${family.id}`;
-  const count = people === 1 ? "1 person" : `${people} people`;
+  const count = t(people === 1 ? "1 person" : "{n} people", { n: people });
   return (
     <a
       href={href}
       data-id={family.id}
       className={`isle${small ? " small" : ""}${own ? " own" : ""}${lit}`}
-      style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": `${Math.max(14, Math.min(27, (size * 1.45) / familyName(family).length))}px` } as React.CSSProperties}
-      aria-label={`${familyName(family)}, ${count}${own ? ". Your family" : ""}${here ? ". You are here" : ""}`}
+      style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": `${Math.max(14, Math.min(27, (size * 1.45) / familyName(family, t).length))}px` } as React.CSSProperties}
+      aria-label={[`${familyName(family, t)}, ${count}`, own && t("Your family"), here && t("You are here")].filter(Boolean).join(". ")}
       onClick={(e) => plain(e) && go(href)}
       {...point}
     >
       <span className="land-mass" dangerouslySetInnerHTML={{ __html: island(family.landscape, flip) }} />
-      {own && <em>Your family</em>}
-      <b>{familyName(family)}</b>
+      {own && <em>{t("Your family")}</em>}
+      <b>{familyName(family, t)}</b>
       <small>{count}</small>
     </a>
   );
 }
 
 function Menu({ admin }: { admin: boolean }) {
+  const t = useT();
   const box = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -170,14 +176,14 @@ function Menu({ admin }: { admin: boolean }) {
   }, []);
   return (
     <details ref={box} className="menu">
-      <summary className="pill">Menu</summary>
+      <summary className="pill">{t("Menu")}</summary>
       <nav>
-        {admin && <Link href="/family/new">Add a family</Link>}
-        {admin && <Link href="/accounts">Accounts</Link>}
-        {admin && <a href="/export" download>Download all data</a>}
-        <Link href="/password">Change password</Link>
+        {admin && <Link href="/family/new">{t("Add a family")}</Link>}
+        {admin && <Link href="/accounts">{t("Accounts")}</Link>}
+        {admin && <a href="/export" download>{t("Download all data")}</a>}
+        <Link href="/password">{t("Change password")}</Link>
         <form action={signOut}>
-          <button className="link">Sign out</button>
+          <button className="link">{t("Sign out")}</button>
         </form>
       </nav>
     </details>

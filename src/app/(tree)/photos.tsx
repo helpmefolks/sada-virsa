@@ -2,7 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/language";
 import { type LooseDate, showDate } from "@/lib/dates";
+import type { T } from "@/lib/language";
 import { type Graph, nameOf, type Photo, wholePlace } from "@/lib/world";
 import { Chip, type HrefOf } from "./chip";
 import { PhotoForm } from "./memory-forms";
@@ -20,13 +22,14 @@ function usePhotoHref() {
   };
 }
 
-const when = (d: LooseDate | null) => (d ? showDate(d)[0].toUpperCase() + showDate(d).slice(1) : null);
+const when = (d: LooseDate | null, t: T) => (d ? showDate(d, t)[0].toUpperCase() + showDate(d, t).slice(1) : null);
 
 export function Shot({ photo }: { photo: Photo }) {
+  const t = useT();
   const href = usePhotoHref()(photo.id);
   return (
     <a className="shot" href={href} data-photo={photo.id} onClick={(e) => plain(e) && go(location.pathname + href)}>
-      <img src={photo.small} alt={photo.caption ? "" : "Photo"} loading="lazy" />
+      <img src={photo.small} alt={photo.caption ? "" : t("Photo")} loading="lazy" />
       {photo.caption && <span>{photo.caption}</span>}
     </a>
   );
@@ -43,6 +46,7 @@ export function Gallery({ title, photos }: { title: string; photos: Photo[] }) {
 }
 
 export function PhotoView({ photo, graph, can, hrefOf }: { photo: Photo; graph: Graph; can: Can; hrefOf: HrefOf }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
   const back = usePhotoHref()(null);
@@ -57,12 +61,12 @@ export function PhotoView({ photo, graph, can, hrefOf }: { photo: Photo; graph: 
   }, [photo.id]);
 
   const people = photo.people.map((id) => graph.person(id)!);
-  const names = people.map(nameOf).join(", ");
+  const names = people.map(nameOf);
   return (
     <dialog
       ref={box}
       className="view"
-      aria-label={photo.caption ?? "Photo"}
+      aria-label={photo.caption ?? t("Photo")}
       onCancel={(e) => {
         e.preventDefault();
         if (editing) setEditing(false);
@@ -70,22 +74,22 @@ export function PhotoView({ photo, graph, can, hrefOf }: { photo: Photo; graph: 
       }}
       onClick={(e) => e.target === e.currentTarget && !editing && close()}
     >
-      <button className="pill shut" onClick={close}>Close</button>
+      <button className="pill shut" onClick={close}>{t("Close")}</button>
       {editing ? (
         <div className="sheet">
-          <h2>Edit photo</h2>
+          <h2>{t("Edit photo")}</h2>
           <PhotoForm photo={photo} graph={graph} can={can} done={() => setEditing(false)} removed={close} />
-          <button className="link" onClick={() => setEditing(false)}>Cancel</button>
+          <button className="link" onClick={() => setEditing(false)}>{t("Cancel")}</button>
         </div>
       ) : (
         <figure>
-          <img src={photo.large} alt={photo.caption ?? (names ? `Photo of ${names}` : "Photo")} />
+          <img src={photo.large} alt={photo.caption ?? (names.length ? t("Photo of {names}", { names }) : t("Photo"))} />
           <figcaption>
             {photo.caption}
-            {(photo.date || photo.place) && <p>{[when(photo.date), photo.place && wholePlace(photo.place)].filter(Boolean).join(", ")}</p>}
+            {(photo.date || photo.place) && <p>{[when(photo.date, t), photo.place && wholePlace(photo.place)].filter(Boolean).join(", ")}</p>}
           </figcaption>
           {people.length > 0 && <div className="chips">{people.map((p) => <Chip key={p.id} person={p} hrefOf={hrefOf} />)}</div>}
-          {can.families.includes(photo.familyId) && <button className="link" onClick={() => setEditing(true)}>Edit photo</button>}
+          {can.families.includes(photo.familyId) && <button className="link" onClick={() => setEditing(true)}>{t("Edit photo")}</button>}
         </figure>
       )}
     </dialog>

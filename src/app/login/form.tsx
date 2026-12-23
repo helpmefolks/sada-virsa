@@ -2,10 +2,12 @@
 
 import { createAuthClient } from "better-auth/react";
 import { useState } from "react";
+import { useT } from "@/components/language";
 
 const { signIn } = createAuthClient();
 
 export function LoginForm() {
+  const t = useT();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -19,25 +21,27 @@ export function LoginForm() {
     setBusy(false);
     setError(
       error.status === 401
-        ? "That email and password don’t match."
+        ? t("That email and password don’t match.")
         : error.status === 429
-          ? "Too many tries. Wait a few seconds, then try again."
-          : error.message || "Could not sign in. Check your connection and try again.",
+          ? t("Too many tries. Wait a few seconds, then try again.")
+          : error.code === "BANNED_USER"
+            ? t("This account is turned off. Ask the person who gave it to you.")
+            : error.message || t("Could not sign in. Check your connection and try again."),
     );
   }
 
   return (
     <form method="post" onSubmit={submit}>
       <label>
-        Email
+        {t("Email")}
         <input name="email" type="email" autoComplete="username" required />
       </label>
       <label>
-        Password
+        {t("Password")}
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
       {error && <p role="alert" className="error">{error}</p>}
-      <button className="button" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
+      <button className="button" disabled={busy}>{t(busy ? "Signing in" : "Sign in")}</button>
     </form>
   );
 }

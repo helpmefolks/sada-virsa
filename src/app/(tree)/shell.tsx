@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { landscapeDefs } from "@/lib/draw-land";
 import { connect, type World } from "@/lib/world";
 import { FrameDefs } from "./frame";
+import { Peek } from "./peek";
 import { Sea } from "./sea";
 import { type Can, Tree } from "./tree";
 
@@ -45,6 +46,7 @@ export function Shell({ world, you, can, admin, children }: Props) {
       {(here === null || from === null) && (
         <Sea graph={graph} admin={admin} own={you && graph.familyOf(you)} familyId={treeId} phase={here !== null ? "leaving" : treeId ? "arriving" : "still"} done={() => setNow({ here })} />
       )}
+      <Peek />
       {children}
     </>
   );

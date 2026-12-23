@@ -18,7 +18,7 @@
 .land-mass svg { display: block; width: 100%; overflow: visible; }
 .reef { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 34; stroke-linejoin: round; }
 .foam { fill: #fff; stroke: #fff; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 5px 5px rgba(20, 70, 90, .35)); }
-.isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 var(--fit)/1 var(--font-display), serif; color: var(--deep); }
+.isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 var(--fit)/1 var(--font-display), var(--font-display-pa), serif; color: var(--deep); }
 .isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
 .small b { bottom: auto; top: calc(100% + 3px); font-size: 17px; text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
 .small small { top: calc(100% + 22px); font-size: 13.5px; }
@@ -53,7 +53,7 @@
 .calm { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); text-align: center; font-size: 19px; }
 
 @media (max-width: 760px) {
-  .ocean > header { height: 84px; }
+  .ocean > header { height: 122px; }
   .ocean h1 { left: 16px; font-size: 31px; }
   .isle small { font-size: 13px; }
   .small b { font-size: 14px; }

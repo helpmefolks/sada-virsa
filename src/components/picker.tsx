@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Frame } from "@/app/(tree)/frame";
 import { type Item, search } from "@/lib/find";
+import { useT } from "./language";
 import "./picker.css";
 
 const MOST = 40; // shown at once
@@ -23,7 +24,8 @@ type Props = {
 };
 
 // Type part of a name and choose from the list
-export function Picker({ label, items, name, start, pick, clears, required, hint = "Type a name", hideLabel, open: always, disabled, left }: Props) {
+export function Picker({ label, items, name, start, pick, clears, required, hint, hideLabel, open: always, disabled, left }: Props) {
+  const t = useT();
   const id = useId();
   const [chosen, setChosen] = useState(start);
   const [typed, setTyped] = useState<string | null>(null); // null until something is typed
@@ -38,8 +40,8 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
   const options = found.slice(0, MOST);
 
   useEffect(() => {
-    input.current!.setCustomValidity(required && !current ? "Choose from the list." : "");
-  }, [required, current]);
+    input.current!.setCustomValidity(required && !current ? t("Choose from the list.") : "");
+  }, [required, current, t]);
   useEffect(() => {
     if (always) input.current!.focus();
   }, [always]);
@@ -96,7 +98,7 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
           aria-activedescendant={shown && options[at] ? `${id}-${at}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder={hint}
+          placeholder={hint ?? t("Type a name")}
           disabled={disabled}
           value={typed ?? (clears ? "" : (current?.label ?? ""))}
           onChange={(e) => {
@@ -122,8 +124,8 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
                 </span>
               </li>
             ))}
-            {!options.length && <li className="none" role="presentation">Nothing by that name.</li>}
-            {found.length > MOST && <li className="none" role="presentation">Type more of the name to see the rest.</li>}
+            {!options.length && <li className="none" role="presentation">{t("Nothing by that name.")}</li>}
+            {found.length > MOST && <li className="none" role="presentation">{t("Type more of the name to see the rest.")}</li>}
           </ul>
         )}
       </div>

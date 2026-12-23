@@ -1,4 +1,6 @@
 // How someone is related to you. Worked out, never stored.
+import { spouseOfKin, yourKin, yourSpouse } from "./kin-words";
+import type { T } from "./language";
 import { type Graph, nameOf } from "./world";
 
 type Line = Record<string, { steps: number; via: string | null }>;
@@ -15,12 +17,19 @@ export function spouseWord(gender: string | null | undefined) {
   return gender === "male" ? "Husband" : gender === "female" ? "Wife" : "Partner";
 }
 
+// The nearest ancestor two people share. Either can be the ancestor themselves.
+function sharedBy(graph: Graph, you: string, id: string): string | undefined {
+  const mine = ancestors(graph, you);
+  const theirs = ancestors(graph, id);
+  return Object.keys(mine)
+    .filter((k) => k in theirs)
+    .sort((p, q) => mine[p].steps + theirs[p].steps - mine[q].steps - theirs[q].steps)[0];
+}
+
 function kin(graph: Graph, you: string, id: string): string {
   const mine = ancestors(graph, you);
   const theirs = ancestors(graph, id);
-  const shared = Object.keys(mine)
-    .filter((k) => k in theirs)
-    .sort((p, q) => mine[p].steps + theirs[p].steps - mine[q].steps - theirs[q].steps)[0];
+  const shared = sharedBy(graph, you, id);
   if (!shared) return "";
   const up = mine[shared].steps;
   const down = theirs[shared].steps;
@@ -37,9 +46,20 @@ function kin(graph: Graph, you: string, id: string): string {
   return "distant cousin";
 }
 
-export function relation(graph: Graph, you: string | null, id: string) {
+export function relation(graph: Graph, you: string | null, id: string, t: T) {
   if (!you) return "";
-  if (you === id) return "This is you";
+  if (you === id) return t("This is you");
+  if (t.lang !== "en") {
+    const shared = sharedBy(graph, you, id);
+    if (shared) return yourKin(graph, you, id, shared, t.lang);
+    for (const m of graph.marriages(id)) {
+      const spouse = graph.partner(m, id);
+      if (spouse.id === you) return yourSpouse(graph.person(id), t.lang);
+      const through = sharedBy(graph, you, spouse.id);
+      if (through) return spouseOfKin(graph, you, spouse.id, nameOf(spouse).split(" ")[0], graph.person(id), through, t.lang);
+    }
+    return "";
+  }
   const direct = kin(graph, you, id);
   if (direct) return `Your ${direct}`;
   for (const m of graph.marriages(id)) {

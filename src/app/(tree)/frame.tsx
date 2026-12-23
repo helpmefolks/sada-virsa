@@ -31,7 +31,7 @@ export const FrameDefs = () => (
 export function Frame({ person }: { person: Person }) {
   const kind = person.gender === "male" || person.gender === "female" ? person.gender : "none";
   return (
-    <svg className={`frame ${kind}${person.lifeStatus === "deceased" ? " gone" : ""}`} viewBox="0 0 84 94" aria-hidden="true">
+    <svg className={`frame ${kind}${person.lifeStatus === "deceased" ? " gone" : ""}`} viewBox="0 0 84 94" data-whole={person.photo ?? undefined} aria-hidden="true">
       <path className="mount" d={shapes[kind]} />
       <path className="edge" d={shapes[kind]} />
       <path className="pane" d={shapes[kind]} />

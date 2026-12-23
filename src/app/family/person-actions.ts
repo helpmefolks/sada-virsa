@@ -24,7 +24,7 @@ function checkFamily(rights: Rights, familyId: string | null) {
   if (!familyId) return null;
   const found = rights.graph.family(familyId);
   if (!found) throw new Refused("That family no longer exists.");
-  if (!rights.addTo(familyId)) throw new Refused(`Only owners of the ${found.surname} family can add people born into it.`);
+  if (!rights.addTo(familyId)) throw new Refused("Only owners of the {surname} family can add people born into it.", { surname: found.surname });
   return familyId;
 }
 
@@ -53,22 +53,22 @@ export async function addRelative(personId: string, form: FormData) {
     if (canPick && form.get("who") === "existing") {
       if (!picked) throw new Refused("Choose a person.");
       if (picked.id === from.id) throw new Refused("Choose someone else.");
-      if (picked.gender && picked.gender !== gender) throw new Refused(`${nameOf(picked)} can’t be a ${relationship}.`);
+      if (picked.gender && picked.gender !== gender) throw new Refused("{name} can’t be a {relationship}.", { name: nameOf(picked), relationship: { word: relationship } });
     }
 
     // Others who share this new parent: brothers and sisters, or children who have only one parent so far
     const also = form.getAll("also").map(String);
     const mayShare = (parentId: string, except?: string) => {
       const valid = graph.withOneParent(parentId, except).filter((p) => also.includes(p.id));
-      for (const p of valid) if (!rights.editPerson(p.id)) throw new Refused(`You can’t edit ${nameOf(p)}.`);
+      for (const p of valid) if (!rights.editPerson(p.id)) throw new Refused("You can’t edit {name}.", { name: nameOf(p) });
       return valid.map((p) => p.id);
     };
 
     await db.transaction(async (tx) => {
       if (relationship === "father" || relationship === "mother") {
-        if (!from.homeFamilyId) throw new Refused(`First choose the family ${nameOf(from)} was born into, so their parents have a tree to stand in.`);
-        if (parents.length >= 2) throw new Refused(`${nameOf(from)} already has two parents.`);
-        if (parents.some((p) => p.gender === gender)) throw new Refused(`${nameOf(from)} already has a ${relationship}.`);
+        if (!from.homeFamilyId) throw new Refused("First choose the family {name} was born into, so their parents have a tree to stand in.", { name: nameOf(from) });
+        if (parents.length >= 2) throw new Refused("{name} already has two parents.", { name: nameOf(from) });
+        if (parents.some((p) => p.gender === gender)) throw new Refused(relationship === "father" ? "{name} already has a father." : "{name} already has a mother.", { name: nameOf(from) });
         const [other] = parents;
         const shared = other ? mayShare(other.id, from.id) : [];
         // Children belong to their father's family, so a new father does too
@@ -91,7 +91,7 @@ export async function addRelative(personId: string, form: FormData) {
         const childId = await addPerson(tx, user.id, form, gender, checkFamily(rights, home));
         for (const p of [from, other]) if (p) await linkParent(tx, user.id, p.id, childId);
       } else {
-        if (!parents.length) throw new Refused(`Add a parent of ${nameOf(from)} first, so the app knows who they share.`);
+        if (!parents.length) throw new Refused("Add a parent of {name} first, so the app knows who they share.", { name: nameOf(from) });
         const siblingId = await addPerson(tx, user.id, form, gender, checkFamily(rights, from.homeFamilyId));
         for (const p of parents) await linkParent(tx, user.id, p.id, siblingId);
       }
@@ -158,7 +158,7 @@ export async function unlinkParent(personId: string, parentId: string) {
 async function leaving(personId: string) {
   const rights = await allowed(personId);
   const { world, graph, person: found } = rights;
-  if (graph.children(personId).length) throw new Refused(`${nameOf(found)} still has children in the tree.`);
+  if (graph.children(personId).length) throw new Refused("{name} still has children in the tree.", { name: nameOf(found) });
   const marriages = graph.marriages(personId).map((m) => m.id);
   keepInTrees(world, {
     ...world,
@@ -191,7 +191,7 @@ export async function erasePerson(personId: string, form: FormData) {
     if (!(await requireRights()).admin) throw new Refused("Only the admin can delete someone permanently.");
     const { person: found } = await leaving(personId);
     const same = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
-    if (same(text(form, "confirm")) !== same(nameOf(found))) throw new Refused(`Type ${nameOf(found)} to confirm.`);
+    if (same(text(form, "confirm")) !== same(nameOf(found))) throw new Refused("Type {name} to confirm.", { name: nameOf(found) });
     await db.transaction(async (tx) => {
       const theirs = await tx.select({ id: marriage.id }).from(marriage).where(or(eq(marriage.partner1Id, personId), eq(marriage.partner2Id, personId)));
       const weddings = theirs.map((m) => m.id);

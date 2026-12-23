@@ -1,6 +1,7 @@
 // What the search boxes look through. Safe to use in the browser.
 import { lifespan } from "./dates";
 import type { Landscape } from "./landscapes";
+import type { T } from "./language";
 import { type Family, familyName, type Graph, nameOf, type Person, type Place, placeRest, wholePlace } from "./world";
 
 export type Item = {
@@ -13,18 +14,18 @@ export type Item = {
   always?: boolean; // stays in the list whatever is typed, such as "Not known"
 };
 
-export const personItem = (graph: Graph, p: Person): Item => {
+export const personItem = (graph: Graph, p: Person, t: T): Item => {
   const family = graph.family(p.homeFamilyId);
   return {
     id: p.id,
     label: nameOf(p),
-    note: [family && familyName(family), lifespan(p)].filter(Boolean).join(", "),
+    note: [family && familyName(family, t), lifespan(p, t)].filter(Boolean).join(", "),
     words: [p.birthName, p.nickname, family?.surname].filter(Boolean).join(" "),
     person: p,
   };
 };
-export const peopleItems = (graph: Graph, people = graph.people) => people.map((p) => personItem(graph, p)).sort((a, b) => a.label.localeCompare(b.label));
-export const familyItem = (f: Family): Item => ({ id: f.id, label: familyName(f), note: f.from ? `From ${wholePlace(f.from)}` : undefined, landscape: f.landscape });
+export const peopleItems = (graph: Graph, t: T, people = graph.people) => people.map((p) => personItem(graph, p, t)).sort((a, b) => a.label.localeCompare(b.label));
+export const familyItem = (f: Family, t: T): Item => ({ id: f.id, label: familyName(f, t), note: f.from ? t("From {place}", { place: wholePlace(f.from) }) : undefined, landscape: f.landscape });
 export const placeItem = (p: Place): Item => ({ id: p.id, label: p.name, note: placeRest(p), words: wholePlace(p) });
 
 // Capitals and Latin accents make no difference

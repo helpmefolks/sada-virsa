@@ -4,6 +4,8 @@ import { useState } from "react";
 import { type LooseDate, months } from "@/lib/dates";
 import { placeItem } from "@/lib/find";
 import { type Place, placeParts, placeRest, wholePlace } from "@/lib/world";
+import type { T } from "@/lib/language";
+import { useT } from "./language";
 import { Picker } from "./picker";
 
 type Option = { value: string; label: string };
@@ -24,39 +26,41 @@ export function Choices({ legend, name, options, value, change }: { legend: stri
   );
 }
 
-export const living = [
-  { value: "living", label: "Living" },
-  { value: "deceased", label: "No longer with us" },
+export const living = (t: T) => [
+  { value: "living", label: t("Living") },
+  { value: "deceased", label: t("No longer with us") },
 ];
 
 export function DateFields({ legend, name, value }: { legend: string; name: string; value?: LooseDate | null }) {
+  const t = useT();
   const [year, month, day] = value?.date.split("-") ?? [];
   const p = value?.precision;
   return (
     <fieldset>
       <legend>{legend}</legend>
       <div className="date">
-        <input name={`${name}-day`} aria-label="Day" placeholder="Day" inputMode="numeric" maxLength={2} defaultValue={p === "exact" ? Number(day) : ""} />
-        <select name={`${name}-month`} aria-label="Month" defaultValue={p === "exact" || p === "month" ? Number(month) : ""}>
-          <option value="">Month</option>
+        <input name={`${name}-day`} aria-label={t("Day")} placeholder={t("Day")} inputMode="numeric" maxLength={2} defaultValue={p === "exact" ? Number(day) : ""} />
+        <select name={`${name}-month`} aria-label={t("Month")} defaultValue={p === "exact" || p === "month" ? Number(month) : ""}>
+          <option value="">{t("Month")}</option>
           {months.map((m, i) => (
-            <option key={m} value={i + 1}>{m}</option>
+            <option key={m} value={i + 1}>{t(m)}</option>
           ))}
         </select>
-        <input name={`${name}-year`} aria-label="Year" placeholder="Year" inputMode="numeric" maxLength={4} defaultValue={year ?? ""} />
+        <input name={`${name}-year`} aria-label={t("Year")} placeholder={t("Year")} inputMode="numeric" maxLength={4} defaultValue={year ?? ""} />
         <label className="tick">
           <input type="checkbox" name={`${name}-about`} defaultChecked={p === "approximate"} />
-          Approximate
+          {t("Approximate")}
         </label>
       </div>
     </fieldset>
   );
 }
 
-const partNames = { district: "District", state: "State", country: "Country" };
+const partNames = { district: "District", state: "State", country: "Country" } as const;
 
 // Search the places already used first. A new one needs at least a village and a state.
 export function PlaceField({ name, label, value, places, admin }: { name: string; label: string; value?: Place | null; places: Place[]; admin: boolean }) {
+  const t = useT();
   const [id, setId] = useState(value?.id ?? "");
   const [typed, setTyped] = useState({ village: "", state: "", focus: false });
   const [more, setMore] = useState(false);
@@ -64,9 +68,9 @@ export function PlaceField({ name, label, value, places, admin }: { name: string
   // Others use the same place, so only the admin can change what is already filled in
   const parts = placeParts.filter((k) => !at || admin || !at[k]);
   const items = [
-    { id: "new", label: "Add a new place", always: true },
+    { id: "new", label: t("Add a new place"), always: true },
     ...places.map(placeItem),
-    ...(value || id ? [{ id: "", label: "Not known", always: true }] : []),
+    ...(value || id ? [{ id: "", label: t("Not known"), always: true }] : []),
   ];
   function choose(id: string, text: string, focus: boolean) {
     const [village, state, ...rest] = text.split(",").map((t) => t.trim());
@@ -83,7 +87,7 @@ export function PlaceField({ name, label, value, places, admin }: { name: string
   }
   const part = (k: (typeof placeParts)[number], required = false) => (
     <label key={k}>
-      {partNames[k]}
+      {t(partNames[k])}
       <input name={`${name}-${k}`} defaultValue={at ? (at[k] ?? "") : k === "state" ? typed.state : ""} autoFocus={k === "state" && !at && typed.focus && !!typed.village} autoComplete="off" maxLength={120} required={required} />
     </label>
   );
@@ -91,15 +95,15 @@ export function PlaceField({ name, label, value, places, admin }: { name: string
   const lacking = !!at && !at.state && id !== value?.id;
   return (
     <div className="where">
-      <Picker label={label} hint="Search for a village or city" items={items} start={value?.id} pick={(id, text) => choose(id, text, true)} left={left} />
+      <Picker label={label} hint={t("Search for a village or city")} items={items} start={value?.id} pick={(id, text) => choose(id, text, true)} left={left} />
       {at && <input type="hidden" name={name} value={at.name} />}
       {at && <input type="hidden" name={`${name}-id`} value={id} />}
       {at && placeRest(at) && <small>{placeRest(at)}</small>}
       {id === "new" && (
         <fieldset className="parts" key={typed.village}>
-          <legend>New place</legend>
+          <legend>{t("New place")}</legend>
           <label>
-            Village or city
+            {t("Village or city")}
             <input name={name} defaultValue={typed.village} autoFocus={typed.focus && !typed.village} autoComplete="off" maxLength={120} required />
           </label>
           {part("state", true)}
@@ -109,14 +113,14 @@ export function PlaceField({ name, label, value, places, admin }: { name: string
       )}
       {at && (more || lacking) && (
         <fieldset className="parts" key={id}>
-          <legend>More about {at.name}</legend>
+          <legend>{t("More about {about}", { about: at.name })}</legend>
           {parts.map((k) => part(k, k === "state" && lacking))}
-          <small>This will show everywhere {at.name} is used.</small>
+          <small>{t("This will show everywhere {place} is used.", { place: at.name })}</small>
         </fieldset>
       )}
       {(id === "new" || (at && parts.length > 0 && !lacking)) && !more && (
         <button type="button" className="link little" onClick={() => setMore(true)}>
-          {!at ? "Add district or country" : admin ? "Change its details" : "Add missing details"}
+          {t(!at ? "Add district or country" : admin ? "Change its details" : "Add missing details")}
         </button>
       )}
     </div>

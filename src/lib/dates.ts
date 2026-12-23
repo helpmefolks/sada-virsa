@@ -1,5 +1,6 @@
 // Dates may be only partly known. They are stored as a full date plus how much of it is true.
-import { Refused } from "./attempt";
+import type { T } from "./language";
+import { Refused } from "./refused";
 
 export type Precision = "exact" | "month" | "year" | "approximate";
 export type LooseDate = { date: string; precision: Precision };
@@ -7,7 +8,7 @@ export type LooseDate = { date: string; precision: Precision };
 export const months = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
-];
+] as const;
 
 export function readDate(form: FormData, name: string): LooseDate | null {
   const [day, month, year] = ["day", "month", "year"].map((p) => String(form.get(`${name}-${p}`) ?? "").trim());
@@ -29,21 +30,24 @@ export function isBefore(a: LooseDate, b: LooseDate) {
   return a.date.slice(0, n) < b.date.slice(0, n);
 }
 
-export function showDate({ date, precision }: LooseDate) {
+export function showDate({ date, precision }: LooseDate, t: T) {
   const [year, month, day] = date.split("-");
-  if (precision === "approximate") return `about ${year}`;
-  return [precision === "exact" && Number(day), precision !== "year" && months[Number(month) - 1], year].filter(Boolean).join(" ");
+  if (precision === "approximate") return t("about {year}", { year });
+  return [precision === "exact" && Number(day), precision !== "year" && t(months[Number(month) - 1]), year].filter(Boolean).join(" ");
 }
 
 type Life = { lifeStatus: "living" | "deceased" | "unknown"; birth: LooseDate | null; death: LooseDate | null };
 
-export function lifespan({ birth, death }: Life) {
-  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Until ${yearOf(death)}`;
-  return birth ? `Born ${yearOf(birth)}` : "";
+const until = (birth: LooseDate | null, death: LooseDate, t: T) =>
+  birth ? t("{from} to {to}", { from: yearOf(birth, t), to: yearOf(death, t) }) : t("Until {year}", { year: yearOf(death, t) });
+
+export function lifespan({ birth, death }: Life, t: T) {
+  if (death) return until(birth, death, t);
+  return birth ? t("Born {year}", { year: yearOf(birth, t) }) : "";
 }
 
 // "Birthday today", or on which day if it is within two weeks. Only for the living, and only if the day is known.
-export function birthdaySoon({ lifeStatus, birth }: Life, today: string) {
+export function birthdaySoon({ lifeStatus, birth }: Life, today: string, t: T) {
   if (!today || lifeStatus !== "living" || birth?.precision !== "exact") return "";
   const [year, month, day] = birth.date.split("-").map(Number);
   const now = Date.parse(today);
@@ -51,7 +55,9 @@ export function birthdaySoon({ lifeStatus, birth }: Life, today: string) {
   const next = [from, from + 1].map((y) => Date.UTC(y, month - 1, day)).find((t) => t >= now)!;
   const days = Math.round((next - now) / 86400000);
   if (days > 14 || new Date(next).getUTCFullYear() === year) return "";
-  return days === 0 ? "Birthday today" : days === 1 ? "Birthday tomorrow" : `Birthday ${new Date(next).getUTCDate()} ${months[new Date(next).getUTCMonth()].slice(0, 3)}`;
+  if (days < 2) return t(days ? "Birthday tomorrow" : "Birthday today");
+  const name = t(months[new Date(next).getUTCMonth()]);
+  return t("Birthday {day} {month}", { day: new Date(next).getUTCDate(), month: t.lang === "en" ? name.slice(0, 3) : name });
 }
 
 // In years: today, or when they died. Not known without a birth date, or for someone who died at an unknown time.
@@ -61,13 +67,13 @@ export function ageOf({ lifeStatus, birth, death }: Life, today = new Date().toI
   return Number(end.slice(0, 4)) - Number(birth.date.slice(0, 4)) - (end.slice(5) < birth.date.slice(5) ? 1 : 0);
 }
 
-export const yearOf = (d: LooseDate) => (d.precision === "approximate" ? "c. " : "") + d.date.slice(0, 4);
+export const yearOf = (d: LooseDate, t: T) => (d.precision === "approximate" ? (t.lang === "en" ? "c. " : "~") : "") + d.date.slice(0, 4);
 
 // The few words under a name on the tree, with an age only when it is sure
-export function shortLife(life: Life, today = "") {
+export function shortLife(life: Life, today: string, t: T) {
   const { lifeStatus, birth, death } = life;
-  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Until ${yearOf(death)}`;
+  if (death) return until(birth, death, t);
   if (!birth) return "";
   const age = today && lifeStatus === "living" && birth.precision === "exact" ? ageOf(life, today) : null;
-  return age && age < 120 ? `${yearOf(birth)}, age ${age}` : yearOf(birth);
+  return age && age < 120 ? t("{year}, age {age}", { year: yearOf(birth, t), age }) : yearOf(birth, t);
 }

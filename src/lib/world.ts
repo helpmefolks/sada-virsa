@@ -2,6 +2,7 @@
 // Safe to use in the browser: it holds nothing about accounts.
 import type { LooseDate } from "./dates";
 import type { Landscape } from "./landscapes";
+import type { T } from "./language";
 
 // The name is the village, town or city. A new place needs a state too.
 export const placeParts = ["district", "state", "country"] as const;
@@ -50,7 +51,7 @@ export const placeRest = (p: Place) => {
 export const wholePlace = (p: Place) => [p.name, placeRest(p)].filter(Boolean).join(", ");
 
 // "Kumar’s Family", wherever a family is named on its own
-export const familyName = ({ surname }: Pick<Family, "surname">) => `${surname}’${/s$/i.test(surname) ? "" : "s"} Family`;
+export const familyName = ({ surname }: Pick<Family, "surname">, t: T) => t(/s$/i.test(surname) ? "{surname}’ Family" : "{surname}’s Family", { surname });
 
 export const nameOf = (p: Person) => p.currentName || p.birthName;
 

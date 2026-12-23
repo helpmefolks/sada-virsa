@@ -28,7 +28,7 @@ export async function addPerson(tx: Tx, userId: string, form: FormData, gender: 
 
 export function keepInTrees(before: World, after: World) {
   const lost = leftOut(before, after).map(nameOf);
-  if (lost.length) throw new Refused(`That would leave ${lost.join(" and ")} outside every tree. First choose the family they were born into, or delete them.`);
+  if (lost.length) throw new Refused("That would leave {names} outside every tree. First choose the family they were born into, or delete them.", { names: lost });
 }
 
 export async function parentsOf(tx: Tx, childId: string) {
@@ -86,7 +86,7 @@ export async function savePlace(tx: Tx, user: { id: string; role?: string | null
     [known] = await tx.select().from(place).where(and(eq(sql`${place.id}::text`, id), isNull(place.deletedAt)));
     if (!known) throw new Refused("That place is no longer here. Choose another.");
   } else {
-    if (!given.state) throw new Refused(`Add the state ${name} is in.`);
+    if (!given.state) throw new Refused("Add the state {place} is in.", { place: name });
     // Already here after all, unless something about it differs
     const same = await tx.select().from(place).where(and(eq(sql`lower(${place.name})`, name.toLowerCase()), isNull(place.deletedAt))).orderBy(place.createdAt, place.id);
     known = same.find((p) => placeParts.every((k) => !given[k] || !p[k] || p[k].toLowerCase() === given[k].toLowerCase()));
@@ -98,7 +98,7 @@ export async function savePlace(tx: Tx, user: { id: string; role?: string | null
   // Others use this place too, so an owner can only fill in what is missing. The admin can correct it.
   const old = known;
   const fix = !!id && user.role === "admin";
-  if (fix && old.state && form.has(`${field}-state`) && !given.state) throw new Refused(`Add the state ${old.name} is in.`);
+  if (fix && old.state && form.has(`${field}-state`) && !given.state) throw new Refused("Add the state {place} is in.", { place: old.name });
   const news = placeParts.filter((k) => form.has(`${field}-${k}`) && (fix ? given[k] !== old[k] : given[k] && !old[k]));
   if (news.length) await tx.update(place).set(Object.fromEntries(news.map((k) => [k, given[k]]))).where(eq(place.id, old.id));
   return old.id;

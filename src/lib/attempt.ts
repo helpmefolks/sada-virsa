@@ -1,13 +1,14 @@
-export type Result = { error: string } | { error?: undefined; id?: string };
+import { Refused } from "./refused";
+import { getT } from "./server-language";
 
-// Thrown when something isn't allowed or doesn't make sense. The message is shown on the form.
-export class Refused extends Error {}
+export { Refused };
+export type Result = { error: string } | { error?: undefined; id?: string };
 
 export async function attempt(work: () => Promise<string | void>): Promise<Result> {
   try {
     return { id: (await work()) || undefined };
   } catch (e) {
-    if (e instanceof Refused) return { error: e.message };
+    if (e instanceof Refused) return { error: (await getT())(e.key, e.values) };
     throw e;
   }
 }

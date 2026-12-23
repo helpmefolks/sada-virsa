@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { Result } from "@/lib/attempt";
+import { useT } from "./language";
 
 type Props = {
   action: (form: FormData) => Promise<Result>;
@@ -15,6 +16,7 @@ type Props = {
 
 // Shows what went wrong and keeps what was typed
 export function ActionForm({ action, button, done, ask, quiet, wait, children }: Props) {
+  const t = useT();
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -24,7 +26,7 @@ export function ActionForm({ action, button, done, ask, quiet, wait, children }:
     start(async () => {
       const result = await action(form).catch((e): Result => {
         // The browser could not reach the site. Everything else is handled further up.
-        if (e instanceof TypeError) return { error: "Couldn’t reach the site. Check your connection and try again." };
+        if (e instanceof TypeError) return { error: t("Couldn’t reach the site. Check your connection and try again.") };
         throw e;
       });
       start(() => {
@@ -34,7 +36,8 @@ export function ActionForm({ action, button, done, ask, quiet, wait, children }:
     });
   }
   return (
-    <form onSubmit={submit}>
+    // Off: no list of things typed before, from the browser
+    <form onSubmit={submit} autoComplete="off">
       {children}
       {error && <p role="alert" className="error">{error}</p>}
       <button className={quiet ? "link" : "button"} disabled={busy}>{busy && wait ? wait : button}</button>

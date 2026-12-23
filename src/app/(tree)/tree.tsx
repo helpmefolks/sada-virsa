@@ -2,9 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { LanguageSwitch, useT } from "@/components/language";
 import { birthdaySoon, lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
+import type { T } from "@/lib/language";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
 import { familyName, type Graph, nameOf, type Person } from "@/lib/world";
 import { Finder } from "./finder";
@@ -40,14 +42,16 @@ type State = {
 
 const nothing = new Set<string>();
 const nobody: string[] = [];
-const words = (gender: string | null, male: string, female: string, other: string) =>
+const words = <K extends string>(gender: string | null, male: K, female: K, other: K) =>
   gender === "male" ? male : gender === "female" ? female : other;
 const shift = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` });
 // On their own family's tree the surname goes without saying
 const shorten = (name: string, surname = "") => (surname && name.endsWith(` ${surname}`) ? name.slice(0, -surname.length - 1) : name);
-const nth = (n: number) => `${n}${["", "st", "nd", "rd"][n] ?? "th"}`;
+const order = { en: ["", "1st", "2nd", "3rd"], pa: ["", "ਪਹਿਲਾ", "ਦੂਜਾ", "ਤੀਜਾ"], hi: ["", "पहला", "दूसरा", "तीसरा"] };
+const nth = (n: number, { lang }: T) => order[lang][n] ?? `${n}${{ en: "th", pa: "ਵਾਂ", hi: "वाँ" }[lang]}`;
 
 export function Tree({ familyId, graph, you, can }: Props) {
+  const t = useT();
   const params = useSearchParams();
   const family = graph.family(familyId)!;
   const [opened, setOpened] = useState<{ at: string; ids: string[]; near?: string }>({ at: familyId, ids: nobody });
@@ -208,27 +212,28 @@ export function Tree({ familyId, graph, you, can }: Props) {
       </main>
       <h1 key={familyId} className="title">
         <a href={`/family/${familyId}?about`} data-id="family" onClick={(e) => plain(e) && go(`/family/${familyId}?about`)}>
-          {familyName(family)}
-          {(family.origin || family.from) && <small>{family.origin || `From ${[family.from!.name, family.from!.state].filter(Boolean).join(", ")}`}</small>}
+          {familyName(family, t)}
+          {(family.origin || family.from) && <small>{family.origin || t("From {place}", { place: [family.from!.name, family.from!.state].filter(Boolean).join(", ") })}</small>}
         </a>
       </h1>
       <div className="corner">
-        <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>All families</a>
+        <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>{t("All families")}</a>
         <Finder graph={graph} hrefOf={hrefOf} />
+        <LanguageSwitch />
       </div>
       {!empty && (
         <div className="zoom">
-          <button className="pill" aria-label="Zoom in" onClick={() => camera.current!.zoomBy(1.3)}>+</button>
-          <button className="pill" aria-label="Zoom out" onClick={() => camera.current!.zoomBy(1 / 1.3)}>−</button>
+          <button className="pill" aria-label={t("Zoom in")} onClick={() => camera.current!.zoomBy(1.3)}>+</button>
+          <button className="pill" aria-label={t("Zoom out")} onClick={() => camera.current!.zoomBy(1 / 1.3)}>−</button>
         </div>
       )}
       {also.length > 0 && (
-        <ul className="also" aria-label="Families opened in this tree">
+        <ul className="also" aria-label={t("Families opened in this tree")}>
           {also.map((id) => (
             <li key={id} className="pill">
               <img src={`/land/${graph.family(id)?.landscape}-small.svg`} alt="" />
-              {familyName(graph.family(id)!)}
-              <button aria-label={`Close the ${graph.family(id)?.surname} family`} onClick={() => setOpened({ at: familyId, ids: also.length > 1 ? also.filter((k) => k !== id) : nobody, near: opened.near })}>×</button>
+              {familyName(graph.family(id)!, t)}
+              <button aria-label={t("Close the {surname} family", { surname: graph.family(id)!.surname })} onClick={() => setOpened({ at: familyId, ids: also.length > 1 ? also.filter((k) => k !== id) : nobody, near: opened.near })}>×</button>
             </li>
           ))}
         </ul>
@@ -243,7 +248,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
 }
 
 // Family events are written on the hill of the generation that was grown up at the time, one on each
-function withHistory(tree: Layout, graph: Graph, familyId: string) {
+function withHistory(tree: Layout, graph: Graph, familyId: string, t: T) {
   const rows: (Layout["hills"][0] & { line?: string; prime?: number })[] = tree.hills.map((hill) => {
     const born = Object.keys(tree.at).flatMap((id) => {
       const p = tree.at[id].y === hill.y - FEET ? graph.person(id) : undefined;
@@ -255,7 +260,7 @@ function withHistory(tree: Layout, graph: Graph, familyId: string) {
     if (!e.date) continue;
     const far = (r: (typeof rows)[0]) => Math.abs(r.prime! - Number(e.date!.date.slice(0, 4)));
     const row = rows.filter((r) => r.prime && !r.line && far(r) < 26).sort((a, b) => far(a) - far(b))[0];
-    if (row) row.line = `${yearOf(e.date)}: ${e.title}`;
+    if (row) row.line = `${yearOf(e.date, t)}: ${e.title}`;
   }
   return rows;
 }
@@ -264,7 +269,8 @@ type Layer = { html: string; name: Landscape; view?: string | null; from?: Point
 
 // The land under the tree. A changed land fades in over the old one, and another family's land opens out of its window.
 function Ground({ tree, graph, familyId, name, move }: { tree: Layout; graph: Graph; familyId: string; name: Landscape; move: Move | null }) {
-  const html = useMemo(() => landscape(name, tree.centre, withHistory(tree, graph, familyId), tree.x0, tree.x1), [tree, graph, familyId, name]);
+  const t = useT();
+  const html = useMemo(() => landscape(name, tree.centre, withHistory(tree, graph, familyId, t), tree.x0, tree.x1), [tree, graph, familyId, name, t]);
   const [state, setState] = useState<{ layers: Layer[]; move: Move | null }>({ layers: [{ html, name }], move });
   const top = state.layers.at(-1)!;
   if (top.html !== html || top.name !== name) {
@@ -300,6 +306,7 @@ type DrawingProps = {
 };
 
 function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move, also, openHere, canOpen }: DrawingProps) {
+  const t = useT();
   const slid = useSlide(tree.at, hub, move ? 900 : 500);
   const at: Record<string, Spot> = useMemo(() => Object.fromEntries(Object.keys(tree.at).map((id) => [id, slid[id] ?? tree.at[id]])), [tree, slid]);
   const wires: React.ReactNode[] = [];
@@ -344,14 +351,14 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
       if (u.marriage) {
         const { id, date, status } = u.marriage;
         const href = `/family/${familyId}?marriage=${id}`;
-        const names = [u.a, u.b!].map((p) => nameOf(graph.person(p)!)).join(" and ");
+        const names = [u.a, u.b!].map((p) => nameOf(graph.person(p)!));
         marks.push(
           <div key={`${key}t`} className={`spot wed-tag${pair}`} style={shift(tag.x, tag.y)}>
-            <a href={href} data-id={id} onClick={(e) => plain(e) && go(href)} aria-label={`Marriage of ${names}${date ? `, ${yearOf(date)}` : ""}${status === "divorced" ? ", separated" : ""}`}>
+            <a href={href} data-id={id} onClick={(e) => plain(e) && go(href)} aria-label={[t("Marriage of {names}", { names }), date && yearOf(date, t), status === "divorced" && t("separated")].filter(Boolean).join(", ")}>
               <Rings apart={status === "divorced"} />
               <span>
-                {u.nth > 0 && <>{nth(u.nth)}<br /></>}
-                {date && yearOf(date)}
+                {u.nth > 0 && <>{nth(u.nth, t)}<br /></>}
+                {date && yearOf(date, t)}
               </span>
             </a>
           </div>,
@@ -364,7 +371,7 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
     if (down) {
       const y = a.y + (b && u.shape !== "far" ? 246 : 252);
       wires.push(<path key={`${key}d`} className={`thread${pair}`} d={`M${x} ${from}V${y - 34}`} />);
-      marks.push(<Door key={down.key} down {...window(down, u.a)} x={x} y={y} lit={pair} note={kids(down.count)} />);
+      marks.push(<Door key={down.key} down {...window(down, u.a)} x={x} y={y} lit={pair} note={kids(down.count, t)} />);
     }
     const beside = u.folded ? [] : doors.filter((d) => d.place === "child");
     if (!u.count && !beside.length) continue;
@@ -381,19 +388,19 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
       drop(id, near);
       marks.push(
         <div key={`${id}r`} className={`spot kid${near}`} style={{ ...tint(id), ...shift(at[id].x, at[id].y - 62) }}>
-          <span>{words(graph.person(id)!.gender, "Son", "Daughter", "Child")}</span>
+          <span>{t(words(graph.person(id)!.gender, "Son", "Daughter", "Child"))}</span>
         </div>,
       );
     }
     for (const d of beside) {
       drop(d.key, `thread${pair}`);
-      marks.push(<Door key={d.key} {...window(d, u.a)} x={at[d.key].x} y={at[d.key].y + 24} lit={pair} note={kids(d.count)} />);
+      marks.push(<Door key={d.key} {...window(d, u.a)} x={at[d.key].x} y={at[d.key].y + 24} lit={pair} note={kids(d.count, t)} />);
     }
     if (u.count)
       marks.push(
         <div key={`${key}k`} className={`spot knot${pair}`} style={{ ...color, ...shift(x, bar) }}>
-          <button className={u.folded ? "shut" : undefined} aria-expanded={!u.folded} aria-label={u.folded ? `Show ${kids(u.count)}` : `Fold away ${kids(u.count)}`} onClick={() => fold(u)}>
-            {u.folded && kids(u.count)}
+          <button className={u.folded ? "shut" : undefined} aria-expanded={!u.folded} aria-label={t(u.folded ? "Show {children}" : "Fold away {children}", { children: kids(u.count, t) })} onClick={() => fold(u)}>
+            {u.folded && kids(u.count, t)}
           </button>
         </div>,
       );
@@ -403,7 +410,7 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
     if (d.place === "up" && at[d.at]) {
       const { x, y } = at[d.at];
       wires.push(<path key={d.key} className={`thread${on(d.at)}`} d={`M${x} ${y - 20}V${y}`} />);
-      marks.push(<Door key={d.key} {...window(d, d.at)} x={x} y={y - 44} lit={on(d.at)} note="Birth family" />);
+      marks.push(<Door key={d.key} {...window(d, d.at)} x={x} y={y - 44} lit={on(d.at)} note={t("Birth family")} up />);
     }
 
   const today = useSyncExternalStore(never, localDay, noDay);
@@ -418,18 +425,18 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
       <svg key={`${familyId}w`} className={move ? "wires late" : "wires"} width="10" height="10" aria-hidden="true">{wires}</svg>
       {people.map((p) => {
         const name = shorten(nameOf(p), graph.family(familyId)!.surname);
-        const hint = hintOf(p, name, graph, today);
+        const hint = hintOf(p, name, graph, today, t);
         return (
           <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}`} style={shift(at[p.id].x, at[p.id].y)}>
-            <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p), hint.text].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
+            <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p, t), hint.text].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
               <Frame person={p} />
               <b>{name}</b>
-              <i>{shortLife(p, today)}</i>
+              <i>{shortLife(p, today, t)}</i>
               <Hint {...hint} />
             </a>
-            {p.id === you && <span className="you">You</span>}
+            {p.id === you && <span className="you">{t("You")}</span>}
             {tales.has(p.id) && (
-              <a className="book" href={`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`} aria-label={`Read a story about ${nameOf(p)}`} title="Read a story" onClick={(e) => plain(e) && go(`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`)}>
+              <a className="book" href={`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`} aria-label={t("Read a story about {name}", { name: nameOf(p) })} title={t("Read a story")} onClick={(e) => plain(e) && go(`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`)}>
                 <svg viewBox="0 0 18 14" aria-hidden="true"><path d="M9 3C7 1 4 1 1 1.5V12C4 11.5 7 11.5 9 13C11 11.5 14 11.5 17 12V1.5C14 1 11 1 9 3ZV13" /></svg>
               </a>
             )}
@@ -460,9 +467,9 @@ const localDay = () => {
 type HintProps = { kind?: "cake" | "pin"; text?: string };
 
 // The one most useful thing to know at a glance: a birthday soon, what they did, what they are called at home, or where they were born
-function hintOf(p: Person, name: string, graph: Graph, today: string): HintProps {
+function hintOf(p: Person, name: string, graph: Graph, today: string, t: T): HintProps {
   const room = name.length > 11 ? 12 : 26; // a long name leaves room for one line
-  const birthday = birthdaySoon(p, today);
+  const birthday = birthdaySoon(p, today, t);
   if (birthday) return { kind: "cake", text: birthday };
   const event = graph.eventsOf(p.id).find((e) => e.title.length <= room);
   if (event) return { text: event.title };
@@ -472,31 +479,33 @@ function hintOf(p: Person, name: string, graph: Graph, today: string): HintProps
 }
 
 function Hint({ kind, text }: HintProps) {
+  const t = useT();
   if (!text) return null;
   return (
     <span className={kind === "cake" ? "hint cake" : "hint"}>
-      {kind === "pin" && <svg viewBox="0 0 12 16" role="img" aria-label="Born in"><path d="M6 15.5C3 11 1 9 1 6a5 5 0 0 1 10 0C11 9 9 11 6 15.5ZM6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg>}
+      {kind === "pin" && <svg viewBox="0 0 12 16" role="img" aria-label={t("Born in")}><path d="M6 15.5C3 11 1 9 1 6a5 5 0 0 1 10 0C11 9 9 11 6 15.5ZM6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg>}
       {kind === "cake" && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C9.5 2 9.5 4 8 4S6.5 2 8 0ZM7.3 5H8.7V7H13Q15 7 15 9V15H1V9Q1 7 3 7H7.3Z" /></svg>}
       <span>{text}</span>
     </span>
   );
 }
 
-const kids = (n: number) => (n === 1 ? "1 child" : `${n} children`);
+const kids = (n: number, t: T) => t(n === 1 ? "1 child" : "{n} children", { n });
 
 // A small round window onto another family's land
-function Door({ graph, familyId, here, x, y, down, lit, note }: { graph: Graph; familyId: string; here?: () => void; x: number; y: number; down?: boolean; lit: string; note: string }) {
+function Door({ graph, familyId, here, x, y, down, up, lit, note }: { graph: Graph; familyId: string; here?: () => void; x: number; y: number; down?: boolean; up?: boolean; lit: string; note: string }) {
+  const t = useT();
   const family = graph.family(familyId)!;
   return (
     <div className={`spot way${down ? " down" : ""}${lit}`} style={shift(x, y)}>
-      <a href={`/family/${familyId}`} onClick={(e) => plain(e) && go(`/family/${familyId}`)} aria-label={`${familyName(family)}. ${note}`}>
+      <a href={`/family/${familyId}`} onClick={(e) => plain(e) && go(`/family/${familyId}`)} aria-label={`${familyName(family, t)}. ${note}`}>
         <img src={`/land/${family.landscape}-small.svg`} alt="" />
         <span>
-          <b>{familyName(family)}</b>
-          {note !== "Birth family" && <i>{note}</i>}
+          <b>{familyName(family, t)}</b>
+          {!up && <i>{note}</i>}
         </span>
       </a>
-      {here && <button className="here" aria-label={`Open the ${family.surname} family in this tree`} title="Open in this tree" onClick={here}>+</button>}
+      {here && <button className="here" aria-label={t("Open the {surname} family in this tree", { surname: family.surname })} title={t("Open in this tree")} onClick={here}>+</button>}
     </div>
   );
 }

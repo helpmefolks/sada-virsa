@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useT } from "@/components/language";
 import type { Graph, Story } from "@/lib/world";
 import { Chip, type HrefOf } from "./chip";
 import type { Can } from "./tree";
@@ -9,6 +10,7 @@ import type { Can } from "./tree";
 type Props = { stories: Story[]; graph: Graph; can: Can; hrefOf: HrefOf; edit: (id: string) => void; except?: string };
 
 export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
+  const t = useT();
   // The mark on the tree opens a story straight away
   const wanted = useSearchParams().get("story");
   const box = useRef<HTMLDivElement>(null);
@@ -22,19 +24,19 @@ export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
   if (!stories.length) return null;
   return (
     <>
-      <h3>{stories.length > 1 ? "Stories" : "A story"}</h3>
+      <h3>{t(stories.length > 1 ? "Stories" : "A story")}</h3>
       <div ref={box}>
         {stories.map((s) => (
           <details key={s.id} className="tale" data-story={s.id}>
             <summary>
               <b>{s.title}</b>
-              <small>Told by {s.author}</small>
+              <small>{t("Told by {name}", { name: s.author })}</small>
             </summary>
             <p>{s.text}</p>
             <div className="chips">
               {s.people.filter((id) => id !== except).map((id) => <Chip key={id} person={graph.person(id)!} hrefOf={hrefOf} />)}
             </div>
-            {can.families.includes(s.familyId) && <button className="link little" onClick={() => edit(s.id)}>Edit story</button>}
+            {can.families.includes(s.familyId) && <button className="link little" onClick={() => edit(s.id)}>{t("Edit story")}</button>}
           </details>
         ))}
       </div>

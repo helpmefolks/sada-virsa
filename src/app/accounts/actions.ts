@@ -11,6 +11,7 @@ import { requireAdmin } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { auth } from "@/lib/auth";
 import { load } from "@/lib/load";
+import { getT } from "@/lib/server-language";
 
 export type Result = { error?: string; password?: string; email?: string } | null;
 
@@ -25,7 +26,7 @@ export async function createAccount(_: Result, form: FormData): Promise<Result> 
   await requireAdmin();
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!name || !email) return { error: "Add a name and an email." };
+  if (!name || !email) return { error: (await getT())("Add a name and an email.") };
   const personId = String(form.get("person") ?? "");
   const found = await load();
   const password = temporaryPassword();
@@ -34,7 +35,8 @@ export async function createAccount(_: Result, form: FormData): Promise<Result> 
     const made = await auth.api.createUser({ headers: await headers(), body: { name, email, password, role: "user" } });
     if (personId) await link(found, made.user.id, personId, false);
   } catch (e) {
-    if (e instanceof APIError || e instanceof Refused) return { error: e.message };
+    if (e instanceof Refused) return { error: (await getT())(e.key, e.values) };
+    if (e instanceof APIError) return { error: e.body?.code?.startsWith("USER_ALREADY_EXISTS") ? (await getT())("An account with this email already exists.") : e.message };
     throw e;
   }
   revalidatePath("/", "layout");
@@ -43,7 +45,7 @@ export async function createAccount(_: Result, form: FormData): Promise<Result> 
 
 export async function resetPassword(userId: string, _: Result): Promise<Result> {
   const me = await requireAdmin();
-  if (userId === me.id) return { error: "Use Change password for your own account." };
+  if (userId === me.id) return { error: (await getT())("Use Change password for your own account.") };
   const password = temporaryPassword();
   const request = { headers: await headers() };
   await auth.api.setUserPassword({ ...request, body: { userId, newPassword: password } });
@@ -101,7 +103,7 @@ export async function deleteAccount(userId: string) {
     await db.transaction(async (tx) => {
       // A story says who told it, so its teller can't disappear
       const told = await tx.$count(story, and(eq(story.authorId, userId), isNull(story.deletedAt)));
-      if (told) throw new Refused(`They told ${told === 1 ? "a story" : `${told} stories`} on this site. Turn the account off instead, so their name stays on ${told === 1 ? "it" : "them"}.`);
+      if (told) throw new Refused(told === 1 ? "They told a story on this site. Turn the account off instead, so their name stays on it." : "They told {n} stories on this site. Turn the account off instead, so their name stays on them.", { n: told });
       await tx.update(story).set({ authorId: me.id, updatedAt: sql`${story.updatedAt}` }).where(eq(story.authorId, userId));
       for (const table of [family, person, marriage, parentChild, event, place, media, story, source])
         await tx.update(table).set({ createdBy: me.id, updatedAt: sql`${table.updatedAt}` }).where(eq(table.createdBy, userId));
