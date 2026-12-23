@@ -15,6 +15,13 @@
       "when": 1798022270252,
       "tag": "0001_landscape_and_unknown_family",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798038322085,
+      "tag": "0002_avatar",
+      "breakpoints": true
     }
   ]
 }

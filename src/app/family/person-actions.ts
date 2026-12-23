@@ -110,6 +110,9 @@ export async function updatePerson(personId: string, form: FormData) {
     if (birth && death && isBefore(death, birth)) throw new Refused("These dates don’t fit together. The last one is before they were born.");
     const order = text(form, "order");
     if (order && !/^[1-9]\d?$/.test(order)) throw new Refused("Order among brothers and sisters should be a number, such as 2.");
+    const gender = choice(form, "gender", ["male", "female", "other"]);
+    const avatar = text(form, "avatar");
+    if (avatar && !/^\d{1,2}$/.test(avatar)) throw new Refused("Choose one of the faces.");
     const homeFamilyId = text(form, "family") || null;
     if (homeFamilyId !== before.homeFamilyId) {
       checkFamily(rights, homeFamilyId);
@@ -123,7 +126,8 @@ export async function updatePerson(personId: string, form: FormData) {
           birthName,
           currentName: text(form, "currentName") || null,
           nickname: text(form, "nickname") || null,
-          gender: choice(form, "gender", ["male", "female", "other"]),
+          gender,
+          avatar: avatar && (gender === "male" || gender === "female") ? Number(avatar) : null,
           lifeStatus: death || text(form, "death-place") ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus),
           birthOrder: order ? Number(order) : null,
           bio: text(form, "bio") || null,

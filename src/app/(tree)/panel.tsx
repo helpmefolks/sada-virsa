@@ -15,6 +15,7 @@ import { addFirstPerson, deleteFamily, updateFamily } from "@/app/family/actions
 import { deleteMarriage, updateMarriage } from "@/app/family/marriage-actions";
 import { addRelative, erasePerson, removePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
 import { Chip } from "./chip";
+import { Face, styleCount, styleOf } from "./face";
 import { Frame, Rings } from "./frame";
 import { FamilyHistory, PersonLife } from "./life";
 import { type About, EventForm, PhotoForm, StoryForm } from "./memory-forms";
@@ -22,6 +23,7 @@ import { Gallery } from "./photos";
 import { LookedAfter, ManageOwners } from "./owners";
 import { RelativeForm } from "./relative-form";
 import { go, plain } from "./shell";
+import { ProfileForm } from "./profile-form";
 import { Stories } from "./stories";
 import type { Can } from "./tree";
 
@@ -40,7 +42,7 @@ type Props = {
   unfold: (id: string) => void;
 };
 // Reading, or the form that is open: "event", "photo" and "story" add one, "event:id" and "story:id" change it
-type Mode = "read" | "edit" | "add" | "owners" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
+type Mode = "read" | "edit" | "add" | "face" | "owners" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
 
 export function Panel(props: Props) {
   const { target, graph, familyId, full, close } = props;
@@ -63,7 +65,7 @@ export function Panel(props: Props) {
   // From the big window, people and marriages open in the big window too
   const more = full ? "&full" : "";
   const parts = { ...props, land, setMode, hrefOf: (id: string) => props.hrefOf(id) + more, wedding: (id: string) => `/family/${familyId}?marriage=${id}${more}` };
-  const memory = !["read", "edit", "add", "owners"].includes(mode);
+  const memory = !["read", "edit", "add", "face", "owners"].includes(mode);
   const style = { "--deep": landscapes[land].deep } as React.CSSProperties;
   const inside = (
     <>
@@ -71,6 +73,13 @@ export function Panel(props: Props) {
       {memory && <MemoryForm {...parts} mode={mode} />}
       {target.kind === "person" && mode === "read" && <ReadPerson {...parts} person={target.person} />}
       {target.kind === "person" && mode === "edit" && <EditPerson {...parts} person={target.person} />}
+      {target.kind === "person" && mode === "face" && (
+        <>
+          <h2 tabIndex={-1}>Photo of {nameOf(target.person)}</h2>
+          <ProfileForm person={target.person} name={nameOf(target.person).split(" ")[0]} photos={graph.photosOf(target.person.id)} done={() => setMode("read")} />
+          <Back setMode={setMode} />
+        </>
+      )}
       {target.kind === "person" && mode === "add" && (
         <>
           <h2 tabIndex={-1}>Add a relative</h2>
@@ -238,7 +247,17 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, 
     <>
       <header>
         <Scene land={land} full={full} />
-        <Frame person={person} />
+        {mayEdit ? (
+          <button className="portrait" aria-label={`${person.photo ? "Change" : "Add"} the photo of ${name}`} onClick={() => setMode("face")}>
+            <Frame person={person} />
+            <span>
+              <svg viewBox="0 0 20 16" aria-hidden="true"><path d="M7 1.5h6l1.4 2.2H18q1 0 1 1V14q0 1-1 1H2q-1 0-1-1V4.7q0-1 1-1h3.6z" /><circle cx="10" cy="9" r="3.3" /></svg>
+              {person.photo ? "Change" : "Add photo"}
+            </span>
+          </button>
+        ) : (
+          <Frame person={person} />
+        )}
         <div>
           <h2 tabIndex={-1}>{name}</h2>
           {known && <p>{known}</p>}
@@ -276,9 +295,29 @@ function Into({ family, note, here }: { family: Family; note: string; here?: () 
   );
 }
 
+// Every drawn face for a man or a woman, at their age and in their colours
+function Faces({ person, gender }: { person: Person; gender: "male" | "female" }) {
+  const now = styleOf(gender === person.gender ? person : { id: person.id, avatar: null });
+  return (
+    <fieldset>
+      <legend>Drawn face</legend>
+      {person.photo && <small>Their photo is shown instead, for as long as they have one.</small>}
+      <div className={`faces ${gender}`}>
+        {Array.from({ length: styleCount(gender) }, (_, i) => (
+          <label key={i}>
+            <input type="radio" name="avatar" value={i} defaultChecked={i === now} aria-label={`Face ${i + 1}`} />
+            <svg viewBox="0 9 84 84" aria-hidden="true"><Face person={{ ...person, gender, avatar: i }} /></svg>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Person }) {
   const name = nameOf(person);
   const [life, setLife] = useState(person.lifeStatus);
+  const [gender, setGender] = useState(person.gender);
   const families = graph.families.filter((f) => f.id === person.homeFamilyId || can.addTo.includes(f.id));
   return (
     <>
@@ -297,6 +336,16 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
           Nickname
           <input name="nickname" defaultValue={person.nickname ?? ""} autoComplete="off" />
         </label>
+        <label>
+          Gender
+          <select name="gender" value={gender ?? ""} onChange={(e) => setGender((e.target.value || null) as Person["gender"])}>
+            <option value="">Not recorded</option>
+            <option value="male">Man</option>
+            <option value="female">Woman</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        {(gender === "male" || gender === "female") && <Faces key={gender} person={person} gender={gender} />}
         <Choices legend="They are" name="life" value={life} change={(v) => setLife(v as Person["lifeStatus"])} options={[...living, { value: "unknown", label: "Not known" }]} />
         <DateFields legend="Born" name="birth" value={person.birth} />
         <PlaceField name="birth-place" label="Where they were born" value={person.birthPlace} places={graph.places} admin={can.care.admin} />
@@ -306,15 +355,6 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
             <PlaceField name="death-place" label="Where they passed away" value={person.deathPlace} places={graph.places} admin={can.care.admin} />
           </>
         )}
-        <label>
-          Gender
-          <select name="gender" defaultValue={person.gender ?? ""}>
-            <option value="">Not recorded</option>
-            <option value="male">Man</option>
-            <option value="female">Woman</option>
-            <option value="other">Other</option>
-          </select>
-        </label>
         <Picker
           name="family"
           label="Family they were born into"

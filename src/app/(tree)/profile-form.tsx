@@ -1,0 +1,89 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { addPhoto, setProfilePhoto } from "@/app/family/memory-actions";
+import { ActionForm } from "@/components/action-form";
+import { shrink } from "@/lib/shrink";
+import type { Person, Photo } from "@/lib/world";
+import { Frame } from "./frame";
+
+type Pictures = NonNullable<Awaited<ReturnType<typeof shrink>>>;
+
+// The picture in someone's frame: a new photo, one they are already in, or back to the drawn face
+export function ProfileForm({ person, name, photos, done }: { person: Person; name: string; photos: Photo[]; done: () => void }) {
+  const [fresh, setFresh] = useState<{ pictures: Pictures; url: string } | null>(null);
+  const [known, setKnown] = useState(person.photoId);
+  const [problem, setProblem] = useState("");
+  const [opening, setOpening] = useState(false);
+  useEffect(() => () => {
+    if (fresh) URL.revokeObjectURL(fresh.url);
+  }, [fresh]);
+
+  async function open(file?: File) {
+    if (!file) return;
+    setOpening(true);
+    const pictures = await shrink(file);
+    setOpening(false);
+    setProblem(pictures ? "" : "This file can’t be opened as a photo here. Save it as a JPEG or PNG and try again.");
+    if (pictures) setFresh({ pictures, url: URL.createObjectURL(pictures.small) });
+  }
+
+  async function save() {
+    if (!fresh) return known ? setProfilePhoto(person.id, known) : { error: "Choose a photo first." };
+    const form = new FormData();
+    form.set("large", fresh.pictures.large, "large.jpg");
+    form.set("small", fresh.pictures.small, "small.jpg");
+    form.set("people", person.id);
+    form.set("profile", person.id);
+    return addPhoto({ kind: "person", id: person.id }, form);
+  }
+
+  const shown = fresh?.url ?? photos.find((p) => p.id === known)?.small ?? person.photo;
+  return (
+    <>
+      <ActionForm action={save} button="Save photo" wait="Saving photo…" done={done}>
+        <div className="try">
+          <Frame person={{ ...person, photo: shown }} />
+          <div>
+            <label className="button light pick">
+              {opening ? "Opening…" : fresh ? "Choose another photo" : "Choose a photo"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  open(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <small>A photo of just {name}, with their face near the top, looks best.</small>
+          </div>
+        </div>
+        {problem && <p role="alert" className="error">{problem}</p>}
+        {photos.length > 0 && (
+          <fieldset>
+            <legend>Or use one they are already in</legend>
+            <div className="known">
+              {photos.map((p, i) => (
+                <label key={p.id}>
+                  <input
+                    type="radio"
+                    name="known"
+                    checked={!fresh && known === p.id}
+                    onChange={() => {
+                      setFresh(null);
+                      setKnown(p.id);
+                    }}
+                    aria-label={p.caption ?? `Photo ${i + 1}`}
+                  />
+                  <img src={p.small} alt="" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+      </ActionForm>
+      {person.photo && <ActionForm action={() => setProfilePhoto(person.id, null)} button="Use the drawn face instead" done={done} quiet />}
+    </>
+  );
+}

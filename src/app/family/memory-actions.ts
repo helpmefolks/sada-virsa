@@ -153,6 +153,17 @@ export async function deletePhoto(id: string) {
   });
 }
 
+// A photo they are already in, or none to go back to the drawn face. The photo itself stays.
+export async function setProfilePhoto(personId: string, photoId: string | null) {
+  return attempt(async () => {
+    const { editPerson, world } = await requireRights();
+    if (!editPerson(personId)) throw new Refused("You can’t edit this person.");
+    if (photoId !== null && !world.photos.some((p) => p.id === photoId && p.people.includes(personId))) throw new Refused("Choose a photo they are in.");
+    await db.update(person).set({ profilePhotoId: photoId }).where(eq(person.id, personId));
+    refresh();
+  });
+}
+
 /* ---------- Stories ---------- */
 
 function storyValues(form: FormData) {

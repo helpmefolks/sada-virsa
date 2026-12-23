@@ -17,6 +17,7 @@ export type Person = {
   gender: "male" | "female" | "other" | null;
   lifeStatus: "living" | "deceased" | "unknown";
   birthOrder: number | null;
+  avatar: number | null; // the drawn face chosen for them
   bio: string | null;
   birth: LooseDate | null;
   birthPlace: Place | null;

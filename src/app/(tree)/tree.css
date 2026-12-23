@@ -107,11 +107,28 @@
 .panel > h2 { padding: 24px 90px 0 0; }
 .panel h3 { margin: 28px 0 4px; font: 400 23px/1 var(--font-display), serif; color: var(--deep); }
 .panel header { position: relative; display: flex; align-items: flex-end; gap: 18px; margin: 0 -34px 18px; padding: 88px 34px 0; }
-.panel header > .frame { position: relative; width: 116px; height: 130px; margin: 0; }
+.panel header > .frame, .panel header .portrait .frame { position: relative; width: 116px; height: 130px; margin: 0; }
 .panel header > div:last-child { position: relative; flex: 1; min-width: 0; padding-top: 74px; }
 .panel header h2, .panel header p { margin: 0; }
 .panel header p { margin-top: 4px; line-height: 1.25; color: var(--quiet); }
 .panel header .rel { font-weight: 600; color: var(--deep); }
+.portrait { position: relative; flex: none; padding: 0 0 13px; color: inherit; background: none; border: 0; }
+.portrait > span { position: absolute; left: 50%; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 6px 11px 4px; font-size: 14px; line-height: 1.2; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 15px; box-shadow: 0 0 0 2.5px #fff; transform: translateX(-50%); }
+.portrait > span svg { width: 16px; margin-top: -2px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.portrait:hover > span { background: var(--ink); }
+.try { display: flex; align-items: center; gap: 26px; padding: 6px 0 0 6px; }
+.try .frame { width: 132px; height: 148px; margin: 0; }
+.try small { display: block; margin-top: 12px; line-height: 1.3; }
+.pick { position: relative; cursor: pointer; }
+.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.known { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
+.known label { position: relative; }
+.known input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.known img { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 8px; }
+.known label:hover img { box-shadow: 0 0 0 2.5px var(--deep); }
+.known input:checked + img { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--deep); }
+.known input:focus-visible + img { outline: 3px solid var(--ink); outline-offset: 6px; }
 .scene-strip { position: absolute; inset: 0 0 auto; height: 150px; }
 .scene-strip svg { display: block; width: 100%; height: 150px; }
 .panel .two { display: block; padding-top: 60px; text-align: center; }
@@ -145,7 +162,7 @@
 .panel.full::backdrop { background: rgba(34, 48, 74, .45); }
 @keyframes rise { from { opacity: 0; transform: translateY(34px) scale(.97); } }
 .full header { margin: 0 -48px 28px; padding: 92px 48px 0; gap: 26px; }
-.full header > .frame { width: 152px; height: 170px; }
+.full header > .frame, .full header .portrait .frame { width: 152px; height: 170px; }
 .full header > div:last-child { padding-top: 104px; }
 .full header h2 { font-size: 44px; }
 .full .scene-strip, .full .scene-strip svg { height: 190px; }
@@ -237,13 +254,13 @@
   .panel { top: auto; left: 0; width: auto; height: 64vh; height: 64dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
   .panel header { margin: 0 -20px 16px; padding: 58px 20px 0; gap: 14px; }
   .panel .shut { top: 12px; margin: 12px -6px -50px auto; }
-  .panel header > .frame { width: 94px; height: 105px; }
+  .panel header > .frame, .panel header .portrait .frame { width: 94px; height: 105px; }
   .panel header > div:last-child { padding-top: 62px; }
   .panel h2 { font-size: 27px; }
   .scene-strip, .scene-strip svg { height: 112px; }
   .panel.full { width: 100%; height: 100%; padding: 0 20px 40px; border-radius: 0; }
   .full header { margin: 0 -20px 18px; padding: 70px 20px 0; gap: 16px; }
-  .full header > .frame { width: 112px; height: 125px; }
+  .full header > .frame, .full header .portrait .frame { width: 112px; height: 125px; }
   .full header > div:last-child { padding-top: 78px; }
   .full header h2, .full .two h2 { font-size: 30px; }
   .full .scene-strip, .full .scene-strip svg { height: 140px; }

@@ -79,6 +79,8 @@ export const person = pgTable(
     lifeStatus: lifeStatus("life_status").notNull(),
     // Order among siblings, for when birth years are missing
     birthOrder: integer("birth_order"),
+    // The drawn face chosen for them, a number in face-styles.tsx. Empty: a random one that stays the same
+    avatar: integer("avatar"),
     bio: text("bio"),
     profilePhotoId: uuid("profile_photo_id").references((): AnyPgColumn => media.id),
     knownForPlaceId: uuid("known_for_place_id").references(() => place.id),

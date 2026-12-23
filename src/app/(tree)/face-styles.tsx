@@ -1,5 +1,6 @@
-// The drawings behind face.tsx. Nothing here says what someone believes or whether they are married,
-// such as a turban, a veil or sindoor, because the styles are given out at random.
+// The drawings behind face.tsx. The first six of each are given out at random, so nothing in them says what someone
+// believes or whether they are married, such as a veil or sindoor. The ones after that, the turbans, only appear when chosen.
+// A choice is kept as its number, so number 7 as a boy, a man and an old man should look like the same person.
 import type { ReactNode } from "react";
 
 type Look = { skin: string; hair: string; cloth: string };
@@ -75,6 +76,23 @@ const Plait = ({ hair, tie }: { hair: string; tie: string }) => (
   </>
 );
 
+// Tied to a point above the forehead, with a strip of the cloth beneath showing, or wound round
+const Turban = ({ colour, under, round }: { colour: string; under: string; round?: boolean }) => (
+  <>
+    <path d="M16.6 19.6L24 12l7.4 7.6Q24 14.6 16.6 19.6z" fill={under} />
+    <path d={round ? "M14.3 20.6C10.6 17.6 10 10.6 14.4 6.8 19 3 29 3 33.6 6.8 38 10.6 37.4 17.6 33.7 20.6 28.5 15.6 19.5 15.6 14.3 20.6z" : "M14.4 21.4C10.6 17.4 10.4 10 15.6 6 20 2.8 28 2.8 32.4 6 37.6 10 37.4 17.4 33.6 21.4 32 17.8 28.2 15 24 13 19.8 15 16 17.8 14.4 21.4z"} fill={colour} />
+    <path
+      d={round ? "M12.2 16C18 10.6 30 10.6 35.8 16M12 12.2C18.5 7 29.5 7 36 12.2M14.8 7.8C20 4.6 28 4.6 33.2 7.8" : "M24 13C19.6 12.2 14.8 14 12.4 17.4M23.4 10.6C19.4 9 14.6 10 11.9 13.4M23.4 8C20 6 16.4 6.6 13.6 9.2M24 13C28.4 12.2 33.2 14 35.6 17.4M24.6 10.6C28.6 9 33.4 10 36.1 13.4M24.6 8C28 6 31.6 6.6 34.4 9.2M24 13V8"}
+      fill="none"
+      stroke="#1c1418"
+      strokeOpacity=".28"
+      strokeWidth=".8"
+      strokeLinecap="round"
+    />
+  </>
+);
+const LongBeard = ({ hair }: { hair: string }) => <path d="M15.3 21.5c.4 2.8 1.1 4.3 2.4 4.5 1.5-1.2 3.9-1.5 6.3-1.5s4.8.3 6.3 1.5c1.3-.2 2-1.7 2.4-4.5 1.2 9-2.2 18.5-8.7 18.5s-9.9-9.5-8.7-18.5z" fill={hair} />;
+
 /* Clothes */
 const Collar = ({ skin }: { skin: string }) => <path d="M20 35l4 6 4-6z" fill={skin} />;
 const Shirt = ({ skin }: { skin: string }) => (
@@ -107,6 +125,11 @@ const long = "M12 38V21a12 13 0 0 1 24 0v17z";
 const bob = "M13 30.5V21a11 12 0 0 1 22 0v9.5q-3.5 2.5-7 1h-8q-3.5 1.5-7-1z";
 const close = "M13.7 26V21a10.3 11.8 0 0 1 20.6 0v5z";
 
+const navy = { colour: "#2b4a86", under: "#e08a2e" };
+const saffron = { colour: "#e8962e", under: "#2b4a86" };
+const maroon = { colour: "#8c2f45", under: "#f2e6d2" };
+const green = { colour: "#3f7d6c", under: "#f0c25a" };
+
 const men = [
   (l: Look) => <Adult {...l} wear={<Collar skin={l.skin} />} front={<path d={short} fill={l.hair} />} />,
   (l: Look) => (
@@ -124,6 +147,27 @@ const men = [
     <Adult {...l} wear={<Collar skin={l.skin} />} front={<><path d="M16 17.5q8-4.5 16 0V11H16z" fill={l.hair} /><Curls hair={l.hair} r={3.3} at={[[15.9, 17.5], [17, 13], [21, 10], [25.5, 9.5], [30, 11.8], [32.1, 16.5]]} /></>} />
   ),
   (l: Look) => <Adult {...l} wear={<Shirt skin={l.skin} />} front={<><path d={swept} fill={l.hair} /><Beard hair={l.hair} faint /></>} />,
+  (l: Look) => (
+    <Adult {...l} wear={<Shirt skin={l.skin} />} mouth="#d08f80" front={<><Beard hair={l.hair} /><Turban {...navy} /></>}>
+      <Moustache hair={l.hair} />
+    </Adult>
+  ),
+  (l: Look) => (
+    <Adult {...l} wear={<Kurta />} front={<><Beard hair={l.hair} faint /><Turban {...saffron} /></>}>
+      <Moustache hair={l.hair} />
+    </Adult>
+  ),
+  (l: Look) => (
+    <Adult {...l} wear={<Kurta />} mouth="#d08f80" front={<><LongBeard hair={l.hair} /><Turban {...maroon} round /></>}>
+      <Moustache hair={l.hair} />
+    </Adult>
+  ),
+  (l: Look) => (
+    <Adult {...l} wear={<Collar skin={l.skin} />} mouth="#d08f80" front={<><Beard hair={l.hair} /><Turban {...green} /></>}>
+      <Moustache hair={l.hair} />
+      <Glasses />
+    </Adult>
+  ),
 ];
 
 const women = [
@@ -182,6 +226,28 @@ const oldMen = [
       <path d="M13.8 17.5c-.6-6.5 4.2-9.7 10.2-9.7s11.4 3 11 9.2c-6.5-2.2-14.7-2-21.2.5z" fill="#6f5a4a" />
       <path d="M13.8 17.5c6.5-2.5 14.7-2.7 21.2-.5l.9 2c-7-2-15.3-2-22.7.4z" fill="#54433a" />
       <Moustache hair={l.hair} />
+    </Old>
+  ),
+  (l: Look) => (
+    <Old {...l} wear={<Shirt skin={l.skin} />} mouth="#a5604f" front={<><Beard hair={l.hair} /><Turban {...navy} /></>}>
+      <Moustache hair={l.hair} />
+    </Old>
+  ),
+  (l: Look) => (
+    <Old {...l} wear={<Kurta />} mouth="#a5604f" front={<><Beard hair={l.hair} /><Turban {...saffron} /></>}>
+      <Moustache hair={l.hair} />
+      <Glasses />
+    </Old>
+  ),
+  (l: Look) => (
+    <Old {...l} wear={<Shawl />} mouth="#a5604f" front={<><LongBeard hair={l.hair} /><Turban {...maroon} round /></>}>
+      <Moustache hair={l.hair} />
+    </Old>
+  ),
+  (l: Look) => (
+    <Old {...l} wear={<Kurta />} mouth="#a5604f" front={<><LongBeard hair={l.hair} /><Turban {...green} /></>}>
+      <Moustache hair={l.hair} />
+      <Glasses />
     </Old>
   ),
 ];
@@ -258,6 +324,17 @@ const girlParted = "M14.5 26c0-8.5 4.5-11.8 9.5-11.8s9.5 3.3 9.5 11.8c-1.3-4.5-4
 const cap = "M13.5 28V25a10.5 11 0 0 1 21 0v3z";
 const Ribbons = ({ at, r = 1.9 }: { at: number[][]; r?: number }) => <Curls hair="#d8433f" at={at} r={r} />;
 
+// A boy's head cloth, with the knot of hair on top
+const Patka = ({ colour, under }: { colour: string; under: string }) => (
+  <>
+    <circle cx="24" cy="12.4" r="4.1" fill={colour} />
+    <path d="M20.6 14.6q3.4 1.7 6.8 0" fill="none" stroke={under} strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M14.2 26.5C12.6 18.4 17 14.4 24 14.4s11.4 4 9.8 12.1C31.6 22.6 28.2 20.6 24 20.6s-7.6 2-9.8 5.9z" fill={colour} />
+    <path d="M23 16.4c-3.4.6-6 2.6-7.2 5.6M25 16.4c3.4.6 6 2.6 7.2 5.6" fill="none" stroke="#1c1418" strokeOpacity=".22" strokeWidth=".8" strokeLinecap="round" />
+  </>
+);
+const SmallTurban = (look: { colour: string; under: string; round?: boolean }) => <g transform="translate(0 5.6)"><Turban {...look} /></g>;
+
 const boys = [
   (l: Look) => <Child {...l} front={<path d={tousled} fill={l.hair} />} />,
   (l: Look) => <Child {...l} wear={<Straps />} front={<path d={bowl} fill={l.hair} />} />,
@@ -271,6 +348,14 @@ const boys = [
   ),
   (l: Look) => <Child {...l} wear={<Straps />} front={<path d={crew} fill={l.hair} />} />,
   (l: Look) => <Child {...l} front={<path d={spikes} fill={l.hair} />} />,
+  (l: Look) => <Child {...l} wear={<Straps />} front={<Patka {...navy} />} />,
+  (l: Look) => <Child {...l} front={<Patka {...saffron} />} />,
+  (l: Look) => <Child {...l} front={<SmallTurban {...maroon} round />} />,
+  (l: Look) => (
+    <Child {...l} front={<SmallTurban {...green} />}>
+      <RoundGlasses />
+    </Child>
+  ),
 ];
 
 const girls = [

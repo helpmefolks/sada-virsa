@@ -67,6 +67,7 @@ export const load = cache(async () => {
       gender: p.gender,
       lifeStatus: p.lifeStatus,
       birthOrder: p.birthOrder,
+      avatar: p.avatar,
       bio: p.bio,
       birth: loose(bd, bp),
       birthPlace: placeOf(bl),
