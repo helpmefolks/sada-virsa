@@ -37,7 +37,7 @@ export function LoginForm() {
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
       {error && <p role="alert" className="error">{error}</p>}
-      <button disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
+      <button className="button" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
     </form>
   );
 }

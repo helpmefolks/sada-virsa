@@ -38,8 +38,16 @@ export function showDate({ date, precision }: LooseDate) {
 type Life = { lifeStatus: "living" | "deceased" | "unknown"; birth: LooseDate | null; death: LooseDate | null };
 
 export function lifespan({ lifeStatus, birth, death }: Life) {
-  const year = (d: LooseDate) => (d.precision === "approximate" ? "c. " : "") + d.date.slice(0, 4);
-  if (death) return birth ? `${year(birth)} to ${year(death)}` : `Died ${year(death)}`;
-  if (lifeStatus === "deceased") return birth ? `Born ${year(birth)}, has died` : "Has died";
-  return birth ? `Born ${year(birth)}` : "";
+  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Died ${yearOf(death)}`;
+  if (lifeStatus === "deceased") return birth ? `Born ${yearOf(birth)}, has died` : "Has died";
+  return birth ? `Born ${yearOf(birth)}` : "";
+}
+
+export const yearOf = (d: LooseDate) => (d.precision === "approximate" ? "c. " : "") + d.date.slice(0, 4);
+
+// The few words under a name on the tree
+export function shortLife({ lifeStatus, birth, death }: Life) {
+  if (death) return birth ? `${yearOf(birth)} to ${yearOf(death)}` : `Died ${yearOf(death)}`;
+  if (lifeStatus === "deceased") return birth ? `${yearOf(birth)}, died` : "Has died";
+  return birth ? yearOf(birth) : "";
 }

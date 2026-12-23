@@ -5,10 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { family, person } from "@/db/schema";
-import { canEditFamily, requireAdmin, requireUser } from "@/lib/access";
-import { attempt, Refused, type Result } from "@/lib/attempt";
+import { requireAdmin, requireRights } from "@/lib/access";
+import { attempt, Refused } from "@/lib/attempt";
 import { type Landscape, landscapes } from "@/lib/landscapes";
-import { getFamily } from "@/lib/people";
 import { addPerson, choice, text } from "@/lib/save";
 
 function details(form: FormData) {
@@ -20,12 +19,12 @@ function details(form: FormData) {
 }
 
 async function allowed(familyId: string) {
-  const user = await requireUser();
-  if (!(await getFamily(familyId)) || !(await canEditFamily(user, familyId))) throw new Refused("You can’t edit this family.");
-  return user;
+  const rights = await requireRights();
+  if (!rights.editFamily(familyId)) throw new Refused("You can’t edit this family.");
+  return rights.user;
 }
 
-export async function createFamily(_: Result, form: FormData) {
+export async function createFamily(form: FormData) {
   return attempt(async () => {
     const user = await requireAdmin();
     const [made] = await db.insert(family).values({ ...details(form), createdBy: user.id }).returning({ id: family.id });
@@ -34,19 +33,18 @@ export async function createFamily(_: Result, form: FormData) {
   });
 }
 
-export async function updateFamily(familyId: string, _: Result, form: FormData) {
+export async function updateFamily(familyId: string, form: FormData) {
   return attempt(async () => {
     await allowed(familyId);
     await db.update(family).set(details(form)).where(eq(family.id, familyId));
     revalidatePath("/", "layout");
-    redirect(`/family/${familyId}`);
   });
 }
 
 const members = (familyId: string) => and(eq(person.homeFamilyId, familyId), isNull(person.deletedAt));
 
 // Everyone after the first is added as someone's relative, so nobody is left unconnected
-export async function addFirstPerson(familyId: string, _: Result, form: FormData) {
+export async function addFirstPerson(familyId: string, form: FormData) {
   return attempt(async () => {
     const user = await allowed(familyId);
     const id = await db.transaction(async (tx) => {
@@ -55,11 +53,11 @@ export async function addFirstPerson(familyId: string, _: Result, form: FormData
       return addPerson(tx, user.id, form, choice(form, "gender", ["male", "female"]), familyId);
     });
     revalidatePath("/", "layout");
-    redirect(`/person/${id}`);
+    return id;
   });
 }
 
-export async function deleteFamily(familyId: string, _: Result) {
+export async function deleteFamily(familyId: string) {
   return attempt(async () => {
     await allowed(familyId);
     const [someone] = await db.select({ id: person.id }).from(person).where(members(familyId)).limit(1);

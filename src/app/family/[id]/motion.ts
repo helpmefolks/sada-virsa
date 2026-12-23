@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from "react";
+import type { Layout, Spot } from "@/lib/layout";
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+// Runs step from 0 to 1, at once if the person prefers less motion. Returns a way to stop it.
+export function tween(ms: number, step: (k: number) => void) {
+  if (calm() || document.hidden) {
+    step(1);
+    return () => {};
+  }
+  let frame = 0;
+  const start = performance.now();
+  const next = (t: number) => {
+    const k = clamp((t - start) / ms, 0, 1);
+    step(ease(k));
+    if (k < 1) frame = requestAnimationFrame(next);
+  };
+  frame = requestAnimationFrame(next);
+  return () => cancelAnimationFrame(frame);
+}
+
+// Slides people to their new places when the tree changes
+export function useSlide(to: Record<string, Spot>) {
+  const [at, setAt] = useState(to);
+  const shown = useRef(to);
+  useEffect(() => {
+    const from = shown.current;
+    if (from === to) return;
+    return tween(500, (k) => {
+      shown.current =
+        k === 1 ? to : Object.fromEntries(Object.entries(to).map(([id, b]) => [id, from[id] ? { ...b, x: mix(from[id].x, b.x, k), y: mix(from[id].y, b.y, k) } : b]));
+      setAt(shown.current);
+    });
+  }, [to]);
+  return at;
+}
+
+type View = { x: number; y: number; s: number };
+export const isPhone = () => innerWidth <= 760;
+
+// Dragging, scrolling, pinching and gliding around the tree. The view is written straight to the page, not through React.
+export function createCamera(stage: HTMLElement, tree: () => Layout) {
+  let now: View = { x: 0, y: 0, s: 1 };
+  let stop = () => {};
+  const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 } : { l: 26, r: 26, t: 34, b: 26 });
+  const set = (v: View) => {
+    now = v;
+    stage.style.setProperty("--view", `translate(${v.x}px, ${v.y}px) scale(${v.s})`);
+    stage.style.setProperty("--k", clamp(0.86 / v.s, 1, 1.25).toFixed(3));
+    stage.toggleAttribute("data-far", v.s < 0.42);
+  };
+  const held = ({ x, y, s }: View) => {
+    const l = tree();
+    return {
+      x: clamp(x, innerWidth / 2 - l.x1 * s, innerWidth / 2 - l.x0 * s),
+      y: clamp(y, innerHeight * 0.4 - l.y1 * s, innerHeight * 0.6 - l.y0 * s),
+      s,
+    };
+  };
+  const whole = () => {
+    const l = tree();
+    const p = pads();
+    return Math.min(1.08, (innerWidth - p.l - p.r) / (l.x1 - l.x0), (innerHeight - p.t - p.b) / (l.y1 - l.y0));
+  };
+  const zoomed = (v: View, px: number, py: number, to: number) => {
+    const s = clamp(to, Math.min(whole() * 0.72, 0.5), 1.7);
+    const k = s / v.s;
+    return { x: px - (px - v.x) * k, y: py - (py - v.y) * k, s };
+  };
+  const look = (x: number, y: number, sx: number, sy: number, s: number) => ({ x: sx - x * s, y: sy - y * s, s });
+  const glide = (to: View, ms = 700) => {
+    stop();
+    const from = now;
+    stop = tween(ms, (k) => set({ x: mix(from.x, to.x, k), y: mix(from.y, to.y, k), s: mix(from.s, to.s, k) }));
+  };
+
+  // The whole tree if it stays readable, otherwise the oldest couple at the top
+  const home = () => {
+    const l = tree();
+    const p = pads();
+    const fit = whole();
+    const least = isPhone() ? 0.6 : 0.5;
+    if (fit >= least) {
+      // Start lower if the oldest people would stand under the family's name
+      const left = innerWidth / 2 + (Math.min(...l.hills[0].busy.map(([x]) => x)) - (l.x0 + l.x1) / 2) * fit;
+      if (!isPhone() && left < 450) p.t = 130;
+      const middle = p.t + (innerHeight - p.t - p.b) / 2;
+      const room = (innerHeight - p.t - p.b) / (l.y1 - l.y0);
+      return set(look((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, innerWidth / 2, middle, Math.max(least, Math.min(fit, room))));
+    }
+    const s = clamp((innerHeight - p.t - p.b) / (l.y1 - l.y0), least, isPhone() ? 0.66 : 0.8);
+    set(look(l.centre, l.y0, innerWidth / 2, p.t, s));
+  };
+  // Into the part of the screen the panel leaves free
+  const show = (x: number, y: number, ms?: number) => {
+    const phone = isPhone();
+    const panel = phone ? 0 : Math.min(460, innerWidth * 0.4);
+    glide(look(x, y, (innerWidth - panel) / 2, innerHeight * (phone ? 0.2 : 0.46), phone ? 0.6 : clamp(now.s, 0.78, 1)), ms);
+  };
+  const zoomBy = (k: number) => glide(held(zoomed(now, innerWidth / 2, innerHeight / 2, now.s * k)), 250);
+
+  const off = new AbortController();
+  const on = { signal: off.signal };
+  const fingers = new Map<number, { x: number; y: number }>();
+  let last = { x: 0, y: 0, d: 0 };
+  let first = last;
+  let moved = false;
+  const middle = () => {
+    const [a, b] = [...fingers.values()];
+    return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
+  };
+  stage.addEventListener("pointerdown", (e) => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 1) moved = false;
+    first = last = middle();
+  }, on);
+  addEventListener("pointermove", (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const m = middle();
+    if (!moved && fingers.size === 1 && Math.hypot(m.x - first.x, m.y - first.y) < 7) return;
+    if (!moved) stop();
+    moved = true;
+    stage.toggleAttribute("data-drag", true);
+    const v = { ...now, x: now.x + m.x - last.x, y: now.y + m.y - last.y };
+    set(held(m.d && last.d ? zoomed(v, m.x, m.y, (v.s * m.d) / last.d) : v));
+    last = m;
+  }, on);
+  const up = (e: PointerEvent) => {
+    if (!fingers.delete(e.pointerId)) return;
+    stage.toggleAttribute("data-drag", false);
+    if (fingers.size) first = last = middle();
+  };
+  addEventListener("pointerup", up, on);
+  addEventListener("pointercancel", up, on);
+  // The end of a drag is not a click
+  stage.addEventListener("click", (e) => {
+    if (!moved) return;
+    e.stopPropagation();
+    e.preventDefault();
+    moved = false;
+  }, { ...on, capture: true });
+  stage.addEventListener("dragstart", (e) => e.preventDefault(), on);
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    stop();
+    if (e.ctrlKey) return set(held(zoomed(now, e.clientX, e.clientY, now.s * Math.exp(-e.deltaY * 0.008))));
+    const l = tree();
+    const tall = (l.y1 - l.y0) * now.s > innerHeight - 40;
+    const side = e.shiftKey || (!tall && !e.deltaX);
+    set(held({ ...now, x: now.x - e.deltaX - (side ? e.deltaY : 0), y: now.y - (side ? 0 : e.deltaY) }));
+  }, { ...on, passive: false });
+  // Bring whatever the keyboard reaches into view
+  stage.addEventListener("focusin", (e) => {
+    stage.scrollTo(0, 0);
+    const el = e.target as HTMLElement;
+    if (!el.matches(":focus-visible")) return;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    if (x < 50 || x > innerWidth - 50 || y < 40 || y > innerHeight - 60)
+      glide({ ...now, x: now.x + innerWidth / 2 - x, y: now.y + innerHeight / 2 - y }, 300);
+  }, on);
+  addEventListener("resize", () => set(held(now)), on);
+
+  return { home, show, zoomBy, end: () => { stop(); off.abort(); } };
+}
+export type Camera = ReturnType<typeof createCamera>;

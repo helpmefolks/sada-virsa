@@ -1,0 +1,132 @@
+.tree { position: fixed; inset: 0; overflow: hidden; font-size: 16px; }
+.defs { position: absolute; }
+.stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; visibility: hidden; --k: 1; }
+.stage[data-ready] { visibility: visible; }
+.stage[data-drag] { cursor: grabbing; }
+.land { position: absolute; inset: 0; overflow: hidden; }
+.land + .land { animation: appear .5s; }
+.land > svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; transform: var(--view); }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: var(--view); }
+@keyframes appear { from { opacity: 0; } }
+
+.wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.wires path { fill: none; stroke: var(--deep); stroke-width: 2.6; stroke-linecap: round; transition: opacity .4s; }
+.wires .wed { stroke-width: 2; }
+.wires .apart { stroke-width: 2; stroke-dasharray: 2 7; }
+.wires .thread { stroke-dasharray: 1 7; stroke-width: 3.4; }
+.spot { position: absolute; left: 0; top: 0; transition: opacity .4s; }
+.fresh { animation: appear .8s; }
+.reading .spot:not(.lit) { opacity: .24; }
+.reading .wires path:not(.lit) { opacity: .22; }
+.spot a { color: var(--ink); font-weight: inherit; text-decoration: none; }
+
+.frame { width: 92px; height: 103px; display: block; margin: 0 auto; flex: none; overflow: visible; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.mount { fill: #fff; stroke: #fff; stroke-width: 15; stroke-linejoin: round; filter: drop-shadow(0 4px 5px rgba(34, 48, 74, .28)); }
+.edge { fill: none; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; }
+.pane { fill: #e8ebf1; stroke: #fff; stroke-width: 3; }
+.frame text { font: 400 46px var(--font-display), serif; fill: #56607a; }
+.male .edge { stroke: url(#gm); }
+.male .pane { fill: #dcebf9; }
+.male text { fill: #1f5f9f; }
+.female .edge { stroke: url(#gf); }
+.female .pane { fill: #fde4ee; }
+.female text { fill: #b9266a; }
+.gone .edge { stroke-opacity: .5; }
+.gone .pane { fill: #eceff3; }
+.gone text { fill: #6f798e; }
+
+.node > a { position: absolute; left: -67px; width: 134px; text-align: center; }
+.node > a:hover .frame { transform: translateY(-3px) scale(1.05); }
+.node b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 5px; padding-top: 2px; font-weight: 700; font-size: calc(17.5px * var(--k)); line-height: 1.05; overflow-wrap: anywhere; }
+.node i { display: block; margin: 2px -20px 0; font-style: normal; font-weight: 500; font-size: calc(13.5px * var(--k)); line-height: 1.2; white-space: nowrap; color: #3a4863; }
+.node.open .edge { stroke-width: 13; }
+.you { position: absolute; top: 103px; transform: translate(-50%, -100%); padding: 4px 9px 2px; font-weight: 600; font-size: calc(12.5px * var(--k)); line-height: 1.1; color: #fff; background: var(--deep); border-radius: 3px; pointer-events: none; }
+
+.rings { display: block; fill: none; stroke: var(--deep); stroke-width: 2.6; }
+.wed-tag a { position: absolute; transform: translate(-50%, -50%); padding: 10px 4px; }
+.wed-tag .rings { width: 31px; background: #fff; border-radius: 12px; box-shadow: 0 0 0 3px #fff; transition: transform .2s; }
+.wed-tag a:hover .rings { transform: scale(1.22); }
+.wed-tag span { position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); text-align: center; font-weight: 600; font-size: calc(12.5px * var(--k)); line-height: 1.05; white-space: nowrap; }
+.kid span { position: absolute; left: 9px; transform: translateY(-50%); font-weight: 500; font-size: calc(12.5px * var(--k)); line-height: 1; color: var(--deep); }
+
+.knot button { position: absolute; transform: translate(-50%, -50%); min-width: 18px; height: 18px; padding: 0; border: 0; border-radius: 20px; font-weight: 600; font-size: calc(14px * var(--k)); line-height: 1; white-space: nowrap; color: var(--deep); background: #fff; box-shadow: 0 0 0 2px var(--deep); }
+.knot button::before { content: ""; position: absolute; inset: -13px; }
+.knot button::after { content: ""; display: block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translate(6px, 2px) rotate(225deg); }
+.knot .shut { height: auto; padding: 8px 28px 6px 13px; }
+.knot .shut::after { position: absolute; right: 14px; top: 50%; transform: translateY(-70%) rotate(45deg); }
+.knot button:hover { color: #fff; background: var(--deep); }
+
+.way a { position: absolute; transform: translate(-50%, -50%); }
+.way img { display: block; width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 3px 9px 4px rgba(34, 48, 74, .28); transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+.way a:hover img { transform: scale(1.13); }
+.way span { position: absolute; left: calc(100% + 9px); top: 50%; transform: translateY(-50%); white-space: nowrap; line-height: 1.05; }
+.way b { display: block; font: 400 calc(17px * var(--k))/1.05 var(--font-display), serif; }
+.way i { display: block; font-style: normal; font-weight: 500; font-size: calc(13px * var(--k)); }
+.way.down img { width: 70px; height: 70px; }
+.way.down b { font-size: calc(20px * var(--k)); }
+.way a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+[data-far] .kid, [data-far] .knot, [data-far] .node i { display: none; }
+
+.title { position: absolute; left: 34px; top: 20px; margin: 0; max-width: calc(100% - 230px); font-size: 78px; line-height: .95; pointer-events: none; }
+.title a { pointer-events: auto; font-weight: 400; text-decoration: none; }
+.title small { display: block; padding-left: 4px; font: 500 19px/1.3 var(--font-body), serif; color: inherit; }
+.title a:hover small { text-decoration: underline; text-underline-offset: 5px; }
+.pill { font-weight: 600; color: var(--ink); background: #fff; border: 0; text-decoration: none; box-shadow: 0 2px 8px rgba(34, 48, 74, .2); }
+.pill:hover { color: #fff; background: var(--ink); }
+.all { position: absolute; right: 24px; top: 22px; padding: 11px 20px 8px; border-radius: 24px; }
+.zoom { position: absolute; right: 24px; bottom: 20px; display: grid; gap: 7px; }
+.zoom button { width: 42px; height: 42px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
+.begin { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 32px)); max-height: 84%; overflow: auto; }
+.begin h2 { margin: 0 0 14px; font-size: 31px; }
+
+.panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(460px, 40vw); padding: 0 34px 44px; background: var(--paper); overflow: auto; overscroll-behavior: contain; box-shadow: -8px 0 30px rgba(34, 48, 74, .22); font-size: 17px; animation: slide-in .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes slide-in { from { transform: translateX(100%); } }
+.panel .shut { display: block; position: sticky; z-index: 1; top: 16px; height: 38px; margin: 16px -10px -54px auto; padding: 8px 16px 5px; border-radius: 20px; }
+.panel h2 { margin: 0 0 16px; font-size: 31px; line-height: 1.02; outline: none; overflow-wrap: anywhere; }
+.panel > h2 { padding: 24px 90px 0 0; }
+.panel h3 { margin: 28px 0 4px; font: 400 23px/1 var(--font-display), serif; color: var(--deep); }
+.panel header { position: relative; display: flex; align-items: flex-end; gap: 18px; margin: 0 -34px 18px; padding: 88px 34px 0; }
+.panel header > .frame { position: relative; width: 116px; height: 130px; margin: 0; }
+.panel header > div:last-child { position: relative; flex: 1; min-width: 0; padding-top: 74px; }
+.panel header h2, .panel header p { margin: 0; }
+.panel header p { margin-top: 4px; line-height: 1.25; color: var(--quiet); }
+.panel header .rel { font-weight: 600; color: var(--deep); }
+.scene-strip { position: absolute; inset: 0 0 auto; height: 150px; }
+.scene-strip svg { display: block; width: 100%; height: 150px; }
+.panel .two { display: block; padding-top: 60px; text-align: center; }
+.pair { position: relative; display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 14px; }
+.pair .frame { width: 112px; height: 126px; margin: 0; }
+.pair .rings { width: 46px; background: #fff; border-radius: 18px; box-shadow: 0 0 0 5px #fff; }
+.kin { display: grid; grid-template-columns: 82px 1fr; gap: 14px 10px; margin: 22px 0 0; }
+.kin dt { padding-top: 5px; color: var(--quiet); }
+.kin dd { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0; }
+.chip { position: relative; min-height: 48px; padding: 4px 0 0 51px; line-height: 1.15; }
+.chip > a { color: var(--ink); }
+.chip .frame { position: absolute; left: 0; top: 0; width: 42px; height: 47px; }
+.chip span { display: block; font-size: 15.5px; color: var(--quiet); }
+.chip span a { font-weight: 500; }
+.into { display: flex; align-items: center; gap: 16px; margin: 18px 0 0; text-decoration: none; }
+.into img { border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 3px 9px 4px rgba(34, 48, 74, .22); }
+.into b { display: block; line-height: 1.15; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.into:hover b { text-decoration-thickness: 3px; }
+.panel footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 30px; }
+.panel > form { margin-bottom: 18px; }
+
+@media (max-width: 760px) {
+  .title { left: 16px; top: 14px; max-width: calc(100% - 160px); font-size: 48px; }
+  .title small { font-size: 15.5px; line-height: 1.15; }
+  .all { right: 14px; top: 16px; padding: 10px 15px 7px; }
+  .zoom { display: none; }
+  .panel { top: auto; left: 0; width: auto; height: 64vh; height: 64dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
+  .panel header { margin: 0 -20px 16px; padding: 58px 20px 0; gap: 14px; }
+  .panel .shut { top: 12px; margin: 12px -6px -50px auto; }
+  .panel header > .frame { width: 94px; height: 105px; }
+  .panel header > div:last-child { padding-top: 62px; }
+  .panel h2 { font-size: 27px; }
+  .scene-strip, .scene-strip svg { height: 112px; }
+  .panel .two { padding-top: 34px; }
+}
+@keyframes slide-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .tree * { transition: none; animation: none; }
+}

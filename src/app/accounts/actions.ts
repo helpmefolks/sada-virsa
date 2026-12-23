@@ -2,10 +2,15 @@
 
 import { randomInt } from "node:crypto";
 import { APIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { db } from "@/db";
+import { person } from "@/db/schema";
 import { requireAdmin } from "@/lib/access";
+import { attempt, Refused } from "@/lib/attempt";
 import { auth } from "@/lib/auth";
+import { load } from "@/lib/load";
 
 export type Result = { error?: string; password?: string; email?: string } | null;
 
@@ -49,4 +54,19 @@ export async function setAccountOn(userId: string, on: boolean) {
   const request = { headers: await headers(), body: { userId } };
   await (on ? auth.api.unbanUser(request) : auth.api.banUser(request));
   revalidatePath("/accounts");
+}
+
+// Which person in the tree an account belongs to. An empty choice removes the link.
+export async function linkAccount(userId: string, personId: string) {
+  return attempt(async () => {
+    await requireAdmin();
+    const { graph, linked } = await load();
+    if (personId && !graph.person(personId)) throw new Refused("Choose a person.");
+    if ([...linked].some(([user, id]) => id === personId && user !== userId)) throw new Refused("Another account already has this person.");
+    await db.transaction(async (tx) => {
+      await tx.update(person).set({ linkedUserId: null }).where(eq(person.linkedUserId, userId));
+      if (personId) await tx.update(person).set({ linkedUserId: userId }).where(eq(person.id, personId));
+    });
+    revalidatePath("/", "layout");
+  });
 }

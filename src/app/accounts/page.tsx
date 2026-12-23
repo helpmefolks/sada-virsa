@@ -4,6 +4,9 @@ import { db } from "@/db";
 import { user } from "@/db/schema";
 import { Sheet } from "@/components/sheet";
 import { requireAdmin } from "@/lib/access";
+import { lifespan } from "@/lib/dates";
+import { load } from "@/lib/load";
+import { nameOf } from "@/lib/world";
 import { AccountRow, NewAccount } from "./forms";
 
 export default async function Accounts() {
@@ -12,6 +15,10 @@ export default async function Accounts() {
     .select({ id: user.id, name: user.name, email: user.email, off: user.banned })
     .from(user)
     .orderBy(asc(user.name));
+  const { graph, linked } = await load();
+  const people = graph.people
+    .map((p) => ({ id: p.id, label: [nameOf(p), graph.family(p.homeFamilyId)?.surname, lifespan(p)].filter(Boolean).join(", ") }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   return (
     <Sheet wide>
       <h1>Accounts</h1>
@@ -19,7 +26,7 @@ export default async function Accounts() {
       <NewAccount />
       <ul className="accounts">
         {accounts.map((a) => (
-          <AccountRow key={a.id} account={a} mine={a.id === me.id} />
+          <AccountRow key={a.id} account={{ ...a, personId: linked.get(a.id) ?? "" }} mine={a.id === me.id} people={people} />
         ))}
       </ul>
       <Link href="/">Back</Link>

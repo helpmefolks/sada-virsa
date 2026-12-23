@@ -1,0 +1,52 @@
+// How someone is related to you. Worked out, never stored.
+import { type Graph, nameOf } from "./world";
+
+type Line = Record<string, { steps: number; via: string | null }>;
+
+function ancestors(graph: Graph, id: string, steps = 0, via: string | null = null, out: Line = {}) {
+  if (!out[id] || out[id].steps > steps) {
+    out[id] = { steps, via };
+    for (const p of graph.parents(id)) ancestors(graph, p.id, steps + 1, via ?? p.id, out);
+  }
+  return out;
+}
+
+export function spouseWord(gender: string | null | undefined) {
+  return gender === "male" ? "Husband" : gender === "female" ? "Wife" : "Partner";
+}
+
+function kin(graph: Graph, you: string, id: string): string {
+  const mine = ancestors(graph, you);
+  const theirs = ancestors(graph, id);
+  const shared = Object.keys(mine)
+    .filter((k) => k in theirs)
+    .sort((p, q) => mine[p].steps + theirs[p].steps - mine[q].steps - theirs[q].steps)[0];
+  if (!shared) return "";
+  const up = mine[shared].steps;
+  const down = theirs[shared].steps;
+  const gender = graph.person(id)?.gender;
+  const word = (m: string, f: string, n: string) => (gender === "male" ? m : gender === "female" ? f : n);
+  const great = (n: number) => "great-".repeat(Math.max(0, n));
+  if (!down) return up === 1 ? word("father", "mother", "parent") : great(up - 2) + word("grandfather", "grandmother", "grandparent");
+  if (!up) return down === 1 ? word("son", "daughter", "child") : great(down - 2) + word("grandson", "granddaughter", "grandchild");
+  if (up === 1 && down === 1) return word("brother", "sister", "sibling");
+  if (down === 1) return great(up - 2) + word("uncle", "aunt", "relative");
+  if (up === 1) return great(down - 2) + word("nephew", "niece", "relative");
+  if (up === down) return up === 2 ? "cousin" : up === 3 ? "second cousin" : "distant cousin";
+  if (up === 3 && down === 2) return `${kin(graph, you, mine[shared].via!)}’s cousin`;
+  return "distant cousin";
+}
+
+export function relation(graph: Graph, you: string | null, id: string) {
+  if (!you) return "";
+  if (you === id) return "This is you";
+  const direct = kin(graph, you, id);
+  if (direct) return `Your ${direct}`;
+  for (const m of graph.marriages(id)) {
+    const spouse = graph.partner(m, id);
+    if (spouse.id === you) return `Your ${spouseWord(graph.person(id)?.gender).toLowerCase()}`;
+    const through = kin(graph, you, spouse.id);
+    if (through) return `${spouseWord(graph.person(id)?.gender)} of your ${through} ${nameOf(spouse).split(" ")[0]}`;
+  }
+  return "";
+}

@@ -4,6 +4,7 @@ import type { db } from "@/db";
 import { event, marriage, parentChild, person } from "@/db/schema";
 import { Refused } from "./attempt";
 import type { LooseDate } from "./dates";
+import { leftOut, nameOf, type World } from "./world";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Gender = "male" | "female" | "other" | null;
@@ -23,6 +24,11 @@ export async function addPerson(tx: Tx, userId: string, form: FormData, gender: 
   if (!lifeStatus) throw new Refused("Choose living or deceased.");
   const [made] = await tx.insert(person).values({ birthName, lifeStatus, gender, homeFamilyId, createdBy: userId }).returning({ id: person.id });
   return made.id;
+}
+
+export function keepInTrees(before: World, after: World) {
+  const lost = leftOut(before, after).map(nameOf);
+  if (lost.length) throw new Refused(`That would leave ${lost.join(" and ")} outside every tree. First choose the family they were born into, or delete them.`);
 }
 
 export async function parentsOf(tx: Tx, childId: string) {

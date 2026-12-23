@@ -22,7 +22,7 @@ export function PasswordForm() {
       </label>
       {result?.error && <p role="alert" className="error">{result.error}</p>}
       {result?.done && <p role="status" className="done">Password changed. Your other devices have been signed out.</p>}
-      <button disabled={busy}>Change password</button>
+      <button className="button" disabled={busy}>Change password</button>
     </form>
   );
 }

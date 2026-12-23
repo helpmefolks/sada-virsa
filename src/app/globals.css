@@ -32,8 +32,8 @@ label { display: grid; gap: 5px; font-weight: 600; }
 small { font-weight: 400; }
 input, select, textarea { width: 100%; padding: 11px 12px 9px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1.5px solid #8b97ab; border-radius: 8px; }
 button { font: inherit; font-weight: 600; cursor: pointer; }
-button:not(.link), .button { display: inline-block; text-decoration: none; font-weight: 600; padding: 12px 20px 9px; color: #fff; background: var(--deep); border: 0; border-radius: 24px; }
-button:not(.link):hover, .button:hover { background: var(--ink); }
+.button { display: inline-block; text-decoration: none; font-weight: 600; padding: 12px 20px 9px; color: #fff; background: var(--deep); border: 0; border-radius: 24px; }
+.button:hover { background: var(--ink); }
 button:disabled { opacity: .6; cursor: default; }
 .link { padding: 0; background: none; border: 0; }
 .error, .done { margin: 0; font-weight: 600; }
@@ -81,14 +81,10 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .landscapes input:checked + img { box-shadow: 0 0 0 4px var(--deep); }
 .landscapes input:checked ~ span { font-weight: 700; }
 
-.families, .people { list-style: none; margin: 0 0 22px; padding: 0; }
+.families { list-style: none; margin: 0 0 22px; padding: 0; }
 .families { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
 .families a { display: flex; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; }
 .families b { display: block; font: 400 24px/1.05 var(--font-display), serif; }
-.families a:hover b, .person:hover b { text-decoration: underline; text-underline-offset: 4px; }
-.people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 10px 0; border-bottom: 1.5px solid var(--line); }
-.person { flex: 1 1 220px; padding-left: 13px; line-height: 1.25; color: var(--ink); font-weight: 400; text-decoration: none; border-left: 5px solid #8089a0; }
-.person.male { border-color: #2f76b8; }
-.person.female { border-color: #d9487f; }
-.person b, .person span { display: block; overflow-wrap: anywhere; }
-.person span { color: var(--quiet); font-size: 15.5px; }
+.families a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.accounts .who { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 12px; flex: 1 1 100%; font-weight: 400; font-size: 15.5px; color: var(--quiet); }
+.accounts .who select { padding: 6px 10px 4px; color: var(--ink); }

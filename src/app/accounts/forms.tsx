@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { createAccount, resetPassword, setAccountOn } from "./actions";
+import { useActionState, useState, useTransition } from "react";
+import { createAccount, linkAccount, resetPassword, setAccountOn } from "./actions";
 
 function Password({ value, name }: { value: string; name: string }) {
   const [copied, setCopied] = useState(false);
@@ -32,16 +32,42 @@ export function NewAccount() {
         Email
         <input name="email" type="email" autoComplete="off" required />
       </label>
-      <button disabled={busy}>Create account</button>
+      <button className="button" disabled={busy}>Create account</button>
       {result?.error && <p role="alert" className="error">{result.error}</p>}
       {result?.password && <Password key={result.password} value={result.password} name={result.email!} />}
     </form>
   );
 }
 
-type Account = { id: string; name: string; email: string; off: boolean | null };
+type Account = { id: string; name: string; email: string; off: boolean | null; personId: string };
+type Option = { id: string; label: string };
 
-export function AccountRow({ account, mine }: { account: Account; mine: boolean }) {
+// Lets the tree say "Your grandfather"
+function PersonChoice({ account, people }: { account: Account; people: Option[] }) {
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  return (
+    <label className="who">
+      This person in the tree
+      <select
+        defaultValue={account.personId}
+        disabled={busy}
+        onChange={(e) => {
+          const { value } = e.target;
+          start(async () => setError((await linkAccount(account.id, value)).error ?? ""));
+        }}
+      >
+        <option value="">Not chosen</option>
+        {people.map((p) => (
+          <option key={p.id} value={p.id}>{p.label}</option>
+        ))}
+      </select>
+      {error && <span role="alert" className="error">{error}</span>}
+    </label>
+  );
+}
+
+export function AccountRow({ account, mine, people }: { account: Account; mine: boolean; people: Option[] }) {
   const [result, reset, busy] = useActionState(resetPassword.bind(null, account.id), null);
   const ask = (question: string) => (e: React.FormEvent) => {
     if (!confirm(question)) e.preventDefault();
@@ -67,6 +93,7 @@ export function AccountRow({ account, mine }: { account: Account; mine: boolean 
           </form>
         </>
       )}
+      <PersonChoice key={account.personId} account={account} people={people} />
       {result?.error && <p role="alert" className="error">{result.error}</p>}
       {result?.password && <Password key={result.password} value={result.password} name={account.name} />}
     </li>
