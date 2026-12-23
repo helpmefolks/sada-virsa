@@ -1,30 +1,43 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { lifespan, shortLife, yearOf } from "@/lib/dates";
-import { landscape, landscapeDefs, sky } from "@/lib/draw-land";
-import { landscapes } from "@/lib/landscapes";
+import { landscape, sky } from "@/lib/draw-land";
+import { type Landscape, landscapes } from "@/lib/landscapes";
 import { BAR, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
-import { connect, type Graph, nameOf, type Person, type World } from "@/lib/world";
+import { type Graph, nameOf, type Person } from "@/lib/world";
 import { Frame, Rings } from "./frame";
 import { type Camera, createCamera, useSlide } from "./motion";
 import { FirstPerson, Panel, type Target } from "./panel";
+import { go, plain } from "./shell";
 
-export type Can = { editFamily: boolean; edit: string[]; addTo: string[] };
-type Props = { familyId: string; world: World; you: string | null; can: Can };
+// Ids of the families, people and marriages this account may change
+export type Can = { families: string[]; edit: string[]; addTo: string[] };
+type Props = { familyId: string; graph: Graph; you: string | null; can: Can };
+
+type Point = { x: number; y: number; r: number };
+type Move = { point: Point; held: string | null; view: string | null; gone: (Spot & { person: Person; family: string })[] };
+type State = {
+  graph: Graph;
+  familyId: string;
+  folded: Set<string>;
+  tree: Layout;
+  before: Record<string, Spot>; // where everyone was before the last change
+  hub: Spot | null; // where new people come out from
+  move: Move | null; // the last move from another family
+};
 
 const nothing = new Set<string>();
 const words = (gender: string | null, male: string, female: string, other: string) =>
   gender === "male" ? male : gender === "female" ? female : other;
-const move = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` });
+const shift = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` });
+// On their own family's tree the surname goes without saying
+const shorten = (name: string, surname = "") => (surname && name.endsWith(` ${surname}`) ? name.slice(0, -surname.length - 1) : name);
 const nth = (n: number) => `${n}${["", "st", "nd", "rd"][n] ?? "th"}`;
 
-export function Tree({ familyId, world, you, can }: Props) {
-  const router = useRouter();
+export function Tree({ familyId, graph, you, can }: Props) {
   const params = useSearchParams();
-  const graph = useMemo(() => connect(world), [world]);
   const family = graph.family(familyId)!;
   const whole = useMemo(() => layout(graph, familyId, nothing), [graph, familyId]);
 
@@ -43,22 +56,41 @@ export function Tree({ familyId, world, you, can }: Props) {
   const targetId = person?.id ?? marriage?.id ?? (target ? "family" : null);
 
   const hrefOf = (id: string) => `/family/${whole.at[id] ? familyId : (graph.familyOf(id) ?? familyId)}?person=${id}`;
-  function go(href: string) {
-    if (href.startsWith(`/family/${familyId}`)) window.history.pushState(null, "", href);
-    else router.push(href);
-  }
   const close = () => go(`/family/${familyId}`);
 
-  // Folding keeps the couple still. Any other change keeps the open person, or the first person, still.
-  const [state, setState] = useState(() => ({ graph, folded: nothing, tree: whole }));
-  let { tree } = state;
+  // Folding keeps the couple still. Moving to another family keeps someone who is in both trees still.
+  // Any other change keeps the open person, or the first person, still.
+  const stage = useRef<HTMLElement>(null);
+  const camera = useRef<Camera>(null);
+  const clicked = useRef<Point>(null);
+  const [state, setState] = useState<State>(() => ({ graph, familyId, folded: nothing, tree: whole, before: whole.at, hub: null, move: null }));
+  let { tree, move } = state;
   const rebuild = (folded: Set<string>, still?: string) => {
-    const id = [still, person?.id, marriage?.a, ...Object.keys(state.tree.at)].find((k) => k && state.tree.at[k] && graph.person(k));
-    tree = layout(graph, familyId, folded, id ? { id, ...state.tree.at[id] } : undefined);
-    setState({ graph, folded, tree });
+    const old = state.tree.at;
+    const id = [still, person?.id, marriage?.a, ...Object.keys(old)].find((k) => k && old[k] && graph.person(k));
+    tree = layout(graph, familyId, folded, id ? { id, ...old[id] } : undefined);
+    setState({ graph, familyId, folded, tree, before: old, hub: id ? old[id] : null, move });
+  };
+  const leave = () => {
+    const old = state.tree.at;
+    const view = camera.current!.view();
+    const point = clicked.current ?? { x: innerWidth / 2, y: innerHeight / 2, r: 0 };
+    const far = (id: string) => Math.hypot(old[id].x * view.s + view.x - point.x, old[id].y * view.s + view.y - point.y);
+    const both = Object.keys(whole.at).filter((id) => old[id] && graph.person(id)).sort((a, b) => far(a) - far(b));
+    const id = both.find((k) => k === person?.id || k === marriage?.a) ?? both[0];
+    tree = id ? layout(graph, familyId, nothing, { id, ...old[id] }) : whole;
+    move = {
+      point,
+      held: id ?? null,
+      // With nobody in both, the old land stays where it is and its people go at once
+      view: id ? null : `translate(${view.x}px, ${view.y}px) scale(${view.s})`,
+      gone: id ? Object.keys(old).filter((k) => !tree.at[k]).flatMap((k) => (graph.person(k) ? [{ person: graph.person(k)!, family: state.familyId, ...old[k] }] : [])) : [],
+    };
+    setState({ graph, familyId, folded: nothing, tree, before: id ? old : {}, hub: id ? old[id] : null, move });
   };
   const hidden = [person?.id, marriage?.a, marriage?.b].filter((id) => id && whole.at[id] && !tree.at[id]) as string[];
-  if (hidden.length) {
+  if (state.familyId !== familyId) leave();
+  else if (hidden.length) {
     const folded = new Set(state.folded);
     const reveal = (id: string) => {
       const parents = graph.parents(id).map((p) => p.id);
@@ -76,19 +108,25 @@ export function Tree({ familyId, world, you, can }: Props) {
   }
 
   // Moving around
-  const stage = useRef<HTMLElement>(null);
-  const camera = useRef<Camera>(null);
   const latest = useRef(tree);
   useLayoutEffect(() => {
     latest.current = tree;
   });
   useLayoutEffect(() => {
-    const c = createCamera(stage.current!, () => latest.current);
+    const c = createCamera(stage.current!, () => latest.current, () => go("/"));
     camera.current = c;
     c.home();
     stage.current!.toggleAttribute("data-ready", true);
     return c.end;
   }, []);
+  useLayoutEffect(() => {
+    if (!move) return;
+    clicked.current = null;
+    const spot = move.held && latest.current.at[move.held];
+    if (!spot) camera.current!.home();
+    else if (!targetId) camera.current!.settle(spot.x, spot.y);
+    if (!targetId && document.activeElement === document.body) document.querySelector<HTMLElement>(".title a")?.focus({ preventScroll: true });
+  }, [move]); // eslint-disable-line react-hooks/exhaustive-deps
   const opened = useRef(false);
   useEffect(() => {
     if (!targetId) return void (opened.current = false);
@@ -96,8 +134,7 @@ export function Tree({ familyId, world, you, can }: Props) {
     const pair = [person?.id, marriage?.a, marriage?.b].flatMap((id) => (id && l.at[id] ? [l.at[id]] : []));
     if (pair.length) camera.current!.show(pair.reduce((s, p) => s + p.x, 0) / pair.length, pair[0].y + 55, opened.current ? 500 : 700);
     opened.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetId]);
+  }, [targetId, familyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -119,53 +156,60 @@ export function Tree({ familyId, world, you, can }: Props) {
     return null;
   }, [graph, person, marriage]);
 
+  // The next land opens from the window that was clicked
+  function note(e: React.MouseEvent) {
+    const link = (e.target as Element).closest("a");
+    const q = (link?.querySelector("img, .frame") ?? link)?.getBoundingClientRect();
+    clicked.current = q ? { x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 } : null;
+  }
+
   const empty = !Object.keys(tree.at).length;
   const style = { "--deep": landscapes[family.landscape].deep } as React.CSSProperties;
   return (
-    <div className="tree" style={{ ...style, background: sky(family.landscape) }}>
-      <svg width="0" height="0" className="defs" aria-hidden="true">
-        <defs dangerouslySetInnerHTML={{ __html: landscapeDefs }} />
-      </svg>
+    <div className="tree" style={{ ...style, background: sky(family.landscape) }} onClickCapture={note}>
       <main ref={stage} className={lit ? "stage reading" : "stage"} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
-        <Ground tree={tree} name={family.landscape} />
-        <Drawing {...{ tree, graph, you, lit, fold, go, hrefOf }} openId={targetId} familyId={familyId} />
+        <Ground tree={tree} name={family.landscape} move={move} />
+        <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} />
       </main>
-      <h1 className="title">
+      <h1 key={familyId} className="title">
         <a href={`/family/${familyId}?about`} data-id="family" onClick={(e) => plain(e) && go(`/family/${familyId}?about`)}>
           {family.surname}
           {family.origin && <small>{family.origin}</small>}
         </a>
       </h1>
-      <Link href="/" className="pill all">All families</Link>
+      <a href="/" className="pill all" onClick={(e) => plain(e) && go("/")}>All families</a>
       {!empty && (
         <div className="zoom">
           <button className="pill" aria-label="Zoom in" onClick={() => camera.current!.zoomBy(1.3)}>+</button>
           <button className="pill" aria-label="Zoom out" onClick={() => camera.current!.zoomBy(1 / 1.3)}>−</button>
         </div>
       )}
-      {empty && !target && <FirstPerson family={family} allowed={can.editFamily} />}
+      {empty && !target && <FirstPerson family={family} allowed={can.families.includes(familyId)} />}
       {target && (
-        <Panel key={targetId} {...{ target, graph, familyId, you, can, go, hrefOf, close }} unfold={(id) => rebuild(new Set([...state.folded].filter((k) => !k.includes(id))), id)} />
+        <Panel key={familyId + targetId} {...{ target, graph, familyId, you, can, hrefOf, close }} unfold={(id) => rebuild(new Set([...state.folded].filter((k) => !k.includes(id))), id)} />
       )}
     </div>
   );
 }
 
-// True for an ordinary click, which is handled here. Opening in a new tab is left to the browser.
-export function plain(e: React.MouseEvent) {
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
-  e.preventDefault();
-  return true;
-}
+type Layer = { html: string; name: Landscape; view?: string | null; from?: Point };
 
-// The land under the tree. A changed land fades in over the old one.
-function Ground({ tree, name }: { tree: Layout; name: keyof typeof landscapes }) {
+// The land under the tree. A changed land fades in over the old one, and another family's land opens out of its window.
+function Ground({ tree, name, move }: { tree: Layout; name: Landscape; move: Move | null }) {
   const html = useMemo(() => landscape(name, tree.centre, tree.hills, tree.x0, tree.x1), [tree, name]);
-  const [layers, setLayers] = useState([html]);
-  if (layers.at(-1) !== html) setLayers([layers.at(-1)!, html]);
-  return layers.map((layer) => (
-    <div key={layer} className="land" style={{ background: sky(name) }}>
-      <svg width="10" height="10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: layer }} />
+  const [state, setState] = useState<{ layers: Layer[]; move: Move | null }>({ layers: [{ html, name }], move });
+  const top = state.layers.at(-1)!;
+  if (top.html !== html || top.name !== name) {
+    const moved = move !== state.move;
+    setState({ layers: [{ ...top, view: moved ? move!.view : null }, { html, name, from: moved ? move!.point : undefined }], move });
+  }
+  return state.layers.map((l) => (
+    <div
+      key={l.name + l.html}
+      className={l.from ? "land opening" : "land"}
+      style={{ background: sky(l.name), "--x": `${l.from?.x}px`, "--y": `${l.from?.y}px`, "--r": `${l.from?.r}px` } as React.CSSProperties}
+    >
+      <svg width="10" height="10" aria-hidden="true" style={l.view ? { transform: l.view } : undefined} dangerouslySetInnerHTML={{ __html: l.html }} />
     </div>
   ));
 }
@@ -178,14 +222,15 @@ type DrawingProps = {
   openId: string | null;
   lit: Set<string> | null;
   fold: (u: Union) => void;
-  go: (href: string) => void;
+  before: Record<string, Spot>;
+  hub: Spot | null;
+  move: Move | null;
   hrefOf: (id: string) => string;
 };
 
-function Drawing({ tree, graph, familyId, you, openId, lit, fold, go, hrefOf }: DrawingProps) {
-  const slid = useSlide(tree.at);
+function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move }: DrawingProps) {
+  const slid = useSlide(tree.at, hub, move ? 900 : 500);
   const at: Record<string, Spot> = useMemo(() => Object.fromEntries(Object.keys(tree.at).map((id) => [id, slid[id] ?? tree.at[id]])), [tree, slid]);
-  const [first] = useState(() => new Set(Object.keys(tree.at))); // only people added later fade in
   const wires: React.ReactNode[] = [];
   const marks: React.ReactNode[] = [];
   const on = (...ids: (string | null)[]) => (!lit || ids.every((id) => !id || lit.has(id)) ? " lit" : "");
@@ -222,7 +267,7 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, go, hrefOf }: 
         const href = `/family/${familyId}?marriage=${id}`;
         const names = [u.a, u.b!].map((p) => nameOf(graph.person(p)!)).join(" and ");
         marks.push(
-          <div key={`${key}t`} className={`spot wed-tag${pair}`} style={move(tag.x, tag.y)}>
+          <div key={`${key}t`} className={`spot wed-tag${pair}`} style={shift(tag.x, tag.y)}>
             <a href={href} data-id={id} onClick={(e) => plain(e) && go(href)} aria-label={`Marriage of ${names}${date ? `, ${yearOf(date)}` : ""}${status === "divorced" ? ", divorced" : ""}`}>
               <Rings apart={status === "divorced"} />
               <span>
@@ -256,7 +301,7 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, go, hrefOf }: 
       const near = on(u.a, u.b, id);
       drop(id, near);
       marks.push(
-        <div key={`${id}r`} className={`spot kid${near}`} style={move(at[id].x, at[id].y - 62)}>
+        <div key={`${id}r`} className={`spot kid${near}`} style={shift(at[id].x, at[id].y - 62)}>
           <span>{words(graph.person(id)!.gender, "Son", "Daughter", "Child")}</span>
         </div>,
       );
@@ -267,7 +312,7 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, go, hrefOf }: 
     }
     if (u.count)
       marks.push(
-        <div key={`${key}k`} className={`spot knot${pair}`} style={move(x, bar)}>
+        <div key={`${key}k`} className={`spot knot${pair}`} style={shift(x, bar)}>
           <button className={u.folded ? "shut" : undefined} aria-expanded={!u.folded} aria-label={u.folded ? `Show ${kids(u.count)}` : `Fold away ${kids(u.count)}`} onClick={() => fold(u)}>
             {u.folded && kids(u.count)}
           </button>
@@ -282,27 +327,32 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, go, hrefOf }: 
       marks.push(<Door key={d.key} graph={graph} x={x} y={y - 44} familyId={d.familyId} lit={on(d.at)} note="Birth family" />);
     }
 
-  // On their own family's tree the surname goes without saying
-  const surname = ` ${graph.family(familyId)!.surname}`;
-  const short = (p: Person) => (nameOf(p).endsWith(surname) ? nameOf(p).slice(0, -surname.length) : nameOf(p));
   // Oldest first, then left to right, so the keyboard moves through the tree in reading order
   const people = Object.keys(tree.at)
     .flatMap((id) => graph.person(id) ?? [])
     .sort((p, q) => tree.at[p.id].y - tree.at[q.id].y || tree.at[p.id].x - tree.at[q.id].x);
   return (
     <div className="world">
-      <svg className="wires" width="10" height="10" aria-hidden="true">{wires}</svg>
+      <svg key={`${familyId}w`} className={move ? "wires late" : "wires"} width="10" height="10" aria-hidden="true">{wires}</svg>
       {people.map((p) => (
-        <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${first.has(p.id) ? "" : " fresh"}`} style={move(at[p.id].x, at[p.id].y)}>
+        <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}`} style={shift(at[p.id].x, at[p.id].y)}>
           <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p)].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
             <Frame person={p} />
-            <b>{short(p)}</b>
+            <b>{shorten(nameOf(p), graph.family(familyId)!.surname)}</b>
             <i>{shortLife(p)}</i>
           </a>
           {p.id === you && <span className="you">You</span>}
         </div>
       ))}
-      {marks}
+      <div key={familyId} className={move ? "late" : undefined}>{marks}</div>
+      {move?.gone.map(({ person: p, family, x, y }) => (
+        <div key={`gone${p.id}`} className="spot node gone-away" style={shift(x, y)} aria-hidden="true">
+          <span className="who">
+            <Frame person={p} />
+            <b>{shorten(nameOf(p), graph.family(family)?.surname)}</b>
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -313,14 +363,14 @@ const kids = (n: number) => (n === 1 ? "1 child" : `${n} children`);
 function Door({ graph, familyId, x, y, down, lit, note }: { graph: Graph; familyId: string; x: number; y: number; down?: boolean; lit: string; note: string }) {
   const family = graph.family(familyId)!;
   return (
-    <div className={`spot way${down ? " down" : ""}${lit}`} style={move(x, y)}>
-      <Link href={`/family/${familyId}`} prefetch={false} aria-label={`${family.surname} family. ${note}`}>
+    <div className={`spot way${down ? " down" : ""}${lit}`} style={shift(x, y)}>
+      <a href={`/family/${familyId}`} onClick={(e) => plain(e) && go(`/family/${familyId}`)} aria-label={`${family.surname} family. ${note}`}>
         <img src={`/land/${family.landscape}-small.svg`} alt="" />
         <span>
           <b>{family.surname}</b>
           {note !== "Birth family" && <i>{note}</i>}
         </span>
-      </Link>
+      </a>
     </div>
   );
 }

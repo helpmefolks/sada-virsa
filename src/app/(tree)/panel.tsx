@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { FamilyFields } from "@/components/family-form";
@@ -10,12 +9,13 @@ import { vignette } from "@/lib/draw-land";
 import { relation, spouseWord } from "@/lib/kin";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { type Family, type Graph, type Marriage, nameOf, type Person } from "@/lib/world";
-import { addFirstPerson, deleteFamily, updateFamily } from "../actions";
-import { deleteMarriage, updateMarriage } from "../marriage-actions";
-import { addRelative, deletePerson, unlinkParent, updatePerson } from "../person-actions";
+import { addFirstPerson, deleteFamily, updateFamily } from "@/app/family/actions";
+import { deleteMarriage, updateMarriage } from "@/app/family/marriage-actions";
+import { addRelative, deletePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
 import { Frame, Rings } from "./frame";
 import { RelativeForm } from "./relative-form";
-import { type Can, plain } from "./tree";
+import { go, plain } from "./shell";
+import type { Can } from "./tree";
 
 export type Target = { kind: "person"; person: Person } | { kind: "marriage"; marriage: Marriage } | { kind: "family"; family: Family };
 type Props = {
@@ -24,7 +24,6 @@ type Props = {
   familyId: string;
   you: string | null;
   can: Can;
-  go: (href: string) => void;
   hrefOf: (id: string) => string;
   close: () => void;
   unfold: (id: string) => void;
@@ -79,7 +78,7 @@ const Back = ({ setMode }: { setMode: (m: Mode) => void }) => (
 
 const Scene = ({ land }: { land: Landscape }) => <div className="scene-strip" dangerouslySetInnerHTML={{ __html: vignette(land, 460, 150, 3) }} />;
 
-function Chip({ person, note, go, hrefOf }: Pick<Props, "go" | "hrefOf"> & { person: Person; note?: React.ReactNode }) {
+function Chip({ person, note, hrefOf }: Pick<Props, "hrefOf"> & { person: Person; note?: React.ReactNode }) {
   const href = hrefOf(person.id);
   return (
     <div className="chip">
@@ -92,7 +91,7 @@ function Chip({ person, note, go, hrefOf }: Pick<Props, "go" | "hrefOf"> & { per
   );
 }
 
-function ReadPerson({ person, graph, familyId, you, can, go, hrefOf, land, setMode }: Parts & { person: Person }) {
+function ReadPerson({ person, graph, familyId, you, can, hrefOf, land, setMode }: Parts & { person: Person }) {
   const name = nameOf(person);
   const parents = graph.parents(person.id);
   const children = graph.children(person.id);
@@ -122,7 +121,7 @@ function ReadPerson({ person, graph, familyId, you, can, go, hrefOf, land, setMo
       {parents.length + children.length + marriages.length > 0 && (
         <dl className="kin">
           {parents.length > 0 && <dt>Parents</dt>}
-          {parents.length > 0 && <dd>{parents.map((p) => <Chip key={p.id} person={p} note={word(p, "Father", "Mother", "Parent")} {...{ go, hrefOf }} />)}</dd>}
+          {parents.length > 0 && <dd>{parents.map((p) => <Chip key={p.id} person={p} note={word(p, "Father", "Mother", "Parent")} hrefOf={hrefOf} />)}</dd>}
           {marriages.length > 0 && <dt>Married</dt>}
           {marriages.length > 0 && (
             <dd>
@@ -130,12 +129,12 @@ function ReadPerson({ person, graph, familyId, you, can, go, hrefOf, land, setMo
                 const partner = graph.partner(m, person.id);
                 const href = `/family/${familyId}?marriage=${m.id}`;
                 const text = m.status === "divorced" ? "Divorced" : m.date ? `Married ${yearOf(m.date)}` : spouseWord(partner.gender);
-                return <Chip key={m.id} person={partner} note={<a href={href} onClick={(e) => plain(e) && go(href)}>{text}</a>} {...{ go, hrefOf }} />;
+                return <Chip key={m.id} person={partner} note={<a href={href} onClick={(e) => plain(e) && go(href)}>{text}</a>} hrefOf={hrefOf} />;
               })}
             </dd>
           )}
           {children.length > 0 && <dt>Children</dt>}
-          {children.length > 0 && <dd>{children.map((p) => <Chip key={p.id} person={p} note={word(p, "Son", "Daughter", "Child")} {...{ go, hrefOf }} />)}</dd>}
+          {children.length > 0 && <dd>{children.map((p) => <Chip key={p.id} person={p} note={word(p, "Son", "Daughter", "Child")} hrefOf={hrefOf} />)}</dd>}
         </dl>
       )}
       {other && <Into family={other} note={`Where ${name} was born`} />}
@@ -151,13 +150,13 @@ function ReadPerson({ person, graph, familyId, you, can, go, hrefOf, land, setMo
 
 function Into({ family, note }: { family: Family; note: string }) {
   return (
-    <Link href={`/family/${family.id}`} prefetch={false} className="into">
+    <a href={`/family/${family.id}`} className="into" onClick={(e) => plain(e) && go(`/family/${family.id}`)}>
       <img src={`/land/${family.landscape}-small.svg`} alt="" width={52} height={52} />
       <span>
         <b>{family.surname} family</b>
         <small>{note}</small>
       </span>
-    </Link>
+    </a>
   );
 }
 
@@ -229,7 +228,7 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
   );
 }
 
-function MarriagePanel({ marriage: m, mode, graph, familyId, can, go, hrefOf, land, setMode }: Parts & { marriage: Marriage; mode: Mode }) {
+function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, land, setMode }: Parts & { marriage: Marriage; mode: Mode }) {
   const pair = [m.a, m.b].map((id) => graph.person(id)!).sort((a, b) => Number(a.gender === "female") - Number(b.gender === "female"));
   const names = pair.map(nameOf).join(" and ");
   if (mode === "edit")
@@ -272,9 +271,9 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, go, hrefOf, la
       </p>
       <dl className="kin">
         <dt>Couple</dt>
-        <dd>{pair.map((p) => <Chip key={p.id} person={p} note={lifespan(p)} {...{ go, hrefOf }} />)}</dd>
+        <dd>{pair.map((p) => <Chip key={p.id} person={p} note={lifespan(p)} hrefOf={hrefOf} />)}</dd>
         {children.length > 0 && <dt>Children</dt>}
-        {children.length > 0 && <dd>{children.map((p) => <Chip key={p.id} person={p} note={lifespan(p)} {...{ go, hrefOf }} />)}</dd>}
+        {children.length > 0 && <dd>{children.map((p) => <Chip key={p.id} person={p} note={lifespan(p)} hrefOf={hrefOf} />)}</dd>}
       </dl>
       {homes.map((f) => <Into key={f.id} family={f} note="Joined by this marriage" />)}
       {can.edit.includes(m.id) && (
@@ -321,7 +320,7 @@ function FamilyPanel({ family, mode, graph, can, land, setMode }: Parts & { fami
       <p>{born.length === 1 ? "1 person so far was" : `${born.length} people so far were`} born into this family.</p>
       {joined.length > 0 && <h3>Joined by marriage</h3>}
       {joined.map((j) => <Into key={j.id} family={j.theirs} note={j.note} />)}
-      {can.editFamily && (
+      {can.families.includes(family.id) && (
         <footer>
           <button className="button" onClick={() => setMode("edit")}>Edit family</button>
         </footer>

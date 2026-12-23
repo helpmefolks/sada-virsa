@@ -1,0 +1,197 @@
+// Works out where the islands and the routes between them go on the sea of all families. Nothing here is stored.
+import type { Family, Graph, Marriage } from "./world";
+
+export type Island = { family: Family; people: number; small: boolean; size: number; x: number; y: number };
+export type Route = { key: string; a: string; b: string; marriages: Marriage[]; line: string; x: number; y: number };
+type Point = { x: number; y: number };
+type Box = Point & { w: number; h: number }; // half its width and height
+
+export const FACES = 3; // couples shown on one route before "+2"
+
+// Families joined by a marriage, once for each pair of families
+export function crossings(graph: Graph) {
+  const pairs = new Map<string, { key: string; a: string; b: string; marriages: Marriage[] }>();
+  for (const m of graph.allMarriages) {
+    const [a, b] = [m.a, m.b].map((id) => graph.family(graph.person(id)!.homeFamilyId)?.id).sort();
+    if (!a || !b || a === b) continue;
+    const key = `${a}+${b}`;
+    if (!pairs.has(key)) pairs.set(key, { key, a, b, marriages: [] });
+    pairs.get(key)!.marriages.push(m);
+  }
+  return [...pairs.values()];
+}
+
+const meet = (a: Box, b: Box, gap = 0) => Math.abs(a.x - b.x) < a.w + b.w + gap && Math.abs(a.y - b.y) < a.h + b.h + gap;
+const inside = (p: Point, b: Box, gap: number) => Math.abs(p.x - b.x) < b.w + gap && Math.abs(p.y - b.y) < b.h + gap;
+const steps = Array.from({ length: 19 }, (_, i) => 0.05 + i * 0.05);
+
+// A gentle curve from one island to another
+function curve(a: Point, b: Point, bend: number) {
+  const mx = (a.x + b.x) / 2 + (b.y - a.y) * bend;
+  const my = (a.y + b.y) / 2 - (b.x - a.x) * bend;
+  const at = (t: number) => ({ x: (1 - t) ** 2 * a.x + 2 * t * (1 - t) * mx + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * t * (1 - t) * my + t * t * b.y });
+  return { line: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, points: steps.map(at), middle: at(0.5) };
+}
+
+type Chart = { islands: Island[]; routes: Route[]; width: number; height: number };
+let last: { graph: Graph; screen: number; height: number; chart: Chart } | null = null;
+
+export function chart(graph: Graph, screen: number, height: number) {
+  if (last?.graph !== graph || last.screen !== screen || last.height !== height) last = { graph, screen, height, chart: seatAll(graph, screen, height) };
+  return last.chart;
+}
+
+function seatAll(graph: Graph, screen: number, height: number, wider = 0): Chart {
+  const phone = screen <= 760;
+  const top = phone ? 84 : 96;
+  const pairs = crossings(graph);
+  // With many routes a phone is too narrow, so the sea is wider and moves sideways too
+  const width = phone && pairs.length > 14 ? Math.max(screen, 440 + pairs.length * 13) + wider : screen + wider;
+  const count = new Map<string, number>();
+  for (const p of graph.people) if (p.homeFamilyId) count.set(p.homeFamilyId, (count.get(p.homeFamilyId) ?? 0) + 1);
+  const most = Math.max(1, ...count.values());
+  const big = graph.families.filter((f) => (count.get(f.id) ?? 0) > 2).length;
+  const full = phone ? (pairs.length > 6 ? 138 : 176) : Math.max(210, Math.min(330, Math.sqrt((width * height) / Math.max(4, big)) * 0.55));
+
+  const isles = new Map<string, Island & Box>();
+  for (const family of graph.families) {
+    const people = count.get(family.id) ?? 0;
+    const small = people <= 2 && big > 0;
+    const size = small ? (phone ? 66 : 96) : full * (0.82 + (0.18 * people) / most);
+    // Room for the land, with its name and count below
+    const name = family.surname.length * (small ? 4.6 : 0) + 6;
+    isles.set(family.id, { family, people, small, size, x: 0, y: 0, w: Math.max(size / 2, name), h: size * 0.36 + (small ? 22 : 14) });
+  }
+  const seat = (id: string) => isles.get(id)!;
+  const faces = (r: { marriages: Marriage[] }): Omit<Box, keyof Point> => {
+    const n = Math.min(FACES, r.marriages.length);
+    return { w: phone ? n * 24 : n > 1 ? n * 48 : 62, h: phone ? 16 : n > 1 ? 30 : 38 };
+  };
+
+  // Most joined families first, each followed by those it is joined to
+  const joined = new Map(graph.families.map((f) => [f.id, pairs.filter((p) => p.a === f.id || p.b === f.id)]));
+  const other = (p: { a: string; b: string }, id: string) => (p.a === id ? p.b : p.a);
+  const rank = [...graph.families].sort((p, q) => joined.get(q.id)!.length - joined.get(p.id)!.length || seat(q.id).people - seat(p.id).people).map((f) => f.id);
+  const order: string[] = [];
+  for (const start of rank) {
+    const queue = order.includes(start) ? [] : [start];
+    for (const id of queue) {
+      order.push(id);
+      const next = joined.get(id)!.map((p) => other(p, id)).filter((k) => !order.includes(k) && !queue.includes(k));
+      queue.push(...next.sort((p, q) => rank.indexOf(p) - rank.indexOf(q)));
+    }
+  }
+
+  const placed = new Set<string>();
+  const bends = new Map<string, number>();
+  const draw = (p: (typeof pairs)[0], bend = bends.get(p.key) ?? 0.12) => curve(seat(p.a), seat(p.b), bend);
+  // What is wrong with one route: islands or couples in its way
+  const trouble = (p: (typeof pairs)[0], c: ReturnType<typeof curve>, limit = Infinity) => {
+    const pair: Box = { ...c.middle, ...faces(p) };
+    let bad = Math.max(0, pair.w + 14 - pair.x, pair.x + pair.w + 14 - width) * 30;
+    for (const id of placed) {
+      const isle = seat(id);
+      if (meet(pair, isle, 4)) bad += 1500;
+      if (id !== p.a && id !== p.b && c.points.some((q) => inside(q, isle, 6))) bad += 3000;
+      if (bad > limit) return bad;
+    }
+    return bad;
+  };
+  const between = () => pairs.filter((p) => placed.has(p.a) && placed.has(p.b));
+
+  // Tries places around those already there and keeps the best
+  function settle(id: string) {
+    const me = seat(id);
+    placed.delete(id);
+    const others = [...placed].map(seat);
+    const rest = between().map((p) => ({ c: draw(p), box: { ...draw(p).middle, ...faces(p) } }));
+    placed.add(id);
+    const mine = joined.get(id)!.filter((p) => placed.has(other(p, id)));
+    const cx = width / 2;
+    const cy = others.length ? others.reduce((s, o) => s + o.y, 0) / others.length : 0;
+    const reach = full * 1.7;
+    const y0 = others.length ? Math.min(...others.map((o) => o.y)) - reach : 0;
+    const y1 = others.length ? Math.max(...others.map((o) => o.y)) + reach : 0;
+    const step = phone ? (width > screen ? 32 : 16) : 40;
+    let best = { cost: Infinity, x: cx, y: 0 };
+    const edge = me.w + 12;
+    for (let x = edge; x <= Math.max(edge, width - edge); x += step)
+      for (let y = y0; y <= y1; y += step) {
+        me.x = x;
+        me.y = y;
+        // Joined families close by, everyone gathered in the shape of the screen
+        let cost = Math.hypot(x - cx, ((y - cy) * width) / height) * (mine.length ? 0.22 : 0.8);
+        for (const p of mine) cost += Math.abs(Math.hypot(x - seat(other(p, id)).x, y - seat(other(p, id)).y) - (phone ? 135 : 240));
+        if (cost >= best.cost || others.some((o) => meet(me, o, phone ? 8 : 16))) continue;
+        for (const r of rest) cost += (r.c.points.some((q) => inside(q, me, 6)) ? 3000 : 0) + (meet(r.box, me, 4) ? 1500 : 0);
+        if (cost >= best.cost) continue;
+        for (const p of mine) {
+          const c = draw(p);
+          cost += trouble(p, c, best.cost - cost);
+          const pair = { ...c.middle, ...faces(p) };
+          for (const r of rest) if (meet(r.box, pair)) cost += 900;
+          else if (r.c.points.some((q) => inside(q, pair, 0))) cost += 300;
+          if (cost >= best.cost) break;
+        }
+        if (cost < best.cost) best = { cost, x, y };
+      }
+    me.x = best.x;
+    me.y = best.y;
+  }
+  // Bends a route the other way, or more, when something is in its way
+  const bend = () => {
+    for (const p of between()) {
+      const boxes = between().filter((o) => o !== p).map((o) => ({ ...draw(o).middle, ...faces(o) }));
+      const cost = (k: number) => {
+        const c = draw(p, k);
+        return trouble(p, c) + boxes.filter((b) => meet(b, { ...c.middle, ...faces(p) })).length * 900 + Math.abs(k) * 100;
+      };
+      bends.set(p.key, [0.12, -0.12, 0.28, -0.28, 0.45, -0.45, 0.65, -0.65].reduce((a, b) => (cost(b) < cost(a) ? b : a)));
+    }
+  };
+  for (const id of order) {
+    placed.add(id);
+    settle(id);
+  }
+  const tangled = () => pairs.some((p) => trouble(p, draw(p)) >= 1500);
+  // Try again until nothing is in the way of anything
+  bend();
+  for (let round = 0; round < 4 && tangled(); round++) {
+    order.forEach(settle);
+    bend();
+  }
+
+  if (phone && wider < 600 && tangled()) return seatAll(graph, screen, height, wider + 200);
+
+  // Spread out to fill the screen, never closer together
+  const all = [...isles.values()];
+  const box = (list: Box[]) => ({ x0: Math.min(...list.map((i) => i.x - i.w)), x1: Math.max(...list.map((i) => i.x + i.w)), y0: Math.min(...list.map((i) => i.y - i.h)), y1: Math.max(...list.map((i) => i.y + i.h)) });
+  const everything = () => box([...all, ...pairs.map((p) => ({ ...draw(p).middle, ...faces(p) }))]);
+  let tall = height;
+  if (all.length) {
+    const b = { ...everything(), ...(({ x0, x1 }) => ({ x0, x1 }))(box(all)) };
+    const kx = Math.max(1, Math.min(1.5, (width - (phone ? 20 : 80)) / (b.x1 - b.x0)));
+    const ky = Math.max(1, Math.min(1.4, (height - top - 40) / (b.y1 - b.y0)));
+    const spread = (x: number, y: number) => {
+      for (const i of all) {
+        i.x *= x;
+        i.y *= y;
+      }
+    };
+    const clear = !tangled();
+    spread(kx, ky);
+    if (clear && tangled()) spread(1 / kx, 1 / ky);
+    const c = everything();
+    const land = box(all);
+    tall = Math.max(height, c.y1 - c.y0 + top + 40);
+    for (const i of all) {
+      i.x += width / 2 - (land.x0 + land.x1) / 2;
+      i.y += top + (tall - top - 40 - (c.y1 - c.y0)) / 2 - c.y0;
+    }
+  }
+  const routes: Route[] = pairs.map((p) => {
+    const { line, middle } = draw(p);
+    return { ...p, line, ...middle };
+  });
+  return { islands: all, routes, width, height: tall };
+}

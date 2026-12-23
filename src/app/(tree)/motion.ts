@@ -23,19 +23,20 @@ export function tween(ms: number, step: (k: number) => void) {
   return () => cancelAnimationFrame(frame);
 }
 
-// Slides people to their new places when the tree changes
-export function useSlide(to: Record<string, Spot>) {
+// Slides people to their new places when the tree changes. New ones come out from the hub.
+export function useSlide(to: Record<string, Spot>, hub: { x: number; y: number } | null, ms: number) {
   const [at, setAt] = useState(to);
   const shown = useRef(to);
   useEffect(() => {
     const from = shown.current;
     if (from === to) return;
-    return tween(500, (k) => {
-      shown.current =
-        k === 1 ? to : Object.fromEntries(Object.entries(to).map(([id, b]) => [id, from[id] ? { ...b, x: mix(from[id].x, b.x, k), y: mix(from[id].y, b.y, k) } : b]));
+    const start = (id: string, b: Spot) => from[id] ?? (hub ? { x: mix(hub.x, b.x, 0.4), y: mix(hub.y, b.y, 0.4) } : b);
+    return tween(ms, (k) => {
+      const between = ([id, b]: [string, Spot]) => [id, { ...b, x: mix(start(id, b).x, b.x, k), y: mix(start(id, b).y, b.y, k) }];
+      shown.current = k === 1 ? to : Object.fromEntries(Object.entries(to).map(between));
       setAt(shown.current);
     });
-  }, [to]);
+  }, [to]); // eslint-disable-line react-hooks/exhaustive-deps
   return at;
 }
 
@@ -43,7 +44,8 @@ type View = { x: number; y: number; s: number };
 export const isPhone = () => innerWidth <= 760;
 
 // Dragging, scrolling, pinching and gliding around the tree. The view is written straight to the page, not through React.
-export function createCamera(stage: HTMLElement, tree: () => Layout) {
+// Zooming out past the whole tree calls out.
+export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => void) {
   let now: View = { x: 0, y: 0, s: 1 };
   let stop = () => {};
   const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 } : { l: 26, r: 26, t: 34, b: 26 });
@@ -67,7 +69,12 @@ export function createCamera(stage: HTMLElement, tree: () => Layout) {
     return Math.min(1.08, (innerWidth - p.l - p.r) / (l.x1 - l.x0), (innerHeight - p.t - p.b) / (l.y1 - l.y0));
   };
   const zoomed = (v: View, px: number, py: number, to: number) => {
-    const s = clamp(to, Math.min(whole() * 0.72, 0.5), 1.7);
+    const least = Math.min(whole() * 0.72, 0.5);
+    if (to < least && v.s <= least * 1.02) {
+      out();
+      return v;
+    }
+    const s = clamp(to, least, 1.7);
     const k = s / v.s;
     return { x: px - (px - v.x) * k, y: py - (py - v.y) * k, s };
   };
@@ -79,7 +86,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout) {
   };
 
   // The whole tree if it stays readable, otherwise the oldest couple at the top
-  const home = () => {
+  const start = (): View => {
     const l = tree();
     const p = pads();
     const fit = whole();
@@ -90,10 +97,21 @@ export function createCamera(stage: HTMLElement, tree: () => Layout) {
       if (!isPhone() && left < 450) p.t = 130;
       const middle = p.t + (innerHeight - p.t - p.b) / 2;
       const room = (innerHeight - p.t - p.b) / (l.y1 - l.y0);
-      return set(look((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, innerWidth / 2, middle, Math.max(least, Math.min(fit, room))));
+      return look((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, innerWidth / 2, middle, Math.max(least, Math.min(fit, room)));
     }
     const s = clamp((innerHeight - p.t - p.b) / (l.y1 - l.y0), least, isPhone() ? 0.66 : 0.8);
-    set(look(l.centre, l.y0, innerWidth / 2, p.t, s));
+    return look(l.centre, l.y0, innerWidth / 2, p.t, s);
+  };
+  const home = () => {
+    stop();
+    set(start());
+  };
+  // The same view, moved only as far as needed to keep one spot in sight
+  const settle = (x: number, y: number) => {
+    const v = start();
+    const side = isPhone() ? 100 : 170;
+    const [px, py] = [x * v.s + v.x, y * v.s + v.y];
+    glide({ ...v, x: v.x + clamp(px, side, innerWidth - side) - px, y: v.y + clamp(py, 130, innerHeight - 170) - py }, 1000);
   };
   // Into the part of the screen the panel leaves free
   const show = (x: number, y: number, ms?: number) => {
@@ -167,6 +185,6 @@ export function createCamera(stage: HTMLElement, tree: () => Layout) {
   }, on);
   addEventListener("resize", () => set(held(now)), on);
 
-  return { home, show, zoomBy, end: () => { stop(); off.abort(); } };
+  return { home, settle, show, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };
 }
 export type Camera = ReturnType<typeof createCamera>;

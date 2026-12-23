@@ -1,0 +1,55 @@
+.ocean { position: fixed; inset: 0; z-index: 2; font-size: 16px; }
+.sea { position: absolute; inset: 0; overflow: auto; background: linear-gradient(#c9e6e8, #93cad3); background-attachment: local; mask-repeat: no-repeat; }
+.chart { position: relative; overflow: clip; min-width: 100%; }
+.chart h1 { position: sticky; left: 34px; width: max-content; margin: 0; padding-top: 22px; font-size: 44px; color: var(--ink); }
+.routes { position: absolute; left: 0; top: 0; fill: none; }
+.waves { stroke: #fff; stroke-opacity: .55; stroke-width: 2; stroke-linecap: round; }
+.route { stroke: #2c5a6c; stroke-width: 3; stroke-dasharray: 1 9; stroke-linecap: round; transition: stroke-width .3s, opacity .3s; }
+
+.isle { position: absolute; transform: translate(-50%, -50%); text-align: center; font-weight: 400; text-decoration: none; color: var(--ink); transition: opacity .3s; }
+.land-mass { display: block; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
+.land-mass svg { display: block; width: 100%; overflow: visible; }
+.reef { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 34; stroke-linejoin: round; }
+.foam { fill: #fff; stroke: #fff; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 5px 5px rgba(20, 70, 90, .35)); }
+.isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 calc(31px * var(--fit))/1 var(--font-display), serif; color: var(--deep); }
+.isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
+.small b { bottom: auto; top: calc(100% + 3px); font-size: 18px; text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
+.small small { top: calc(100% + 22px); font-size: 13.5px; }
+/* A little mist, so a route does not run through the words */
+.isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, #b5dce0 55%, transparent); }
+.isle:hover { z-index: 1; }
+.isle:hover .land-mass { transform: translateY(-5px) scale(1.04); }
+
+.crossing { position: absolute; display: flex; gap: 6px; transform: translate(-50%, -50%); transition: opacity .3s; }
+.crossing a { text-align: center; text-decoration: none; color: var(--ink); }
+.crossing b { display: block; margin-top: 5px; font-size: 14.5px; font-weight: 600; line-height: 1.1; white-space: nowrap; text-shadow: 0 0 3px #b2dade, 0 0 3px #b2dade, 0 0 6px #b2dade; }
+.crossing a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.faces { display: flex; justify-content: center; }
+.faces .frame { width: 44px; height: 49px; margin: 0 -1px; }
+.crossing a:hover .frame { transform: translateY(-3px); }
+.crossing .more { align-self: center; padding: 6px 9px 4px; font-weight: 600; line-height: 1; background: #fff; border-radius: 14px; }
+.pick .isle:not(.lit), .pick .crossing:not(.lit), .pick .route:not(.lit) { opacity: .3; }
+.pick .route.lit { stroke-width: 4.5; }
+
+.menu { position: absolute; right: 24px; top: 22px; }
+.menu summary { padding: 11px 20px 8px; border-radius: 24px; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu .link { text-align: left; }
+.menu nav { justify-items: start; position: absolute; right: 0; top: calc(100% + 10px); display: grid; gap: 14px; padding: 20px 24px 16px; white-space: nowrap; background: var(--paper); border-radius: 14px; box-shadow: 0 8px 26px rgba(34, 48, 74, .25); }
+.calm { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); text-align: center; font-size: 19px; }
+
+@media (max-width: 760px) {
+  .chart h1 { left: 16px; font-size: 31px; }
+  .menu { right: 14px; top: 16px; }
+  .isle b { font-size: calc(23px * var(--fit)); }
+  .isle small { font-size: 13px; }
+  .small b { font-size: 15px; }
+  .small small { top: calc(100% + 18px); font-size: 12px; }
+  .faces .frame { width: 25px; height: 28px; margin: 0; }
+  .crossing { gap: 2px; }
+  .crossing a { padding: 8px 0; }
+  .crossing b { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean * { transition: none; }
+}

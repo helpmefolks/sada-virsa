@@ -59,3 +59,10 @@ export function landscape(f: Landscape, cx: number, rows: { y: number; busy: num
   });
   return s;
 }
+
+// A family's land as an island, in a 240 by 176 box
+export function island(f: Landscape, flip: boolean) {
+  const l = LAND[f], mid = blend(l.far, l.near, .5), put = (n: string, x: number, y: number, s: number, c: string) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${s})">${SHAPES[n]()}</g>`, shore = 'M8 124C30 104 70 108 118 112S212 104 232 124C236 150 186 166 120 166S4 150 8 124Z';
+  return `<svg class="land-mass" viewBox="0 0 240 176" aria-hidden="true"><path class="reef" d="${shore}"/><path class="foam" d="${shore}"/><g${flip ? ' transform="matrix(-1 0 0 1 240 0)"' : ''}>${l.peaks ? peaks(120, 104, .26, blend(l.far, l.near, .75), '#fff', [[-170, 210], [190, 230], [20, 330]]) : ''}
+  ${put(l.kit[0], 92, l.peaks ? 88 : 72, l.peaks ? .5 : .68, blend(l.near, l.deep, .34))}<path fill="${l.far}" d="M22 122C40 84 66 66 100 70S176 92 216 122Z"/>${put(l.kit[1], 172, 96, .5, blend(l.near, l.deep, .24))}<path fill="${mid}" d="M10 124C46 92 84 92 128 100S206 88 231 124Z"/>${put(l.kit[2], 44, 112, .4, blend(l.near, l.deep, .42))}<path fill="${l.near}" d="${shore}"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" d="M8 124C30 104 70 108 118 112S212 104 232 124"/></g></svg>`;
+}

@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { signOut } from "@/app/actions";
+import { yearOf } from "@/lib/dates";
+import { chart, FACES, type Island } from "@/lib/chart";
+import { island } from "@/lib/draw-land";
+import { landscapes } from "@/lib/landscapes";
+import { type Graph, nameOf } from "@/lib/world";
+import { Frame } from "./frame";
+import { isPhone, tween } from "./motion";
+import { go, plain } from "./shell";
+
+type Props = {
+  graph: Graph;
+  admin: boolean;
+  familyId: string | null; // the tree under the sea, while one opens into the other
+  phase: "still" | "arriving" | "leaving";
+  done: () => void;
+};
+
+const watch = (changed: () => void) => {
+  addEventListener("resize", changed);
+  return () => removeEventListener("resize", changed);
+};
+// On phones the height changes while scrolling, which should not move the islands
+const screenSize = () => `${innerWidth} ${isPhone() ? 700 : innerHeight}`;
+
+export function Sea({ graph, admin, familyId, phase, done }: Props) {
+  const [width, height] = useSyncExternalStore(watch, screenSize, () => "1280 800").split(" ").map(Number);
+  const map = useMemo(() => chart(graph, width, height), [graph, width, height]);
+  const waves = useMemo(() => drawWaves(map.width, map.height), [map]);
+  const [near, setNear] = useState<string[] | null>(null);
+  const sea = useRef<HTMLDivElement>(null);
+
+  // Start in the middle when the sea is wider than the screen
+  useLayoutEffect(() => {
+    sea.current!.scrollLeft = (map.width - width) / 2;
+  }, [map.width, width]);
+
+  // The sea closes in on the island of the tree left behind, or opens from the island chosen
+  const hole = useRef(phase === "still" ? 0 : 1);
+  useLayoutEffect(() => {
+    const box = sea.current!;
+    if (phase === "still") return void (box.style.mask = "");
+    const isle = box.querySelector<HTMLElement>(`[data-id="${familyId}"]`);
+    if (phase === "arriving") isle?.scrollIntoView({ block: "center", inline: "center" });
+    const q = isle?.getBoundingClientRect() ?? { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    const [x, y, full] = [q.left + q.width / 2, q.top + q.height / 2, Math.hypot(innerWidth, innerHeight)];
+    const [from, to] = [hole.current, phase === "arriving" ? 0 : 1];
+    const draw = (k: number) => {
+      hole.current = k;
+      box.style.mask = k > 0 ? `radial-gradient(circle at ${x}px ${y}px, transparent ${k * k * full}px, #000 ${k * k * full + 1}px)` : "";
+    };
+    draw(from);
+    return tween(800, (k) => {
+      draw(from + (to - from) * k);
+      if (k < 1) return;
+      if (phase === "arriving") isle?.focus({ preventScroll: true });
+      done();
+    });
+  }, [phase, familyId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Pointing at an island brings forward the families it is joined to
+  const joined = (id: string) => [id, ...map.routes.flatMap((r) => (r.a === id ? [r.b] : r.b === id ? [r.a] : []))];
+  const [first, second] = near ?? [];
+  const litIsle = (id: string) => (!near || (second ? near : joined(first)).includes(id) ? " lit" : "");
+  const litRoute = (a: string, b: string) => (!near || (second ? near.includes(a) && near.includes(b) : a === first || b === first) ? " lit" : "");
+  const point = (ids: string[]) => ({
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setNear(ids),
+    onPointerLeave: () => setNear(null),
+    onFocus: (e: React.FocusEvent) => e.target.matches(":focus-visible") && setNear(ids),
+    onBlur: () => setNear(null),
+  });
+
+  return (
+    <div className="ocean" inert={phase === "leaving"}>
+      <div ref={sea} className="sea" style={{ overflowX: map.width > width ? "auto" : "hidden" }}>
+        <main className={near ? "chart pick" : "chart"} style={{ width: map.width, height: map.height }}>
+          <h1>All families</h1>
+          <svg className="routes" width={map.width} height={map.height} aria-hidden="true">
+            <path className="waves" d={waves} />
+            {map.routes.map((r) => <path key={r.key} className={`route${litRoute(r.a, r.b)}`} d={r.line} />)}
+          </svg>
+          {map.islands.map((i, n) => (
+            <Isle key={i.family.id} isle={i} flip={n % 2 === 1} here={phase === "arriving" && i.family.id === familyId} lit={litIsle(i.family.id)} point={point([i.family.id])} />
+          ))}
+          {map.routes.map((r) => (
+            <div key={r.key} className={`crossing${litRoute(r.a, r.b)}`} style={{ left: r.x, top: r.y }} {...point([r.a, r.b])}>
+              {r.marriages.slice(0, FACES).map((m) => {
+                const pair = [graph.person(m.a)!, graph.person(m.b)!].sort((p, q) => Number(p.gender === "female") - Number(q.gender === "female"));
+                const href = `/family/${pair[0].homeFamilyId}?marriage=${m.id}`;
+                return (
+                  <a key={m.id} href={href} onClick={(e) => plain(e) && go(href)} aria-label={`Marriage of ${pair.map(nameOf).join(" and ")}${m.date ? `, ${yearOf(m.date)}` : ""}`}>
+                    <span className="faces">
+                      <Frame person={pair[0]} />
+                      <Frame person={pair[1]} />
+                    </span>
+                    {r.marriages.length === 1 && <b>{pair.map((p) => nameOf(p).split(" ")[0]).join(" and ")}</b>}
+                  </a>
+                );
+              })}
+              {r.marriages.length > FACES && (
+                <a href={`/family/${r.a}?about`} className="more" onClick={(e) => plain(e) && go(`/family/${r.a}?about`)} aria-label={`${r.marriages.length - FACES} more marriages`}>
+                  +{r.marriages.length - FACES}
+                </a>
+              )}
+            </div>
+          ))}
+          {!map.islands.length && (
+            <div className="calm">
+              <p>{admin ? "Every family you add becomes an island here." : "No families have been added yet."}</p>
+              {admin && <Link href="/family/new" className="button">Add your first family</Link>}
+            </div>
+          )}
+        </main>
+      </div>
+      <Menu admin={admin} />
+    </div>
+  );
+}
+
+type IsleProps = { isle: Island; flip: boolean; here: boolean; lit: string; point: object };
+
+function Isle({ isle, flip, here, lit, point }: IsleProps) {
+  const { family, people, size, small, x, y } = isle;
+  const href = `/family/${family.id}`;
+  const count = people === 1 ? "1 person" : `${people} people`;
+  return (
+    <a
+      href={href}
+      data-id={family.id}
+      className={`isle${small ? " small" : ""}${lit}`}
+      style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": Math.min(1, 9 / family.surname.length) } as React.CSSProperties}
+      aria-label={`${family.surname} family, ${count}${here ? ". You are here" : ""}`}
+      onClick={(e) => plain(e) && go(href)}
+      {...point}
+    >
+      <span className="land-mass" dangerouslySetInnerHTML={{ __html: island(family.landscape, flip) }} />
+      <b>{family.surname}</b>
+      <small>{count}</small>
+    </a>
+  );
+}
+
+function Menu({ admin }: { admin: boolean }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current!.contains(e.target as Node)) box.current!.open = false;
+    };
+    addEventListener("pointerdown", close);
+    addEventListener("keydown", close);
+    return () => {
+      removeEventListener("pointerdown", close);
+      removeEventListener("keydown", close);
+    };
+  }, []);
+  return (
+    <details ref={box} className="menu">
+      <summary className="pill">Menu</summary>
+      <nav>
+        {admin && <Link href="/family/new">Add a family</Link>}
+        {admin && <Link href="/accounts">Accounts</Link>}
+        <Link href="/password">Change password</Link>
+        <form action={signOut}>
+          <button className="link">Sign out</button>
+        </form>
+      </nav>
+    </details>
+  );
+}
+
+// Small ripples, the same every time
+function drawWaves(width: number, height: number) {
+  let seed = 5;
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let d = "";
+  for (let y = 40; y < height; y += 46) for (let x = chance() * 160; x < width; x += 120 + chance() * 210) d += `M${x.toFixed(0)} ${(y + chance() * 26).toFixed(0)}q8 -7 16 0t16 0`;
+  return d;
+}
