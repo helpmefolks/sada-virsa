@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { Sheet } from "@/components/sheet";
 import { requireAdmin } from "@/lib/access";
 import { AccountRow, NewAccount } from "./forms";
 
@@ -12,7 +13,7 @@ export default async function Accounts() {
     .from(user)
     .orderBy(asc(user.name));
   return (
-    <main className="sheet wide">
+    <Sheet wide>
       <h1>Accounts</h1>
       <p>Everyone here can see all the families.</p>
       <NewAccount />
@@ -22,6 +23,6 @@ export default async function Accounts() {
         ))}
       </ul>
       <Link href="/">Back</Link>
-    </main>
+    </Sheet>
   );
 }

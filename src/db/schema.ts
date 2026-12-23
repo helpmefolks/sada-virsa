@@ -23,6 +23,7 @@ export const gender = pgEnum("gender", ["male", "female", "other"]);
 export const lifeStatus = pgEnum("life_status", ["living", "deceased", "unknown"]);
 export const marriageStatus = pgEnum("marriage_status", ["current", "divorced", "unknown"]);
 export const datePrecision = pgEnum("date_precision", ["exact", "month", "year", "approximate"]);
+export const landscape = pgEnum("landscape", ["domes", "palms", "dunes", "hills", "river", "peaks"]);
 export const mediaType = pgEnum("media_type", ["photo", "document", "audio", "video"]);
 export const certainty = pgEnum("certainty", ["certain", "likely", "unsure"]);
 export const recordType = pgEnum("record_type", [
@@ -54,6 +55,8 @@ const tracked = {
 export const family = pgTable("family", {
   id: uuid("id").primaryKey().defaultRandom(),
   surname: text("surname").notNull(),
+  // The scenery their tree stands in
+  landscape: landscape("landscape").default("hills").notNull(),
   ancestralPlaceId: uuid("ancestral_place_id").references(() => place.id),
   origin: text("origin"),
   story: text("story"),
@@ -65,10 +68,8 @@ export const person = pgTable(
   "person",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // The family they were born into. Marriage never changes it.
-    homeFamilyId: uuid("home_family_id")
-      .notNull()
-      .references(() => family.id),
+    // The family they were born into. Marriage never changes it. Empty if not known.
+    homeFamilyId: uuid("home_family_id").references(() => family.id),
     // The account of this person, if they have one
     linkedUserId: text("linked_user_id").references(() => user.id, { onDelete: "set null" }),
     birthName: text("birth_name").notNull(),
