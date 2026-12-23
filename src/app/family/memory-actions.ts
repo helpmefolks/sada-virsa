@@ -1,0 +1,209 @@
+"use server";
+
+// Events, photos and stories
+import { and, eq, inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { event, media, mediaPerson, person, story, storyPerson } from "@/db/schema";
+import { requireRights, type Rights } from "@/lib/access";
+import { attempt, Refused } from "@/lib/attempt";
+import { readDate } from "@/lib/dates";
+import { dropPhoto, storePhoto } from "@/lib/files";
+import { savePlace, text, type Tx } from "@/lib/save";
+
+export type About = { kind: "person" | "marriage" | "family"; id: string };
+
+const refresh = () => revalidatePath("/", "layout");
+const gone = () => ({ deletedAt: new Date() });
+
+// Checks that something may be added here, and finds the family that will look after it: one this user can edit
+function homeFor({ graph, world, editFamily, editPerson, editMarriage }: Rights, about: About) {
+  if (about.kind === "family") {
+    if (!editFamily(about.id)) throw new Refused("You can’t edit this family.");
+    return about.id;
+  }
+  const marriage = about.kind === "marriage" ? world.marriages.find((m) => m.id === about.id) : undefined;
+  if (marriage ? !editMarriage(marriage.id) : !editPerson(about.id)) throw new Refused(marriage ? "You can’t edit this marriage." : "You can’t edit this person.");
+  const people = marriage ? [marriage.a, marriage.b] : [about.id];
+  const near = people.flatMap((id) => [...graph.partners(id), ...graph.children(id).map((c) => c.id)]);
+  const homes = [...people, ...near].flatMap((id) => graph.person(id)?.homeFamilyId ?? []);
+  const home = homes.find(editFamily) ?? graph.familyOf(people[0]);
+  if (!home) throw new Refused("That person isn’t in a tree.");
+  return home;
+}
+
+const chosen = ({ graph }: Rights, form: FormData, name: string) => [...new Set(form.getAll(name).map(String))].filter((id) => graph.person(id));
+
+/* ---------- Events ---------- */
+
+async function eventValues(tx: Tx, userId: string, form: FormData) {
+  const title = text(form, "title");
+  if (!title) throw new Refused("Say what happened.");
+  const date = readDate(form, "date");
+  const until = text(form, "until");
+  if (until && !/^\d{4}$/.test(until)) throw new Refused("“Until” should be a year, such as 1970.");
+  if (until && !date) throw new Refused("Add when it started too.");
+  if (until && until < date!.date.slice(0, 4)) throw new Refused("It can’t end before it started.");
+  if (until && Number(until) > new Date().getFullYear()) throw new Refused("That date is in the future.");
+  return {
+    title,
+    description: text(form, "text") || null,
+    startDate: date?.date ?? null,
+    datePrecision: date?.precision ?? ("exact" as const),
+    endDate: until ? `${until}-01-01` : null,
+    placeId: await savePlace(tx, userId, form, "place"),
+  };
+}
+
+export async function addEvent(about: About, form: FormData) {
+  return attempt(async () => {
+    const rights = await requireRights();
+    homeFor(rights, about);
+    if (about.kind === "marriage") throw new Refused("Add this to one of the two people.");
+    const owner = about.kind === "family" ? { familyId: about.id } : { personId: about.id };
+    await db.transaction(async (tx) => {
+      await tx.insert(event).values({ ...owner, type: "other", ...(await eventValues(tx, rights.user.id, form)), createdBy: rights.user.id });
+    });
+    refresh();
+  });
+}
+
+async function allowedEvent(id: string) {
+  const rights = await requireRights();
+  const found = rights.world.events.find((e) => e.id === id);
+  if (!found || !(found.personId ? rights.editPerson(found.personId) : rights.editFamily(found.familyId!))) throw new Refused("You can’t change this.");
+  return rights;
+}
+
+export async function updateEvent(id: string, form: FormData) {
+  return attempt(async () => {
+    const { user } = await allowedEvent(id);
+    await db.transaction(async (tx) => {
+      await tx.update(event).set(await eventValues(tx, user.id, form)).where(eq(event.id, id));
+    });
+    refresh();
+  });
+}
+
+export async function deleteEvent(id: string) {
+  return attempt(async () => {
+    await allowedEvent(id);
+    await db.update(event).set(gone()).where(eq(event.id, id));
+    refresh();
+  });
+}
+
+/* ---------- Photos ---------- */
+
+async function savePhotoDetails(tx: Tx, rights: Rights, id: string, form: FormData) {
+  const date = readDate(form, "date");
+  const placeId = await savePlace(tx, rights.user.id, form, "place");
+  await tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId }).where(eq(media.id, id));
+
+  const people = chosen(rights, form, "people");
+  await tx.delete(mediaPerson).where(eq(mediaPerson.mediaId, id));
+  if (people.length) await tx.insert(mediaPerson).values(people.map((personId) => ({ mediaId: id, personId })));
+
+  // Someone's profile photo changes only if this user may edit that person
+  const faces = chosen(rights, form, "profile").filter((p) => people.includes(p) && rights.editPerson(p));
+  const before = rights.world.people.filter((p) => p.photoId === id && !faces.includes(p.id) && rights.editPerson(p.id)).map((p) => p.id);
+  if (faces.length) await tx.update(person).set({ profilePhotoId: id }).where(inArray(person.id, faces));
+  if (before.length) await tx.update(person).set({ profilePhotoId: null }).where(and(inArray(person.id, before), eq(person.profilePhotoId, id)));
+}
+
+export async function addPhoto(about: About, form: FormData) {
+  return attempt(async () => {
+    const rights = await requireRights();
+    const familyId = homeFor(rights, about);
+    readDate(form, "date"); // finds mistakes before anything is stored
+    const fileKey = await storePhoto(form);
+    try {
+      await db.transaction(async (tx) => {
+        const [made] = await tx.insert(media).values({ familyId, type: "photo", fileKey, createdBy: rights.user.id }).returning({ id: media.id });
+        await savePhotoDetails(tx, rights, made.id, form);
+      });
+    } catch (e) {
+      await dropPhoto(fileKey).catch(() => {});
+      throw e;
+    }
+    refresh();
+  });
+}
+
+async function allowedPhoto(id: string) {
+  const rights = await requireRights();
+  const found = rights.world.photos.find((p) => p.id === id);
+  if (!found || !rights.editFamily(found.familyId)) throw new Refused("You can’t change this photo.");
+  return rights;
+}
+
+export async function updatePhoto(id: string, form: FormData) {
+  return attempt(async () => {
+    const rights = await allowedPhoto(id);
+    await db.transaction((tx) => savePhotoDetails(tx, rights, id, form));
+    refresh();
+  });
+}
+
+export async function deletePhoto(id: string) {
+  return attempt(async () => {
+    await allowedPhoto(id);
+    await db.update(media).set(gone()).where(eq(media.id, id));
+    refresh();
+  });
+}
+
+/* ---------- Stories ---------- */
+
+function storyValues(form: FormData) {
+  const values = { title: text(form, "title"), text: text(form, "text") };
+  if (!values.title) throw new Refused("Give the story a title.");
+  if (!values.text) throw new Refused("Write the story.");
+  return values;
+}
+
+async function tagStory(tx: Tx, rights: Rights, storyId: string, form: FormData) {
+  const people = chosen(rights, form, "people");
+  await tx.delete(storyPerson).where(eq(storyPerson.storyId, storyId));
+  if (people.length) await tx.insert(storyPerson).values(people.map((personId) => ({ storyId, personId })));
+}
+
+export async function addStory(about: About, form: FormData) {
+  return attempt(async () => {
+    const rights = await requireRights();
+    const familyId = homeFor(rights, about);
+    const values = storyValues(form);
+    await db.transaction(async (tx) => {
+      const [made] = await tx.insert(story).values({ ...values, familyId, authorId: rights.user.id, createdBy: rights.user.id }).returning({ id: story.id });
+      await tagStory(tx, rights, made.id, form);
+    });
+    refresh();
+  });
+}
+
+async function allowedStory(id: string) {
+  const rights = await requireRights();
+  const found = rights.world.stories.find((s) => s.id === id);
+  if (!found || !rights.editFamily(found.familyId)) throw new Refused("You can’t change this story.");
+  return rights;
+}
+
+export async function updateStory(id: string, form: FormData) {
+  return attempt(async () => {
+    const rights = await allowedStory(id);
+    const values = storyValues(form);
+    await db.transaction(async (tx) => {
+      await tx.update(story).set(values).where(eq(story.id, id));
+      await tagStory(tx, rights, id, form);
+    });
+    refresh();
+  });
+}
+
+export async function deleteStory(id: string) {
+  return attempt(async () => {
+    await allowedStory(id);
+    await db.update(story).set(gone()).where(eq(story.id, id));
+    refresh();
+  });
+}

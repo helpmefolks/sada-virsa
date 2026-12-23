@@ -6,7 +6,7 @@ export const ROW = 276; // from one generation to the next
 export const MID = 52; // height of the rings, from the top of a portrait
 export const BAR = 187; // height of the line that children hang from
 const GAP = 26;
-const FEET = 66;
+export const FEET = 66;
 
 export type Spot = { x: number; y: number; gen: number };
 export type Union = {

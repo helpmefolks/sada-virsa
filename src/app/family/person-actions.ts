@@ -7,7 +7,7 @@ import { event, family, familyOwner, parentChild, person } from "@/db/schema";
 import { requireRights, type Rights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { isBefore, readDate } from "@/lib/dates";
-import { addPerson, choice, type Gender, keepInTrees, linkParent, marry, removeMarriages, saveDate, text, type Tx } from "@/lib/save";
+import { addPerson, choice, type Gender, keepInTrees, linkParent, marry, removeMarriages, saveMoment, savePlace, text, type Tx } from "@/lib/save";
 import { nameOf } from "@/lib/world";
 
 const relationships = ["father", "mother", "husband", "wife", "son", "daughter", "brother", "sister"] as const;
@@ -124,14 +124,14 @@ export async function updatePerson(personId: string, form: FormData) {
           currentName: text(form, "currentName") || null,
           nickname: text(form, "nickname") || null,
           gender: choice(form, "gender", ["male", "female", "other"]),
-          lifeStatus: death ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus),
+          lifeStatus: death || text(form, "death-place") ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus),
           birthOrder: order ? Number(order) : null,
           bio: text(form, "bio") || null,
           homeFamilyId,
         })
         .where(eq(person.id, personId));
-      await saveDate(tx, user.id, { personId }, "birth", birth);
-      await saveDate(tx, user.id, { personId }, "death", death);
+      await saveMoment(tx, user.id, { personId }, "birth", birth, await savePlace(tx, user.id, form, "birth-place"));
+      await saveMoment(tx, user.id, { personId }, "death", death, await savePlace(tx, user.id, form, "death-place"));
     });
     revalidatePath("/", "layout");
   });

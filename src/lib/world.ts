@@ -15,10 +15,27 @@ export type Person = {
   birthOrder: number | null;
   bio: string | null;
   birth: LooseDate | null;
+  birthPlace: string | null;
   death: LooseDate | null;
+  deathPlace: string | null;
+  photo: string | null; // a link to their profile photo
+  photoId: string | null;
 };
-export type Marriage = { id: string; a: string; b: string; status: "current" | "divorced" | "unknown"; date: LooseDate | null };
-export type World = { families: Family[]; people: Person[]; marriages: Marriage[]; links: { parentId: string; childId: string }[] };
+export type Marriage = { id: string; a: string; b: string; status: "current" | "divorced" | "unknown"; date: LooseDate | null; place: string | null };
+// Something that happened to a person or a family. Births, deaths and weddings are kept with the people themselves.
+export type Happening = { id: string; personId: string | null; familyId: string | null; title: string; text: string | null; date: LooseDate | null; until: string | null; place: string | null };
+export type Photo = { id: string; familyId: string; caption: string | null; date: LooseDate | null; place: string | null; people: string[]; large: string; small: string };
+export type Story = { id: string; familyId: string; title: string; text: string; author: string; people: string[] };
+export type World = {
+  families: Family[];
+  people: Person[];
+  marriages: Marriage[];
+  links: { parentId: string; childId: string }[];
+  events: Happening[];
+  photos: Photo[];
+  stories: Story[];
+  places: string[]; // every place name in use
+};
 
 export const nameOf = (p: Person) => p.currentName || p.birthName;
 
@@ -72,6 +89,16 @@ export function connect(world: World) {
     // Children of this person who have no other parent recorded
     withOneParent: (id: string, except?: string) =>
       graph.children(id).filter((c) => parentIds.get(c.id)!.length === 1 && c.id !== except),
+
+    places: world.places,
+    photo: (id: string | null) => world.photos.find((p) => p.id === id),
+    // Of a person or a family
+    eventsOf: (id: string) => world.events.filter((e) => e.personId === id || e.familyId === id),
+    // With all of these people in them
+    photosOf: (...ids: string[]) => world.photos.filter((p) => ids.every((id) => p.people.includes(id))),
+    storiesOf: (...ids: string[]) => world.stories.filter((s) => ids.every((id) => s.people.includes(id))),
+    familyPhotos: (id: string) => world.photos.filter((p) => p.familyId === id),
+    familyStories: (id: string) => world.stories.filter((s) => s.familyId === id),
   };
   return graph;
 }

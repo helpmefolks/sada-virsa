@@ -5,11 +5,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
-import { BAR, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
+import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
 import { type Graph, nameOf, type Person } from "@/lib/world";
 import { Frame, Rings } from "./frame";
 import { type Camera, createCamera, useSlide } from "./motion";
 import { FirstPerson, Panel, type Target } from "./panel";
+import { PhotoView } from "./photos";
 import { go, plain } from "./shell";
 
 // Ids of the families, people and marriages this account may change
@@ -53,6 +54,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
       : params.has("about")
         ? { kind: "family", family }
         : null;
+  const photo = graph.photo(params.get("photo"));
   const targetId = person?.id ?? marriage?.id ?? (target ? "family" : null);
 
   const hrefOf = (id: string) => `/family/${whole.at[id] ? familyId : (graph.familyOf(id) ?? familyId)}?person=${id}`;
@@ -138,7 +140,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !targetId) return;
+      if (e.key !== "Escape" || !targetId || photo) return;
       close();
       stage.current!.querySelector<HTMLElement>(`[data-id="${targetId}"]`)?.focus({ preventScroll: true });
     };
@@ -168,7 +170,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
   return (
     <div className="tree" style={{ ...style, background: sky(family.landscape) }} onClickCapture={note}>
       <main ref={stage} className={lit ? "stage reading" : "stage"} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
-        <Ground tree={tree} name={family.landscape} move={move} />
+        <Ground {...{ tree, graph, familyId, move }} name={family.landscape} />
         <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} />
       </main>
       <h1 key={familyId} className="title">
@@ -188,15 +190,34 @@ export function Tree({ familyId, graph, you, can }: Props) {
       {target && (
         <Panel key={familyId + targetId} {...{ target, graph, familyId, you, can, hrefOf, close }} unfold={(id) => rebuild(new Set([...state.folded].filter((k) => !k.includes(id))), id)} />
       )}
+      {photo && <PhotoView key={photo.id} {...{ photo, graph, can, hrefOf }} />}
     </div>
   );
+}
+
+// Family events are written on the hill of the generation that was grown up at the time, one on each
+function withHistory(tree: Layout, graph: Graph, familyId: string) {
+  const rows: (Layout["hills"][0] & { line?: string; prime?: number })[] = tree.hills.map((hill) => {
+    const born = Object.keys(tree.at).flatMap((id) => {
+      const p = tree.at[id].y === hill.y - FEET ? graph.person(id) : undefined;
+      return p?.birth && p.homeFamilyId === familyId ? [Number(p.birth.date.slice(0, 4))] : [];
+    });
+    return { ...hill, prime: born.length ? born.reduce((a, b) => a + b) / born.length + 32 : undefined };
+  });
+  for (const e of graph.eventsOf(familyId)) {
+    if (!e.date) continue;
+    const far = (r: (typeof rows)[0]) => Math.abs(r.prime! - Number(e.date!.date.slice(0, 4)));
+    const row = rows.filter((r) => r.prime && !r.line && far(r) < 26).sort((a, b) => far(a) - far(b))[0];
+    if (row) row.line = `${yearOf(e.date)}: ${e.title}`;
+  }
+  return rows;
 }
 
 type Layer = { html: string; name: Landscape; view?: string | null; from?: Point };
 
 // The land under the tree. A changed land fades in over the old one, and another family's land opens out of its window.
-function Ground({ tree, name, move }: { tree: Layout; name: Landscape; move: Move | null }) {
-  const html = useMemo(() => landscape(name, tree.centre, tree.hills, tree.x0, tree.x1), [tree, name]);
+function Ground({ tree, graph, familyId, name, move }: { tree: Layout; graph: Graph; familyId: string; name: Landscape; move: Move | null }) {
+  const html = useMemo(() => landscape(name, tree.centre, withHistory(tree, graph, familyId), tree.x0, tree.x1), [tree, graph, familyId, name]);
   const [state, setState] = useState<{ layers: Layer[]; move: Move | null }>({ layers: [{ html, name }], move });
   const top = state.layers.at(-1)!;
   if (top.html !== html || top.name !== name) {
@@ -327,6 +348,8 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
       marks.push(<Door key={d.key} graph={graph} x={x} y={y - 44} familyId={d.familyId} lit={on(d.at)} note="Birth family" />);
     }
 
+  // The first story about each person
+  const tales = useMemo(() => new Map(graph.people.flatMap((p) => graph.storiesOf(p.id).slice(0, 1).map((s) => [p.id, s.id] as const))), [graph]);
   // Oldest first, then left to right, so the keyboard moves through the tree in reading order
   const people = Object.keys(tree.at)
     .flatMap((id) => graph.person(id) ?? [])
@@ -342,6 +365,11 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
             <i>{shortLife(p)}</i>
           </a>
           {p.id === you && <span className="you">You</span>}
+          {tales.has(p.id) && (
+            <a className="book" href={`${hrefOf(p.id)}&story=${tales.get(p.id)}`} aria-label={`Read a story about ${nameOf(p)}`} title="Read a story" onClick={(e) => plain(e) && go(`${hrefOf(p.id)}&story=${tales.get(p.id)}`)}>
+              <svg viewBox="0 0 18 14" aria-hidden="true"><path d="M9 3C7 1 4 1 1 1.5V12C4 11.5 7 11.5 9 13C11 11.5 14 11.5 17 12V1.5C14 1 11 1 9 3ZV13" /></svg>
+            </a>
+          )}
         </div>
       ))}
       <div key={familyId} className={move ? "late" : undefined}>{marks}</div>

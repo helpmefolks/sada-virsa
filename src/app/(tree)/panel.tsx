@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { FamilyFields } from "@/components/family-form";
-import { Choices, DateFields, living } from "@/components/fields";
-import { lifespan, showDate, yearOf } from "@/lib/dates";
+import { Choices, DateFields, living, PlaceField } from "@/components/fields";
+import { lifespan, type LooseDate, showDate, yearOf } from "@/lib/dates";
 import { vignette } from "@/lib/draw-land";
 import { relation, spouseWord } from "@/lib/kin";
 import { type Landscape, landscapes } from "@/lib/landscapes";
@@ -12,9 +12,14 @@ import { type Family, type Graph, type Marriage, nameOf, type Person } from "@/l
 import { addFirstPerson, deleteFamily, updateFamily } from "@/app/family/actions";
 import { deleteMarriage, updateMarriage } from "@/app/family/marriage-actions";
 import { addRelative, deletePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
+import { Chip } from "./chip";
 import { Frame, Rings } from "./frame";
+import { FamilyHistory, PersonLife } from "./life";
+import { type About, EventForm, PhotoForm, StoryForm } from "./memory-forms";
+import { Gallery } from "./photos";
 import { RelativeForm } from "./relative-form";
 import { go, plain } from "./shell";
+import { Stories } from "./stories";
 import type { Can } from "./tree";
 
 export type Target = { kind: "person"; person: Person } | { kind: "marriage"; marriage: Marriage } | { kind: "family"; family: Family };
@@ -28,13 +33,15 @@ type Props = {
   close: () => void;
   unfold: (id: string) => void;
 };
-type Mode = "read" | "edit" | "add";
+// Reading, or the form that is open: "event", "photo" and "story" add one, "event:id" and "story:id" change it
+type Mode = "read" | "edit" | "add" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
 
 export function Panel(props: Props) {
   const { target, graph, familyId } = props;
   const [mode, setMode] = useState<Mode>("read");
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (box.current!.querySelector(".tale[open]")) return; // a story was opened from the tree
     box.current!.scrollTop = 0;
     box.current!.querySelector("h2")!.focus({ preventScroll: true });
   }, [mode]);
@@ -42,9 +49,11 @@ export function Panel(props: Props) {
   const home = target.kind === "person" ? target.person.homeFamilyId : target.kind === "marriage" ? graph.person(target.marriage.a)!.homeFamilyId : target.family.id;
   const land = graph.family(home ?? familyId)!.landscape;
   const parts = { ...props, land, setMode };
+  const memory = !["read", "edit", "add"].includes(mode);
   return (
     <aside ref={box} className="panel" aria-label="Details" style={{ "--deep": landscapes[land].deep } as React.CSSProperties}>
       <button className="pill shut" onClick={props.close}>Close</button>
+      {memory && <MemoryForm {...parts} mode={mode} />}
       {target.kind === "person" && mode === "read" && <ReadPerson {...parts} person={target.person} />}
       {target.kind === "person" && mode === "edit" && <EditPerson {...parts} person={target.person} />}
       {target.kind === "person" && mode === "add" && (
@@ -64,9 +73,27 @@ export function Panel(props: Props) {
           <Back setMode={setMode} />
         </>
       )}
-      {target.kind === "marriage" && <MarriagePanel {...parts} marriage={target.marriage} mode={mode} />}
-      {target.kind === "family" && <FamilyPanel {...parts} family={target.family} mode={mode} />}
+      {target.kind === "marriage" && !memory && <MarriagePanel {...parts} marriage={target.marriage} mode={mode} />}
+      {target.kind === "family" && !memory && <FamilyPanel {...parts} family={target.family} mode={mode} />}
     </aside>
+  );
+}
+
+function MemoryForm({ target, graph, can, mode, setMode }: Parts & { mode: Mode }) {
+  const [what, id] = mode.split(":");
+  const done = () => setMode("read");
+  const about: About = { kind: target.kind, id: target.kind === "person" ? target.person.id : target.kind === "marriage" ? target.marriage.id : target.family.id };
+  const people = target.kind === "person" ? [target.person.id] : target.kind === "marriage" ? [target.marriage.a, target.marriage.b] : [];
+  const event = id ? graph.eventsOf(about.id).find((e) => e.id === id) : undefined;
+  const story = id ? [...graph.familyStories(about.id), ...graph.storiesOf(...people)].find((s) => s.id === id) : undefined;
+  return (
+    <>
+      <h2 tabIndex={-1}>{id ? "Edit" : "Add"} {what === "event" ? "an event" : `a ${what}`}</h2>
+      {what === "event" && <EventForm {...{ about, event, graph, done }} />}
+      {what === "photo" && <PhotoForm {...{ about, graph, people, can, done }} />}
+      {what === "story" && <StoryForm {...{ about, story, graph, people, done }} />}
+      <Back setMode={setMode} />
+    </>
   );
 }
 
@@ -78,17 +105,13 @@ const Back = ({ setMode }: { setMode: (m: Mode) => void }) => (
 
 const Scene = ({ land }: { land: Landscape }) => <div className="scene-strip" dangerouslySetInnerHTML={{ __html: vignette(land, 460, 150, 3) }} />;
 
-function Chip({ person, note, hrefOf }: Pick<Props, "hrefOf"> & { person: Person; note?: React.ReactNode }) {
-  const href = hrefOf(person.id);
-  return (
-    <div className="chip">
-      <a href={href} onClick={(e) => plain(e) && go(href)}>
-        <Frame person={person} />
-        <b>{nameOf(person)}</b>
-      </a>
-      {note && <span>{note}</span>}
-    </div>
-  );
+const whenWhere = (date: LooseDate | null, place: string | null) => [date && showDate(date), place && `in ${place}`].filter(Boolean).join(" ");
+
+function age({ birth, death }: Person) {
+  if (!birth || !death || birth.precision === "approximate" || death.precision === "approximate") return "";
+  const exact = birth.precision === "exact" && death.precision === "exact";
+  const years = Number(death.date.slice(0, 4)) - Number(birth.date.slice(0, 4)) - (exact && death.date.slice(5) < birth.date.slice(5) ? 1 : 0);
+  return years > 0 ? `, aged ${exact ? "" : "about "}${years}` : "";
 }
 
 function ReadPerson({ person, graph, familyId, you, can, hrefOf, land, setMode }: Parts & { person: Person }) {
@@ -99,11 +122,12 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, land, setMode }
   const rel = relation(graph, you, person.id);
   const known = [person.currentName && `Born ${person.birthName}`, person.nickname && `${person.currentName ? "known" : "Known"} as ${person.nickname}`].filter(Boolean).join(", ");
   const facts = [
-    person.birth && `Born ${showDate(person.birth)}.`,
-    person.death ? `Died ${showDate(person.death)}.` : person.lifeStatus === "deceased" && "Has died.",
+    (person.birth || person.birthPlace) && `Born ${whenWhere(person.birth, person.birthPlace)}.`,
+    person.death || person.deathPlace ? `Died ${whenWhere(person.death, person.deathPlace)}${age(person)}.` : person.lifeStatus === "deceased" && "Has died.",
     person.lifeStatus === "unknown" && "Not known if still living.",
   ].filter(Boolean);
   const other = person.homeFamilyId !== familyId ? graph.family(person.homeFamilyId) : undefined;
+  const mayEdit = can.edit.includes(person.id);
   const word = (p: Person, m: string, f: string, n: string) => (p.gender === "male" ? m : p.gender === "female" ? f : n);
   return (
     <>
@@ -138,9 +162,14 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, land, setMode }
         </dl>
       )}
       {other && <Into family={other} note={`Where ${name} was born`} />}
-      {can.edit.includes(person.id) && (
+      <PersonLife {...{ person, graph, familyId, hrefOf }} edit={mayEdit ? (id) => setMode(`event:${id}`) : undefined} />
+      <Stories {...{ graph, can, hrefOf }} stories={graph.storiesOf(person.id)} except={person.id} edit={(id) => setMode(`story:${id}`)} />
+      {mayEdit && (
         <footer>
           <button className="button" onClick={() => setMode("add")}>Add a relative</button>
+          <button className="link" onClick={() => setMode("photo")}>Add a photo</button>
+          <button className="link" onClick={() => setMode("event")}>Add an event</button>
+          <button className="link" onClick={() => setMode("story")}>Add a story</button>
           <button className="link" onClick={() => setMode("edit")}>Edit {name}</button>
         </footer>
       )}
@@ -182,7 +211,9 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
         </label>
         <Choices legend="Life" name="life" value={person.lifeStatus} options={[...living, { value: "unknown", label: "Not known" }]} />
         <DateFields legend="Born" name="birth" value={person.birth} />
+        <PlaceField name="birth-place" label="Where they were born" value={person.birthPlace} places={graph.places} />
         <DateFields legend="Died" name="death" value={person.death} />
+        <PlaceField name="death-place" label="Where they died" value={person.deathPlace} places={graph.places} />
         <label>
           Gender
           <select name="gender" defaultValue={person.gender ?? ""}>
@@ -237,6 +268,7 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, land, 
         <h2 tabIndex={-1}>{names}</h2>
         <ActionForm action={updateMarriage.bind(null, m.id)} button="Save" done={() => setMode("read")}>
           <DateFields legend="Married" name="date" value={m.date} />
+          <PlaceField name="place" label="Where" value={m.place} places={graph.places} />
           <Choices
             legend="They are"
             name="status"
@@ -265,7 +297,7 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, land, 
         <h2 tabIndex={-1}>{names}</h2>
       </header>
       <p>
-        {m.date ? `Married ${showDate(m.date)}.` : "Marriage date not known."}
+        {m.date || m.place ? `Married ${whenWhere(m.date, m.place)}.` : "Marriage date not known."}
         {m.status === "divorced" && " Divorced."}
         {m.status === "unknown" && " Not known if still married."}
       </p>
@@ -276,16 +308,20 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, land, 
         {children.length > 0 && <dd>{children.map((p) => <Chip key={p.id} person={p} note={lifespan(p)} hrefOf={hrefOf} />)}</dd>}
       </dl>
       {homes.map((f) => <Into key={f.id} family={f} note="Joined by this marriage" />)}
+      <Gallery title="Photos" photos={graph.photosOf(m.a, m.b)} />
+      <Stories {...{ graph, can, hrefOf }} stories={graph.storiesOf(m.a, m.b)} edit={(id) => setMode(`story:${id}`)} />
       {can.edit.includes(m.id) && (
         <footer>
           <button className="button" onClick={() => setMode("edit")}>Edit marriage</button>
+          <button className="link" onClick={() => setMode("photo")}>Add a photo</button>
+          <button className="link" onClick={() => setMode("story")}>Add a story</button>
         </footer>
       )}
     </>
   );
 }
 
-function FamilyPanel({ family, mode, graph, can, land, setMode }: Parts & { family: Family; mode: Mode }) {
+function FamilyPanel({ family, mode, graph, can, hrefOf, land, setMode }: Parts & { family: Family; mode: Mode }) {
   const born = graph.people.filter((p) => p.homeFamilyId === family.id);
   if (mode === "edit")
     return (
@@ -302,6 +338,7 @@ function FamilyPanel({ family, mode, graph, can, land, setMode }: Parts & { fami
         )}
       </>
     );
+  const mayEdit = can.families.includes(family.id);
   const joined = graph.allMarriages.flatMap((m) => {
     const pair = [graph.person(m.a)!, graph.person(m.b)!];
     const other = pair.find((p) => p.homeFamilyId !== family.id);
@@ -320,9 +357,14 @@ function FamilyPanel({ family, mode, graph, can, land, setMode }: Parts & { fami
       <p>{born.length === 1 ? "1 person so far was" : `${born.length} people so far were`} born into this family.</p>
       {joined.length > 0 && <h3>Joined by marriage</h3>}
       {joined.map((j) => <Into key={j.id} family={j.theirs} note={j.note} />)}
-      {can.families.includes(family.id) && (
+      <FamilyHistory familyId={family.id} graph={graph} edit={mayEdit ? (id) => setMode(`event:${id}`) : undefined} />
+      <Stories {...{ graph, can, hrefOf }} stories={graph.familyStories(family.id)} edit={(id) => setMode(`story:${id}`)} />
+      {mayEdit && (
         <footer>
           <button className="button" onClick={() => setMode("edit")}>Edit family</button>
+          <button className="link" onClick={() => setMode("photo")}>Add a photo</button>
+          <button className="link" onClick={() => setMode("event")}>Add an event</button>
+          <button className="link" onClick={() => setMode("story")}>Add a story</button>
         </footer>
       )}
     </>

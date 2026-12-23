@@ -46,3 +46,14 @@ export function DateFields({ legend, name, value }: { legend: string; name: stri
     </fieldset>
   );
 }
+
+// Any name will do. Places already used are suggested while typing.
+export function PlaceField({ name, label, value, places }: { name: string; label: string; value?: string | null; places: string[] }) {
+  return (
+    <label>
+      {label}
+      <input name={name} list={`${name}-places`} defaultValue={value ?? ""} autoComplete="off" maxLength={120} />
+      <datalist id={`${name}-places`}>{places.map((p) => <option key={p} value={p} />)}</datalist>
+    </label>
+  );
+}

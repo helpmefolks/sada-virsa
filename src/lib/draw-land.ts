@@ -47,15 +47,35 @@ export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {
   <path fill="${mid}" d="${ridge(h * .73, seed + 2, l.amp * k, 0, w + 26, h)}"/>${put(l.kit[2], w * .77, crest(w * .77, h * .73, seed + 2, l.amp * k) + 3, k * .72, blend(l.near, l.deep, .42))}<path fill="${l.near}" d="${ridge(h * .88, seed + 5, l.amp * k, 0, w + 26, h)}"/></svg>`;
 }
 // The full landscape behind a tree. rows: [{ y, busy: [[x0, x1]...] }], one per generation
-export function landscape(f: Landscape, cx: number, rows: { y: number; busy: number[][] }[], x0: number, x1: number) {
+export function landscape(f: Landscape, cx: number, rows: { y: number; busy: number[][]; line?: string }[], x0: number, x1: number) {
   const l = LAND[f], rnd = chance(f.length * 7 + f.charCodeAt(0)), X0 = x0 - 2600, X1 = x1 + 2600, n = Math.max(3, rows.length - 1), top = rows[0].y;
   let s = `<circle cx="${cx + 390}" cy="${top - 190}" r="120" fill="${l.sun}" filter="url(#glow)" opacity=".8"/><circle cx="${cx + 390}" cy="${top - 190}" r="56" fill="${l.sun}"/>`;
   if (l.peaks) s += peaks(cx, top + 40, 1.25, blend(l.sky[1], l.near, .42), '#ffffff');
   const back = blend(l.sky[1], l.far, .75), by = top - 52; s += `<path fill="${back}" d="${ridge(by, 9, l.amp * 1.5, X0, X1, top + 400)}"/>`;
   for (let i = -5; i <= 5; i++) if (i) { const x = cx + i * 285 + (rnd() - .5) * 90; s += `<g fill="${blend(back, l.near, .5)}" transform="translate(${x.toFixed(0)} ${(crest(x, by, 9, l.amp * 1.5) + 5).toFixed(0)}) scale(${(1 + rnd() * .5).toFixed(2)})">${SHAPES[l.kit[Math.abs(i * 2) % 3]]()}</g>`; }
   rows.forEach((r, i) => {
+    const busy = [...r.busy];
     const fill = blend(l.far, l.near, i / n), base = i === rows.length - 1 ? r.y + 3200 : rows[i + 1].y + 160, tone = blend(fill, l.deep, .17); s += `<path fill="${fill}" d="${ridge(r.y, i + 1, l.amp, X0, X1, base)}"/><path fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.500" d="${ridge(r.y, i + 1, l.amp, X0, X1, base).replace(/^M[^L]+L/, 'M').replace(/V[^V]+$/, '')}"/>`;
-    for (let x = x0 - 1300; x < x1 + 1300; x += 150 + rnd() * 190) if (r.busy.every(([a, b]) => x < a - 62 || x > b + 62)) s += `<g fill="${tone}" transform="translate(${x.toFixed(0)} ${(crest(x, r.y, i + 1, l.amp) + 4).toFixed(0)}) scale(${(.72 + rnd() * .4).toFixed(2)})">${SHAPES[l.kit[Math.floor(rnd() * 3)]]()}</g>`;
+    if (r.line) {
+      // Family history, written along the hillside in the nearest open ground
+      // within the width of the tree, and cut short if there is no room for all of it
+      const half = Math.max(560, (x1 - x0) / 2), mid = (x0 + x1) / 2;
+      let line = r.line, len = 0, at: number | null = null;
+      for (const most of [r.line.length, 32, 22]) {
+        if (at !== null || most > r.line.length) continue;
+        line = most < r.line.length ? `${r.line.slice(0, most).replace(/\s+\S*$/, '')}…` : r.line;
+        len = line.length * 9 + 24;
+        const open = (x: number) => x > mid - half && x + len < mid + half && busy.every(([a, b]) => x + len < a || x > b);
+        for (let d = 0; d < half * 2 && at === null; d += 20) at = [cx - len / 2 + d, cx - len / 2 - d].find(open) ?? null;
+      }
+      if (at !== null) {
+        let d = ''; for (let x = at; x <= at + len + 60; x += 20) d += `${d ? 'L' : 'M'}${x.toFixed(0)} ${(crest(x, r.y, i + 1, l.amp) + 32).toFixed(1)}`;
+        const id = `hill-${f}-${i}-${at.toFixed(0)}-${r.y.toFixed(0)}`;
+        s += `<path id="${id}" d="${d}" fill="none"/><text class="hill" fill="${l.deep}"><textPath href="#${id}">${line.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</textPath></text>`;
+        busy.push([at - 20, at + len + 20]);
+      }
+    }
+    for (let x = x0 - 1300; x < x1 + 1300; x += 150 + rnd() * 190) if (busy.every(([a, b]) => x < a - 62 || x > b + 62)) s += `<g fill="${tone}" transform="translate(${x.toFixed(0)} ${(crest(x, r.y, i + 1, l.amp) + 4).toFixed(0)}) scale(${(.72 + rnd() * .4).toFixed(2)})">${SHAPES[l.kit[Math.floor(rnd() * 3)]]()}</g>`;
   });
   return s;
 }

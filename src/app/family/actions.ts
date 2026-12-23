@@ -4,7 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { family, person } from "@/db/schema";
+import { event, family, media, person, story } from "@/db/schema";
 import { requireAdmin, requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { type Landscape, landscapes } from "@/lib/landscapes";
@@ -62,7 +62,16 @@ export async function deleteFamily(familyId: string) {
     await allowed(familyId);
     const [someone] = await db.select({ id: person.id }).from(person).where(members(familyId)).limit(1);
     if (someone) throw new Refused("This family still has people in it.");
-    await db.update(family).set({ deletedAt: new Date() }).where(eq(family.id, familyId));
+    const [[photo], [tale]] = await Promise.all([
+      db.select({ id: media.id }).from(media).where(and(eq(media.familyId, familyId), isNull(media.deletedAt))).limit(1),
+      db.select({ id: story.id }).from(story).where(and(eq(story.familyId, familyId), isNull(story.deletedAt))).limit(1),
+    ]);
+    if (photo || tale) throw new Refused("This family still has photos or stories. Delete those first.");
+    const gone = { deletedAt: new Date() };
+    await db.transaction(async (tx) => {
+      await tx.update(event).set(gone).where(and(eq(event.familyId, familyId), isNull(event.deletedAt)));
+      await tx.update(family).set(gone).where(eq(family.id, familyId));
+    });
     revalidatePath("/", "layout");
     redirect("/");
   });

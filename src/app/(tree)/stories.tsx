@@ -1,0 +1,43 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import type { Graph, Story } from "@/lib/world";
+import { Chip, type HrefOf } from "./chip";
+import type { Can } from "./tree";
+
+type Props = { stories: Story[]; graph: Graph; can: Can; hrefOf: HrefOf; edit: (id: string) => void; except?: string };
+
+export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
+  // The mark on the tree opens a story straight away
+  const wanted = useSearchParams().get("story");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tale = box.current?.querySelector<HTMLDetailsElement>(`[data-story="${CSS.escape(wanted ?? "")}"]`);
+    if (!tale) return;
+    tale.open = true;
+    tale.scrollIntoView({ block: "center" });
+    tale.querySelector("summary")!.focus({ preventScroll: true });
+  }, [wanted]);
+  if (!stories.length) return null;
+  return (
+    <>
+      <h3>{stories.length > 1 ? "Stories" : "A story"}</h3>
+      <div ref={box}>
+        {stories.map((s) => (
+          <details key={s.id} className="tale" data-story={s.id}>
+            <summary>
+              <b>{s.title}</b>
+              <small>Told by {s.author}</small>
+            </summary>
+            <p>{s.text}</p>
+            <div className="chips">
+              {s.people.filter((id) => id !== except).map((id) => <Chip key={id} person={graph.person(id)!} hrefOf={hrefOf} />)}
+            </div>
+            {can.families.includes(s.familyId) && <button className="link little" onClick={() => edit(s.id)}>Edit story</button>}
+          </details>
+        ))}
+      </div>
+    </>
+  );
+}

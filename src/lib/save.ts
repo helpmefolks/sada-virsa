@@ -1,7 +1,7 @@
 // The writes shared by the family, person and marriage actions. Call them inside a transaction.
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { db } from "@/db";
-import { event, marriage, parentChild, person } from "@/db/schema";
+import { event, marriage, parentChild, person, place } from "@/db/schema";
 import { Refused } from "./attempt";
 import type { LooseDate } from "./dates";
 import { leftOut, nameOf, type World } from "./world";
@@ -70,19 +70,31 @@ export async function marry(tx: Tx, userId: string, a: string, b: string) {
   return true;
 }
 
-// Dates live only in events. An empty date removes the event.
-export async function saveDate(
+// A place is only a name. The same name again means the same place.
+export async function savePlace(tx: Tx, userId: string, form: FormData, field: string) {
+  const name = text(form, field).replace(/\s+/g, " ");
+  if (!name) return null;
+  if (name.length > 120) throw new Refused("That place name is too long.");
+  const [known] = await tx.select({ id: place.id }).from(place).where(and(eq(sql`lower(${place.name})`, name.toLowerCase()), isNull(place.deletedAt))).limit(1);
+  if (known) return known.id;
+  const [made] = await tx.insert(place).values({ name, createdBy: userId }).returning({ id: place.id });
+  return made.id;
+}
+
+// When and where someone was born, died or married live only in events. With neither, the event goes.
+export async function saveMoment(
   tx: Tx,
   userId: string,
   owner: { personId: string } | { marriageId: string },
   type: "birth" | "death" | "marriage",
-  value: LooseDate | null,
+  date: LooseDate | null,
+  placeId: string | null,
 ) {
   const mine = "personId" in owner ? eq(event.personId, owner.personId) : eq(event.marriageId, owner.marriageId);
   const [existing] = await tx.select({ id: event.id }).from(event).where(and(mine, eq(event.type, type), isNull(event.deletedAt)));
-  const dates = value && { startDate: value.date, datePrecision: value.precision };
-  if (existing) await tx.update(event).set(dates ?? { deletedAt: new Date() }).where(eq(event.id, existing.id));
-  else if (dates) await tx.insert(event).values({ ...owner, type, ...dates, createdBy: userId });
+  const values = date || placeId ? { startDate: date?.date ?? null, datePrecision: date?.precision ?? ("exact" as const), placeId } : null;
+  if (existing) await tx.update(event).set(values ?? { deletedAt: new Date() }).where(eq(event.id, existing.id));
+  else if (values) await tx.insert(event).values({ ...owner, type, ...values, createdBy: userId });
 }
 
 export async function removeMarriages(tx: Tx, ids: string[]) {
