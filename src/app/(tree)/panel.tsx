@@ -14,7 +14,7 @@ import { type Family, familyName, type Graph, type Marriage, nameOf, onlyPortrai
 import { addFirstPerson, deleteFamily, updateFamily } from "@/app/family/actions";
 import { deleteMarriage, updateMarriage } from "@/app/family/marriage-actions";
 import { addRelative, erasePerson, removePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
-import { Everyone, Homes, Span, useGenerations } from "./everyone";
+import { FamilyScene, Homes, Span, useGenerations } from "./family-scene";
 import { Face, styleCount, styleOf } from "./face";
 import { Folk } from "./folk";
 import { Frame, Rings } from "./frame";
@@ -561,7 +561,7 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
 function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMode, full }: Parts & { family: Family; mode: Mode }) {
   const t = useT();
   const born = graph.people.filter((p) => p.homeFamilyId === family.id);
-  const { tree, rows } = useGenerations(graph, family.id);
+  const rows = useGenerations(graph, family.id);
   if (mode === "edit")
     return (
       <>
@@ -626,7 +626,7 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
   const history = historyOf(family.id, graph);
   return (
     <>
-      <Everyone {...{ family, tree, rows, hrefOf }}>{title}</Everyone>
+      <FamilyScene family={family}>{title}</FamilyScene>
       <div className="lede">
         <div>{words}</div>
         {deeds}

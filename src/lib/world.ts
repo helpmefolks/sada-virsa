@@ -59,8 +59,10 @@ export const familyName = ({ surname }: Pick<Family, "surname">, t: T) => t(/s$/
 
 export const nameOf = (p: Person) => p.currentName || p.birthName;
 
+// Brothers first, then sisters, the eldest first in each
 const bySibling = (a: Person, b: Person) =>
-  a.birthOrder && b.birthOrder ? a.birthOrder - b.birthOrder : (a.birth?.date ?? "9999").localeCompare(b.birth?.date ?? "9999");
+  Number(a.gender !== "male") - Number(b.gender !== "male") ||
+  (a.birthOrder && b.birthOrder ? a.birthOrder - b.birthOrder : (a.birth?.date ?? "9999").localeCompare(b.birth?.date ?? "9999"));
 
 export function connect(world: World) {
   const people = new Map(world.people.map((p) => [p.id, p]));

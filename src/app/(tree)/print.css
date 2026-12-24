@@ -1,4 +1,4 @@
-.printer { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-columns: 380px minmax(0, 1fr); background: #dfe5ee; }
+.printer { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-columns: 380px minmax(0, 1fr); background: #e9e2d5; }
 .printer aside { display: grid; align-content: start; gap: 20px; padding: 28px 34px; overflow: auto; background: var(--paper); box-shadow: 0 0 24px rgba(34, 48, 74, .2); }
 .printer h2 { margin: 0; font-size: 31px; line-height: 1.1; outline: none; }
 .printer aside small { display: block; line-height: 1.35; }

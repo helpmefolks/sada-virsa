@@ -1,3 +1,4 @@
+import { preconnect } from "react-dom";
 import { requireRights } from "@/lib/access";
 import { Shell } from "./shell";
 import "./sea.css";
@@ -6,6 +7,8 @@ import "./tree.css";
 // Loads every family this person may see, once. Moving between trees and the sea only changes the address, so nothing has to load again.
 export default async function TreeLayout({ children }: { children: React.ReactNode }) {
   const { user, admin, view: world, seen, linked, owners, accounts, editFamily, editPerson, editMarriage, addTo } = await requireRights();
+  // Photos come from another server, so the browser starts connecting to it early
+  if (world.photos.length) preconnect(new URL(world.photos[0].small).origin);
   const ids = (list: { id: string }[], allowed: (id: string) => boolean) => list.map((x) => x.id).filter(allowed);
   // An email is only needed to tell apart two accounts with the same name
   const label = (a: { name: string; email: string }) => (accounts.filter((x) => x.name === a.name).length > 1 ? `${a.name} (${a.email})` : a.name);

@@ -114,7 +114,9 @@
 .wed-tag a:hover > .bloom { transform: scale(1.1) rotate(30deg); }
 .wed-tag a:hover > .rings { transform: scale(1.1); }
 .wed-tag span { position: absolute; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); text-align: center; font-weight: 600; font-size: calc(12.5px * var(--k)); line-height: 1.05; white-space: nowrap; }
-.kid span { position: absolute; left: 9px; transform: translateY(-50%); font-weight: 500; font-size: calc(12.5px * var(--k)); line-height: 1; color: var(--deep); }
+/* Who they are to the couple above, on a little pale paper so the scenery does not run through it */
+.kid span { position: absolute; left: 7px; transform: translateY(-50%); padding: .3em .5em .12em; border-radius: 1em; font-weight: 600; font-size: calc(13.5px * var(--k)); line-height: 1; white-space: nowrap; color: var(--deep); background: rgba(255, 253, 244, .72); }
+.kid.in-law span { left: 0; transform: translate(-50%, -50%); }
 
 .knot button { transition: color .2s, background .2s; position: absolute; transform: translate(-50%, -50%); min-width: 18px; height: 18px; padding: 0; border: 0; border-radius: 20px; font-weight: 600; font-size: calc(14px * var(--k)); line-height: 1; white-space: nowrap; color: var(--deep); background: #fff; box-shadow: 0 0 0 1.600px var(--deep), 0 0 0 4.500px rgba(255, 255, 255, .55); }
 .knot button::before { content: ""; position: absolute; inset: -13px; }
@@ -209,12 +211,12 @@
 .cols .folks { margin-top: 0; }
 .folk h4 { margin: 0 0 9px; font-size: 16px; font-weight: 500; line-height: 1.2; color: var(--quiet); }
 .folk ul { display: flex; flex-wrap: wrap; gap: 16px 6px; list-style: none; margin: 0; padding: 0; }
-.folk li { width: 92px; text-align: center; line-height: 1.15; }
+.folk li { width: 88px; text-align: center; line-height: 1.15; }
 .folk a { display: block; color: var(--ink); text-decoration: none; }
 .folk .frame { width: 68px; height: 76px; margin-bottom: 7px; }
-.folk a:hover .frame, .everyone a:hover .frame, .homes a:hover .frame { transform: scale(1.08); }
+.folk a:hover .frame, .homes a:hover .frame { transform: scale(1.08); }
 .folk b { display: block; font-weight: 600; font-size: 16.5px; overflow-wrap: anywhere; }
-.folk a:hover b, .everyone a:hover span, .homes a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.folk a:hover b, .homes a:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .folk span { display: block; margin: 2px -10px 0; font-size: 15px; color: var(--quiet); }
 .folk span a { display: inline; color: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
 .into { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; margin: 18px 0 0; }
@@ -231,13 +233,11 @@
 .panel footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 30px; }
 .panel > form { margin-bottom: 18px; }
 .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.remember { margin-top: 34px; padding: 22px 24px 24px; border-radius: 14px; background: color-mix(in srgb, var(--deep) 8%, var(--paper)); }
+.remember { margin-top: 34px; padding: 22px 18px 24px; border-radius: 14px; background: color-mix(in srgb, var(--deep) 8%, var(--paper)); }
 .remember h3 { margin: 0 0 14px; }
-.remember div { display: flex; flex-wrap: wrap; gap: 10px; }
+.remember div { display: flex; flex-wrap: wrap; gap: 10px 8px; }
 
 .panel.full { position: fixed; inset: 0; width: min(1080px, calc(100% - 56px)); height: min(880px, calc(100% - 48px)); max-width: none; max-height: none; margin: auto; padding: 0 48px 48px; border: 0; border-radius: 20px; color: var(--ink); box-shadow: 0 16px 60px rgba(34, 48, 74, .4); animation: rise .25s cubic-bezier(.2, .8, .2, 1); }
-/* A family has the most to show, so it takes nearly the whole screen */
-.panel.full:has(.everyone) { width: calc(100% - 40px); height: calc(100% - 32px); }
 .panel.full::backdrop { background: rgba(34, 48, 74, .45); }
 @keyframes rise { from { opacity: 0; transform: translateY(34px) scale(.97); } }
 .full header { margin: 0 -48px 28px; padding: 92px 48px 0; gap: 26px; }
@@ -255,36 +255,23 @@
 .panel .lede footer { flex: none; margin: 0; font-size: 17px; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; }
 .full .journey { margin-bottom: 38px; }
+.full .album + h3 { margin-top: 38px; }
 .album + .cols { margin-top: 38px; }
 .ends { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 20px; }
 .ends .question { margin-top: 34px; }
-/* Everyone on the family's own hills, the eldest far away at the back */
-.full .everyone { display: block; padding: 0; overflow: hidden; }
-.full .everyone .scene-strip, .full .everyone .scene-strip svg { height: 270px; }
-.full .everyone .scene-strip svg { width: max(100%, 1900px); }
-.full .everyone .title-on { position: relative; max-width: 74%; min-height: 160px; padding: 34px 48px 20px; }
-.full .everyone p { color: var(--ink); font-size: 18px; }
-.full .everyone .hillside { position: relative; padding: 0; }
-.slope { position: absolute; inset: 0 0 0; border-radius: 50% 50% 0 0 / 38px 38px 0 0; }
-.slope:nth-child(even) { border-radius: 70% 30% 0 0 / 44px 30px 0 0; }
-.across { position: relative; overflow-x: auto; overflow-y: hidden; padding: 0 28px; }
-/* As wide as the window, but never so narrow that names meet, nor so wide that couples drift apart */
-.stand { position: relative; width: clamp(var(--wide) * 74px, 100%, var(--wide) * 132px); margin: 0 auto; }
-.stand svg:not(.frame) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.stand path { vector-effect: non-scaling-stroke; }
-.stand > svg path { fill: none; stroke: var(--deep); stroke-width: 1.8; stroke-linejoin: round; }
-.stand > svg .apart { stroke-dasharray: 2 6; }
-.stand > i { position: absolute; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: #f5a81c; box-shadow: 0 0 0 2.5px #fff, 0 1px 4px 2px rgba(34, 48, 74, .3); }
-.stand > div { position: absolute; }
-.stand a { position: absolute; left: -37px; width: 74px; }
-.stand a, .homes a { text-align: center; font-size: 14.5px; font-weight: 600; line-height: 1.1; color: var(--ink); text-decoration: none; }
-.stand .frame { width: 60px; height: 67px; margin-bottom: 4px; }
-.stand a span { width: fit-content; min-width: 100%; white-space: nowrap; }
-.stand a span, .homes a span { display: block; overflow-wrap: anywhere; }
+/* The family's own land */
+.full .homeland { align-items: flex-start; min-height: 260px; padding: 34px 48px 22px; }
+.full .homeland .scene-strip { height: 100%; overflow: hidden; }
+/* Wider than the window, which moves its big tree away from the name */
+.full .homeland .scene-strip svg { width: 122%; height: 100%; }
+.full .homeland > div:not(.scene-strip) { flex: none; position: relative; padding: 0; }
+.full .homeland p { color: var(--ink); font-size: 18px; }
+.homes a { text-align: center; font-size: 14.5px; font-weight: 600; line-height: 1.1; color: var(--ink); text-decoration: none; }
+.homes a span { display: block; overflow-wrap: anywhere; }
 .homes { display: flex; flex-wrap: wrap; gap: 16px 34px; list-style: none; margin: 14px 0 0; padding: 0; }
 .homes li > div { display: flex; flex-wrap: wrap; gap: 8px 4px; margin-top: 8px; }
 .homes a { width: 66px; font-size: 14.5px; font-weight: 500; }
-.homes .frame { width: 48px; height: 54px; margin-bottom: 4px; }
+.homes .frame { width: 48px; height: 54px; margin-bottom: 7px; }
 .cols > div > h3:first-child { margin-top: 0; }
 .full > h2, .full > form, .full > .link, .full > footer, .full > p, .full > .owners { width: min(560px, 100%); margin-left: auto; margin-right: auto; }
 .full > .link { display: block; }
@@ -318,19 +305,17 @@
 .life b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .life b a { color: var(--ink); }
 .life p { margin: 4px 0 0; white-space: pre-line; line-height: 1.35; }
-/* A photo as a print, a little crooked, with its words written underneath. The oldest have yellowed until they are opened. */
-.shot { display: block; width: fit-content; max-width: 250px; margin-top: 11px; padding: 8px 8px 7px; font-weight: 400; line-height: 1.2; color: var(--ink); text-decoration: none; background: #fff; box-shadow: 0 0 0 1px rgba(34, 48, 74, .06), 0 3px 9px rgba(34, 48, 74, .26); rotate: -1.1deg; transition: rotate .2s, scale .2s; }
-.shot:nth-child(even) { rotate: 1.2deg; }
-.shot:nth-child(3n) { rotate: -.5deg; }
-.shot:hover { rotate: 0deg; scale: 1.03; }
-.shot.old { background: #fbf2dc; }
-.shot.old img { filter: sepia(.45) saturate(.85); }
-.shot img { display: block; max-width: 100%; max-height: 260px; }
+/* A photo just as it is, with its words underneath in handwriting */
+.shot { display: block; width: fit-content; max-width: 100%; margin-top: 11px; font-weight: 400; line-height: 1.2; color: var(--ink); text-decoration: none; }
+.shot:hover img { filter: brightness(1.05); }
+.shot img { display: block; max-width: 100%; border-radius: 4px; transition: filter .2s; }
 .shot span { display: block; margin-top: 7px; font: 400 17px/1.2 var(--font-hand), var(--font-body-pa), cursive; text-align: center; overflow-wrap: anywhere; }
-.album { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; padding: 4px; }
-.album .shot { max-width: 100%; margin: 0; }
-.album .shot img { height: 200px; max-height: none; width: auto; object-fit: cover; }
-.rest { display: grid; align-content: center; justify-items: center; gap: 9px; width: 150px; height: 216px; font-weight: 600; color: var(--deep); background: color-mix(in srgb, var(--deep) 9%, var(--paper)); border-radius: 6px; text-decoration: none; }
+/* In columns, so tall and wide photos sit close without being cut */
+.album { columns: 290px; column-gap: 18px; margin-bottom: -18px; }
+.album > * { break-inside: avoid; }
+.album .shot { width: auto; margin: 0; padding-bottom: 18px; }
+.album .shot img { width: 100%; }
+.rest { display: grid; align-content: center; justify-items: center; gap: 9px; height: 150px; margin-bottom: 18px; font-weight: 600; color: var(--deep); background: color-mix(in srgb, var(--deep) 9%, var(--paper)); border-radius: 6px; text-decoration: none; }
 .rest svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transition: transform .2s; }
 .rest:hover { background: color-mix(in srgb, var(--deep) 16%, var(--paper)); }
 .rest:hover svg { transform: scale(1.15); }
@@ -340,16 +325,14 @@
 .all-photos .shut { display: block; position: sticky; z-index: 1; top: 0; height: 38px; margin: 0 -10px -54px auto; padding: 8px 16px 5px; border-radius: 20px; translate: 0 16px; }
 .all-photos h2 { margin: 0; padding: 34px 90px 0 0; font-size: 36px; line-height: 1.05; overflow-wrap: anywhere; }
 .all-photos p { margin: 4px 0 24px; color: var(--quiet); }
-/* As narrow as the photo, however long its words are */
-.album .shot span { width: 0; min-width: 100%; }
 .shots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 9px; }
-.shots .shot { margin: 0; padding: 6px; }
-.shots .shot img { max-height: 130px; }
+.shots .shot { margin: 0; }
+.shots .shot img { max-height: 230px; }
 .shots .shot span { display: none; }
 .deeds { display: flex; gap: 18px; }
-.glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
-.glance .shot { width: auto; margin: 0; padding: 5px 5px 12px; }
-.glance .shot img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.glance { columns: 2; column-gap: 8px; margin: 18px 0 10px; }
+.glance .shot { width: auto; margin: 0; padding-bottom: 8px; break-inside: avoid; }
+.glance .shot img { width: 100%; }
 .glance .shot span { display: none; }
 .tales { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 14px; }
 .tale { padding: 6px 20px 4px; border-radius: 14px; background: color-mix(in srgb, var(--deep) 6%, var(--paper)); }
@@ -374,20 +357,29 @@
 .owners span { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .owners small { font-size: 15px; font-weight: 400; color: var(--quiet); }
 .picked { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.picked li { display: flex; align-items: center; padding: 5px 4px 3px 14px; border: 1.5px solid #8b97ab; border-radius: 22px; background: #fff; }
+.picked li { display: flex; align-items: center; padding: 5px 4px 3px 14px; border: 1.5px solid var(--edge); border-radius: 22px; background: #fff; }
 .picked button { width: 32px; height: 32px; padding: 0; border: 0; background: none; font-size: 21px; line-height: 1; color: var(--quiet); }
 .picked button:hover { color: var(--ink); }
 
-.view { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 10px; border: 0; color: #fff; background: rgba(27, 37, 70, .95); overflow: auto; animation: appear .25s; }
+.view { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--ink); background: #33281e; overflow: hidden auto; touch-action: pan-y pinch-zoom; animation: appear .25s; }
 .view::backdrop { background: none; }
+.haze { position: fixed; z-index: -1; inset: -60px; background: center / cover; filter: blur(34px) sepia(.35) brightness(.62); }
 .view .shut { position: fixed; z-index: 1; right: 18px; top: 18px; height: 38px; padding: 8px 16px 5px; border-radius: 20px; }
-/* The photo takes all the room that its words leave */
-.view figure { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; margin: 0; text-align: center; }
-.view figure > img { flex: 1 1 0; min-height: 55%; max-width: 100%; object-fit: contain; border-radius: 4px; }
-.view figcaption { font-size: 18px; line-height: 1.25; }
-.view figcaption p { margin: 0; font-size: 15.5px; color: #c9d2e8; }
-.view figure a, .view figure .link { color: #fff; }
-.view .chips { justify-content: center; margin: 0; }
+.view figure { display: flex; height: 100%; margin: 0; }
+.sight { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.sight > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.turn { position: absolute; left: 18px; top: calc(50% - 24px); display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+.turn.next { left: auto; right: 18px; }
+.turn svg { width: 22px; margin-left: -3px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.turn.next svg { margin: 0 -3px 0 0; transform: scaleX(-1); }
+/* What is known about it, on paper beside it */
+.view figcaption { flex: none; width: 320px; padding: 84px 28px 28px; background: var(--paper); box-shadow: 0 0 26px rgba(40, 28, 16, .4); overflow: auto; overflow-wrap: anywhere; }
+.view figcaption > b { display: block; margin-bottom: 8px; font: 400 27px/1.25 var(--font-hand), var(--font-body-pa), cursive; }
+.view figcaption p { margin: 0; line-height: 1.35; color: var(--quiet); }
+.view h3 { margin: 26px 0 12px; font: 400 21px/1.2 var(--font-display), var(--font-display-pa), serif; color: var(--deep); }
+.view .chips { display: grid; gap: 12px; margin: 0; }
+.view figcaption .link { margin-top: 26px; }
+.view figcaption .link:first-child { margin-top: 0; }
 .view .sheet { margin: 52px auto 24px; width: min(460px, 100%); color: var(--ink); }
 .view .sheet h2 { margin: 0 0 16px; font-size: 31px; }
 .view .sheet form { margin-bottom: 18px; }
@@ -420,8 +412,12 @@
   .panel header > .frame, .panel header .portrait .frame { width: 94px; height: 105px; }
   .panel header > div:last-child { padding-top: 62px; }
   .panel h2 { font-size: 27px; }
+  .folk ul { gap: 16px 5px; }
+  .folk li { width: 78px; }
+  /* Little of the tree is left above a panel, so only what is needed stays over it */
+  .tree:has(> .panel:not(.full)) :is(.corner .languages, .corner .find, .title small) { display: none; }
   .scene-strip, .scene-strip svg { height: 112px; }
-  .panel.full, .panel.full:has(.everyone) { width: 100%; height: 100%; padding: 0 20px 40px; border-radius: 0; }
+  .panel.full { width: 100%; height: 100%; padding: 0 20px 40px; border-radius: 0; }
   .full header { margin: 0 -20px 18px; padding: 70px 20px 0; gap: 16px; }
   .full header > .frame, .full header .portrait .frame { width: 112px; height: 125px; }
   .full header > div:last-child { padding-top: 78px; }
@@ -431,20 +427,26 @@
   .lede { display: block; margin-bottom: 26px; font-size: 17.5px; }
   .lede .bio { font-size: 19px; }
   .panel .lede footer { margin-top: 18px; }
-  .album { gap: 14px; }
-  .album .shot img { height: 96px; }
-  .rest { width: 110px; height: 112px; }
+  /* The latest across the whole screen, the others two by two */
+  .album { columns: 2; column-gap: 10px; }
+  .album .shot:first-child { column-span: all; }
+  .rest { height: 112px; }
   .all-photos { width: 100%; height: 100%; border-radius: 0; }
   .all-photos > div { padding: 0 20px 40px; }
   .all-photos h2 { font-size: 29px; }
-  .full .everyone .scene-strip, .full .everyone .scene-strip svg { height: 220px; }
-  .full .everyone .scene-strip { overflow: hidden; }
-  .full .everyone .scene-strip svg { width: 1018px; }
-  .full .everyone .title-on { max-width: none; min-height: 126px; padding: 54px 20px 18px; }
-  .across { padding: 0 8px; }
   .also { left: 14px; bottom: 16px; max-width: calc(100% - 84px); }
+  .full .homeland { min-height: 220px; padding: 54px 20px 16px; }
+  .full .homeland .scene-strip svg { width: 1020px; margin-left: -505px; }
   .panel .two { padding-top: 34px; }
-  .view { padding: 6px; }
+  /* Below the photo instead */
+  .view figure { flex-direction: column; }
+  .view figcaption { width: auto; max-height: 45%; padding: 18px 20px 20px; border-radius: 18px 18px 0 0; }
+  .view figcaption > b { margin-bottom: 4px; font-size: 23px; }
+  .view h3 { margin: 14px 0 9px; font-size: 19px; }
+  .view .chips { display: flex; gap: 8px 20px; }
+  .view figcaption .link { margin-top: 14px; }
+  .turn { left: 10px; width: 44px; height: 44px; }
+  .turn.next { right: 10px; }
 }
 @keyframes slide-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {

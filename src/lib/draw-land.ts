@@ -74,8 +74,6 @@ export const landscapeDefs = Object.entries(LAND).map(([f, l]) => `<linearGradie
   '<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="26"/></filter>';
 export const sky = (f: Landscape) => `linear-gradient(${LAND[f].sky[0]},${LAND[f].sky[1]} 62%)`;
 
-// One colour for each hill, from pale and far to strong and near
-export const hills = (f: Landscape, n: number) => Array.from({ length: n }, (_, i) => blend(LAND[f].far, LAND[f].near, n > 1 ? .2 + (.7 * i) / (n - 1) : .5));
 export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {
   const l = LAND[f], g = h * .56, mid = blend(l.far, l.near, .45), k = h / 185;
   const put = (n: string, x: number, y: number, s: number, c: string) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${s})">${SHAPES[n]()}</g>`;

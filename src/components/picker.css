@@ -2,7 +2,7 @@
 .picker { position: relative; font-weight: 400; }
 .picker ul { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 5px); max-height: 304px; margin: 0; padding: 6px; overflow: auto; overscroll-behavior: contain; list-style: none; color: var(--ink); background: #fff; border-radius: 10px; box-shadow: 0 0 0 1.5px var(--line), 0 10px 28px rgba(34, 48, 74, .25); scroll-margin-bottom: 16px; }
 .picker li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 10px; border-radius: 7px; line-height: 1.2; cursor: pointer; }
-.picker li[aria-selected="true"] { background: #e6edf5; }
+.picker li[aria-selected="true"] { background: #f5eddc; }
 .picker li > .frame { width: 36px; height: 40px; margin: 0; }
 .picker li > img { width: 36px; height: 36px; border-radius: 50%; }
 .picker li > span { min-width: 0; overflow-wrap: anywhere; }

@@ -74,6 +74,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
         ? { kind: "family", family }
         : null;
   const photo = graph.photo(params.get("photo"));
+  const album = !target ? [] : target.kind === "person" ? graph.albumOf(target.person.id) : target.kind === "marriage" ? graph.photosOf(target.marriage.a, target.marriage.b) : graph.familyPhotos(target.family.id);
   const targetId = person?.id ?? marriage?.id ?? (target ? "family" : null);
 
   const full = params.has("full");
@@ -259,11 +260,11 @@ export function Tree({ familyId, graph, you, can }: Props) {
       )}
       {target && full && params.has("album") && (
         <AlbumView
-          photos={target.kind === "person" ? graph.albumOf(target.person.id) : target.kind === "marriage" ? graph.photosOf(target.marriage.a, target.marriage.b) : graph.familyPhotos(target.family.id)}
+          photos={album}
           title={target.kind === "person" ? nameOf(target.person) : target.kind === "marriage" ? listOf([target.marriage.a, target.marriage.b].map((id) => nameOf(graph.person(id)!)), t) : familyName(target.family, t)}
         />
       )}
-      {photo && <PhotoView key={photo.id} {...{ photo, graph, can, hrefOf }} />}
+      {photo && <PhotoView {...{ photo, photos: album, graph, can, hrefOf }} />}
     </div>
   );
 }
@@ -361,6 +362,20 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
   };
   const window = (d: Layout["doors"][0], near: string) => ({ graph, familyId: d.familyId, here: canOpen(d.familyId) ? () => openHere(d.familyId, near) : undefined });
 
+  // Whoever married a son or daughter shown here stands beside them, with no line of their own to say who they are
+  const children = new Set(tree.unions.flatMap((u) => u.kids));
+  const inLaws = new Map<string, string>(); // and the son or daughter they married
+  for (const u of tree.unions)
+    if (u.b && u.marriage && u.marriage.status !== "divorced" && u.shape !== "far")
+      for (const [id, child] of [[u.a, u.b], [u.b, u.a]])
+        if (children.has(child) && !children.has(id) && /^(fe)?male$/.test(graph.person(id)!.gender ?? "")) inLaws.set(id, child);
+  for (const [id, child] of inLaws)
+    marks.push(
+      <div key={`${id}l`} className={`spot kid in-law${on(id, child)}`} style={{ ...tint(child), ...shift(at[id].x, at[id].y - 11) }}>
+        <span>{t(graph.person(id)!.gender === "male" ? "Son-in-law" : "Daughter-in-law")}</span>
+      </div>,
+    );
+
   for (const u of tree.unions) {
     const { key } = u;
     const color = tint(u.kids[0] ?? (u.b && u.a && !also.includes(graph.person(u.a)?.homeFamilyId ?? "") ? null : u.a));
@@ -453,8 +468,9 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
   for (const d of tree.doors)
     if (d.place === "up" && at[d.at]) {
       const { x, y } = at[d.at];
-      wires.push(<path key={d.key} className={`thread${on(d.at)}`} d={`M${x} ${y - 20}V${y}`} />);
-      marks.push(<Door key={d.key} {...window(d, d.at)} x={x} y={y - 44} lit={on(d.at)} note={t("Birth family")} up />);
+      const named = inLaws.has(d.at); // the word stands where the short line would be
+      if (!named) wires.push(<path key={d.key} className={`thread${on(d.at)}`} d={`M${x} ${y - 20}V${y}`} />);
+      marks.push(<Door key={d.key} {...window(d, d.at)} x={x} y={y - (named ? 52 : 44)} lit={on(d.at)} note={t("Birth family")} up />);
     }
 
   // The first story about each person

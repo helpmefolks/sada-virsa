@@ -89,16 +89,27 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   let now: View = { x: 0, y: 0, s: 1 };
   let stop = () => {};
   let words = ""; // how much larger the names are
+  let rest = 0;
+  const moving = () => stage.querySelectorAll<HTMLElement>(":scope > .world, :scope > .land:not([data-left]) > svg");
   const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 } : { l: 26, r: 26, t: 34, b: 26 });
+  // The size of the names and how much is said under them. Everyone is drawn again with it, so it waits until the view rests.
+  const fit = () => {
+    const k = (Math.round(clamp(0.86 / now.s, 1, 1.25) * 20) / 20).toString();
+    if (k !== words) stage.style.setProperty("--k", (words = k));
+    stage.toggleAttribute("data-far", now.s < 0.42);
+    stage.toggleAttribute("data-near", now.s >= 0.58);
+  };
   const set = (v: View) => {
     now = v;
     const view = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
-    for (const el of stage.querySelectorAll<HTMLElement>(":scope > .world, :scope > .land:not([data-left]) > svg")) el.style.transform = view;
-    // In small steps, because every name changes size with it
-    const k = (Math.round(clamp(0.86 / v.s, 1, 1.25) * 20) / 20).toString();
-    if (k !== words) stage.style.setProperty("--k", (words = k));
-    stage.toggleAttribute("data-far", v.s < 0.42);
-    stage.toggleAttribute("data-near", v.s >= 0.58);
+    // While they move, the browser keeps them as ready pictures instead of painting everything again. At rest they are painted sharp.
+    for (const el of moving()) Object.assign(el.style, { transform: view, willChange: "transform" });
+    clearTimeout(rest);
+    rest = window.setTimeout(() => {
+      moving().forEach((el) => (el.style.willChange = ""));
+      fit();
+    }, 150);
+    if (!words) fit();
   };
   const held = ({ x, y, s }: View) => {
     const l = tree();
@@ -241,6 +252,6 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   }, on);
   addEventListener("resize", () => set(held(now)), on);
 
-  return { home, settle, show, around, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };
+  return { home, settle, show, around, zoomBy, view: () => now, end: () => { stop(); clearTimeout(rest); off.abort(); } };
 }
 export type Camera = ReturnType<typeof createCamera>;
