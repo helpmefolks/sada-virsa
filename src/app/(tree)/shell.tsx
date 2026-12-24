@@ -4,7 +4,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { landscapeDefs } from "@/lib/draw-land";
 import { connect, type World } from "@/lib/world";
+import { layout } from "@/lib/layout";
+import { Dock } from "./dock";
 import { FrameDefs } from "./frame";
+import { Help } from "./help";
 import { Peek } from "./peek";
 import { Sea } from "./sea";
 import { type Can, Tree } from "./tree";
@@ -48,7 +51,17 @@ export function Shell({ world, you, can, admin, children }: Props) {
     else if (trail.current.at(-2) === here) trail.current.pop();
     else if (trail.current.at(-1) !== here) trail.current.push(here);
   }, [here]);
+  // Where the guide was opened from, so it can go back there
+  const before = useRef("/");
+  useEffect(() => {
+    if (path !== "/help") before.current = path;
+  }, [path]);
   const back = () => go(trail.current.length > 1 ? `/family/${trail.current.at(-2)}` : "/");
+  const own = you && graph.familyOf(you);
+  // Someone in the tree that is open is shown there, and anyone else in their own family's
+  const hrefOf = (id: string) => `/family/${here && graph.family(here) && layout(graph, here, new Set()).at[id] ? here : graph.familyOf(id)}?person=${id}`;
+  const dock = <Dock {...{ graph, admin, own, path, hrefOf }} />;
+  if (path === "/help") return <>{dock}<Help admin={admin} owner={can.edit.length > 0 || can.families.length > 0} leave={() => go(before.current)} /></>;
   if (here !== null && !graph.family(here)) return children;
 
   const treeId = here ?? (from && graph.family(from) ? from : null);
@@ -60,8 +73,9 @@ export function Shell({ world, you, can, admin, children }: Props) {
       <FrameDefs />
       {treeId && <Tree familyId={treeId} {...{ graph, you, can, back }} />}
       {(here === null || from === null) && (
-        <Sea graph={graph} admin={admin} own={you && graph.familyOf(you)} familyId={treeId} phase={here !== null ? "leaving" : treeId ? "arriving" : "still"} done={() => setNow({ here })} />
+        <Sea graph={graph} admin={admin} own={own} familyId={treeId} phase={here !== null ? "leaving" : treeId ? "arriving" : "still"} done={() => setNow({ here })} />
       )}
+      {dock}
       <Peek />
       {children}
     </>

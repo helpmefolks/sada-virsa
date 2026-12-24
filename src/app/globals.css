@@ -57,14 +57,14 @@ select { appearance: none; padding-right: 34px; cursor: pointer; background: #ff
   option::checkmark { display: none; }
 }
 button { font: inherit; font-weight: 600; cursor: pointer; }
-.button { display: inline-block; text-decoration: none; font-weight: 600; padding: 12px 20px 9px; color: #fff; background: var(--deep); border: 0; border-radius: 24px; }
+.button { display: inline-block; min-height: 48px; text-decoration: none; font-weight: 600; padding: 12px 20px 9px; color: #fff; background: var(--deep); border: 0; border-radius: 24px; }
 .button:hover { background: var(--ink); }
 .light { color: var(--deep); background: none; box-shadow: inset 0 0 0 1.5px var(--deep); }
 .light:hover { color: #fff; background: var(--deep); }
 .button, .link, .pill, .choices span { transition: background-color .15s, color .15s; }
 .pill { font-weight: 600; color: var(--ink); background: #fff; border: 0; text-decoration: none; box-shadow: 0 2px 8px rgba(34, 48, 74, .2); }
 .pill:hover { color: #fff; background: var(--ink); }
-.back { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 50%; }
+.back { display: grid; place-items: center; flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; }
 .back svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .place > .back { position: absolute; left: 20px; top: 20px; }
 button:disabled { opacity: .7; cursor: default; }
@@ -104,7 +104,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choices label { position: relative; }
 .choices input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.choices span { display: block; padding: 9px 16px 7px; font-weight: 500; border: 1.5px solid var(--edge); border-radius: 22px; background: #fff; }
+.choices span { display: block; min-height: 46px; padding: 11px 17px 8px; font-weight: 500; border: 1.5px solid var(--edge); border-radius: 22px; background: #fff; }
 .choices label:hover span { border-color: var(--deep); }
 .choices input:checked + span { color: #fff; background: var(--deep); border-color: var(--deep); }
 .choices input:focus-visible + span, .landscapes input:focus-visible + img { outline: 3px solid var(--ink); outline-offset: 3px; }

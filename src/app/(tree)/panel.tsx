@@ -32,6 +32,7 @@ import { type Ask, Question } from "./question";
 import { Related } from "./related";
 import { Stories } from "./stories";
 import { bothPhotos, ThenNow } from "./then-now";
+import { type Tile, Tiles } from "./tiles";
 import type { Can } from "./tree";
 
 export type Target = { kind: "person"; person: Person } | { kind: "marriage"; marriage: Marriage } | { kind: "family"; family: Family };
@@ -47,6 +48,7 @@ type Props = {
   openHere: (familyId: string, near?: string) => void;
   canOpen: (familyId: string) => boolean;
   unfold: (id: string) => void;
+  print?: () => void; // not while the tree is still empty
   trace: (ids: string[] | null) => void; // lights up a line of people in the tree
 };
 // Reading, or the form that is open: "event", "photo" and "story" add one, "event:id" and "story:id" change it
@@ -116,7 +118,7 @@ export function Panel(props: Props) {
       )}
       {target.kind === "person" && mode === "add" && (
         <>
-          <h2 tabIndex={-1}>{t("Add a relative")}</h2>
+          <h2 tabIndex={-1}>{t("Add family member")}</h2>
           <RelativeForm
             key={target.person.id}
             action={addRelative.bind(null, target.person.id)}
@@ -287,11 +289,20 @@ function ReadPerson({ person, addPhotos, graph, familyId, you, can, hrefOf, wedd
   );
   const into = other && <Into family={other} note={t("Where {name} was born", { name: first })} here={canOpen(other.id) ? () => openHere(other.id, person.id) : undefined} />;
   const deeds = (
-    <footer>
-      {mayEdit && <button className="button light" onClick={() => setMode("edit")}>{t("Edit {name}", { name: first })}</button>}
-      {mayEdit && <button className="button light" onClick={() => setMode("add")}>{t("Add a relative")}</button>}
-      <button className="link" onClick={() => setMode("kin")}>{t("How are we related?")}</button>
-    </footer>
+    <Tiles
+      tiles={[
+        ...(mayEdit
+          ? ([
+              { icon: "person", label: t("Add family member"), act: () => setMode("add") },
+              { icon: "photo", label: t("Add photo"), act: () => setMode("photo") },
+              { icon: "edit", label: t("Edit details"), act: () => setMode("edit") },
+              { icon: "story", label: t("Tell a story"), act: () => setMode("story") },
+              { icon: "event", label: t("Add an event"), act: () => setMode("event") },
+            ] satisfies Tile[])
+          : []),
+        { icon: "kin", label: t("How are we related?"), act: () => setMode("kin") },
+      ]}
+    />
   );
   const question = mayEdit && <Question key={person.id} person={person} graph={graph} open={answer} />;
   return (
@@ -319,8 +330,8 @@ function ReadPerson({ person, addPhotos, graph, familyId, you, can, hrefOf, wedd
         <>
           <div className="lede">
             <div>{words}</div>
-            {deeds}
           </div>
+          {deeds}
           <Album photos={photos} />
           {life.places.length > 0 && <h3>{t("Places")}</h3>}
           {life.places.length > 0 && <Journey places={life.places} />}
@@ -349,11 +360,11 @@ function ReadPerson({ person, addPhotos, graph, familyId, you, can, hrefOf, wedd
       ) : (
         <>
           {words}
+          {deeds}
           <Glance photos={photos} />
           <More href={`${hrefOf(person.id)}&full`} about={first} photos={photos.length} stories={stories.length} events={events.length} also={both && t("Then and now")} />
           {people}
           {into}
-          {deeds}
           {question}
         </>
       )}
@@ -519,6 +530,15 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
   const about = (
     <>
       {(m.date || m.place) && <p>{t("Married {when}.", { when: whenWhere(t, m.date, m.place) })}</p>}
+      {mayEdit && (
+        <Tiles
+          tiles={[
+            { icon: "edit", label: t("Edit marriage"), act: () => setMode("edit") },
+            { icon: "photo", label: t("Add photo"), act: () => setMode("photo") },
+            { icon: "story", label: t("Tell a story"), act: () => setMode("story") },
+          ]}
+        />
+      )}
       {!full && <Glance photos={photos} />}
       {!full && <More href={`${wedding(m.id)}&full`} about={t("them")} photos={photos.length} stories={stories.length} events={0} />}
       <div className="folks">
@@ -526,11 +546,6 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
         <Folk title={t("Children")} people={children.map((p) => ({ person: p, note: lifespan(p, t) }))} hrefOf={hrefOf} />
       </div>
       {homes.map((f) => <Into key={f.id} family={f} note={t("Joined by this marriage")} here={canOpen(f.id) ? () => openHere(f.id, m.a) : undefined} />)}
-      {mayEdit && (
-        <footer>
-          <button className="button light" onClick={() => setMode("edit")}>{t("Edit marriage")}</button>
-        </footer>
-      )}
     </>
   );
   return (
@@ -561,7 +576,7 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
   );
 }
 
-function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMode, full }: Parts & { family: Family; mode: Mode }) {
+function FamilyPanel({ family, print, addPhotos, mode, graph, can, hrefOf, land, setMode, full }: Parts & { family: Family; mode: Mode }) {
   const t = useT();
   const born = graph.people.filter((p) => p.homeFamilyId === family.id);
   const rows = useGenerations(graph, family.id);
@@ -607,12 +622,19 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
       <LookedAfter family={family} can={can} />
     </>
   );
-  const deeds = mayEdit && (
-    <footer>
-      <button className="button light" onClick={() => setMode("edit")}>{t("Edit family")}</button>
-      <button className="link" onClick={() => setMode("owners")}>{t("Manage owners")}</button>
-    </footer>
-  );
+  const tiles: Tile[] = [
+    ...(mayEdit
+      ? ([
+          { icon: "photo", label: t("Add photo"), act: () => setMode("photo") },
+          { icon: "story", label: t("Tell a story"), act: () => setMode("story") },
+          { icon: "event", label: t("Add an event"), act: () => setMode("event") },
+          { icon: "edit", label: t("Edit family"), act: () => setMode("edit") },
+          { icon: "owners", label: t("Who can edit"), act: () => setMode("owners") },
+        ] satisfies Tile[])
+      : []),
+    ...(print ? [{ icon: "print", label: t("Print the tree"), act: print } satisfies Tile] : []),
+  ];
+  const deeds = tiles.length > 0 && <Tiles tiles={tiles} />;
   if (!full)
     return (
       <>
@@ -621,9 +643,9 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
           <div>{title}</div>
         </header>
         {words}
+        {deeds}
         <Glance photos={photos} />
         <More href={`/family/${family.id}?about&full`} about={t("the family")} photos={photos.length} stories={stories.length} events={events.length} />
-        {deeds}
       </>
     );
   const history = historyOf(family.id, graph);
@@ -632,8 +654,8 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
       <FamilyScene family={family}>{title}</FamilyScene>
       <div className="lede">
         <div>{words}</div>
-        {deeds}
       </div>
+      {deeds}
       <Album photos={photos} />
       <div className={history.length ? "cols" : undefined}>
         {history.length > 0 && (

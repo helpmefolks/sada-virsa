@@ -10,7 +10,6 @@
 /* The title and buttons stay while the sea moves under them */
 .ocean > header { position: absolute; inset: 0 0 auto; height: 104px; pointer-events: none; animation: appear .5s; }
 .ocean > header::before { content: ""; position: absolute; inset: 0 14px 0 0; background: linear-gradient(var(--far) 45%, transparent); }
-.ocean > header > .corner { pointer-events: auto; }
 .ocean[inert] > header { opacity: 0; transition: opacity .3s; }
 .ocean h1 { position: absolute; left: 34px; top: 22px; margin: 0; font-size: 46px; line-height: 1; color: var(--deep); }
 .ocean h1 small { display: block; margin-top: -4px; padding-left: 3px; font: 600 17px/1.2 var(--font-body), var(--font-body-pa), serif; color: var(--ink); }
@@ -30,7 +29,7 @@
 .isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 var(--fit)/1 var(--font-display), var(--font-display-pa), serif; color: var(--deep); }
 .isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px var(--mist), 0 0 4px var(--mist), 0 0 8px var(--mist); }
 .small b { bottom: auto; top: calc(100% + 3px); font-size: 17px; text-shadow: 0 0 4px var(--mist), 0 0 4px var(--mist), 0 0 8px var(--mist); }
-.small small { top: calc(100% + 22px); font-size: 13.5px; }
+.small small { top: calc(100% + 22px); font-size: 14.5px; }
 /* Where the family comes from */
 .from { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; font-size: .87em; opacity: .8; }
 .from svg { flex: none; width: 8px; height: 11px; margin-top: -3px; fill: currentColor; fill-rule: evenodd; }
@@ -44,7 +43,7 @@
 
 .crossing { position: absolute; display: flex; gap: 6px; transform: translate(-50%, -50%); transition: opacity .3s; }
 .crossing a { text-align: center; text-decoration: none; color: var(--ink); }
-.crossing b { display: block; margin-top: 5px; font-size: 14.5px; font-weight: 600; line-height: 1.1; white-space: nowrap; text-shadow: 0 0 3px var(--mist), 0 0 3px var(--mist), 0 0 6px var(--mist); }
+.crossing b { display: block; margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.1; white-space: nowrap; text-shadow: 0 0 3px var(--mist), 0 0 3px var(--mist), 0 0 6px var(--mist); }
 .crossing a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .faces { display: flex; justify-content: center; }
 .faces .frame { width: 44px; height: 49px; margin: 0 -1px; }
@@ -59,22 +58,18 @@
 .busy.pick .crossing.lit { z-index: 2; }
 .busy.pick .crossing.lit b { opacity: 1; }
 
-.menu { position: relative; z-index: 1; }
-.menu summary { list-style: none; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu .link { text-align: left; }
-.menu nav { justify-items: start; position: absolute; right: 0; top: calc(100% + 10px); display: grid; gap: 14px; padding: 20px 24px 16px; white-space: nowrap; background: var(--paper); border-radius: 14px; box-shadow: 0 8px 26px rgba(34, 48, 74, .25); }
 .ocean > .maker { position: absolute; left: 16px; bottom: 24px; margin: 0; padding: 6px 12px 4px; border-radius: 16px; background: rgba(255, 255, 255, .6); color: var(--ink); pointer-events: none; }
 .calm { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); text-align: center; font-size: 19px; }
 
 @media (max-width: 760px) {
   .ocean > header { height: 128px; }
   .ocean > header::before { right: 0; background: linear-gradient(var(--far) 66%, transparent); }
-  .ocean h1 { left: 16px; font-size: 33px; }
-  .ocean h1 small { max-width: 136px; font-size: 14px; }
-  .isle small { font-size: 13px; }
-  .small b { font-size: 14px; }
-  .small small { top: calc(100% + 18px); font-size: 12px; }
+  .ocean h1 { left: 14px; top: 14px; font-size: min(23px, 6vw); }
+  .ocean h1 small { font-size: 16px; }
+  .sea { bottom: var(--dock); }
+  .ocean > .maker { bottom: calc(var(--dock) + 10px); }
+  .small b { font-size: 15px; }
+  .small small { top: calc(100% + 20px); font-size: 14px; }
   .faces .frame, .busy .faces .frame { width: 25px; height: 28px; margin: 0; }
   .crossing { gap: 2px; }
   .crossing a { padding: 8px 0; }

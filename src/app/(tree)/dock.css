@@ -1,0 +1,40 @@
+/* The way around the site. --dock is the room it takes: at the bottom on phones, at the top on computers. */
+:root { --dock: 78px; }
+.icon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.docks { position: fixed; z-index: 3; right: 24px; top: 14px; display: flex; align-items: center; gap: 10px; }
+.docks > .languages button { min-width: 42px; min-height: 42px; }
+.docks > .languages span { display: none; }
+.docks > .languages span + span { display: inline; }
+.dock { display: flex; padding: 4px; border-radius: 28px; background: #fff; box-shadow: 0 2px 8px rgba(34, 48, 74, .2); }
+.dock > a, .dock > button, .dock summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 3px 16px 0 13px; font: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--ink); background: none; border: 0; border-radius: 24px; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.dock .icon { margin-top: -3px; }
+.dock > a:hover, .dock > button:hover, .dock summary:hover { background: #f5eddc; }
+.dock > a[aria-current], .dock .menu[open] summary { color: #fff; background: var(--deep); }
+.menu { position: relative; }
+.menu summary { list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu > div { position: absolute; right: 0; top: calc(100% + 12px); display: grid; justify-items: start; gap: 2px; padding: 14px 22px; white-space: nowrap; background: var(--paper); border-radius: 16px; box-shadow: 0 8px 26px rgba(34, 48, 74, .3); }
+.menu > div > a, .menu .link { display: block; min-height: 46px; padding: 12px 0 8px; font-size: 18px; text-align: left; }
+.menu .languages { display: none; margin: 4px 0 8px; }
+@media (max-width: 1240px) {
+  .docks:not(.at-sea) > .languages { display: none; }
+  .docks:not(.at-sea) .menu .languages { display: flex; }
+}
+@media (max-width: 1000px) {
+  .dock > a, .dock > button, .dock summary { flex-direction: column; gap: 0; min-width: 66px; min-height: 54px; padding: 4px 8px 0; font-size: 15px; border-radius: 18px; }
+  .dock { border-radius: 22px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .docks > .languages { display: none; }
+  .docks .menu .languages { display: flex; }
+}
+@media (max-width: 760px) {
+  :root { --dock: calc(68px + env(safe-area-inset-bottom)); }
+  .docks { right: 14px; top: 14px; }
+  .dock { position: fixed; inset: auto 0 0; height: var(--dock); padding: 5px 4px env(safe-area-inset-bottom); border-radius: 0; background: var(--paper); box-shadow: 0 -2px 12px rgba(34, 48, 74, .18); }
+  .dock > a, .dock > button, .dock summary { flex: 1 1 0; min-width: 0; width: 100%; height: 57px; padding: 4px 2px 0; font-size: 15px; }
+  .dock > a, .dock > button, .dock > .menu { flex: 1 1 0; min-width: 0; }
+  .dock > a[aria-current], .dock .menu[open] summary { color: var(--deep); background: color-mix(in srgb, var(--deep) 12%, var(--paper)); }
+  .menu > div { right: 6px; top: auto; bottom: calc(100% + 14px); }
+}
+.menu .languages button { min-height: 44px; }

@@ -18,13 +18,35 @@ const light = () => {
 };
 export const useLight = () => useSyncExternalStore(minute, light, () => "day");
 
-// Birthdays crossed away on this device: who, and on which day. They come back next year.
-const KEY = "hidden-birthdays";
+// What is remembered on this device tells everything that shows it
 const watchers = new Set<() => void>();
 const watch = (changed: () => void) => {
   watchers.add(changed);
   return () => void watchers.delete(changed);
 };
+
+// Whether this device has seen that people can be pressed
+const TIP = "knows-people";
+let seen = false;
+const knows = () => {
+  try {
+    return seen || !!localStorage.getItem(TIP);
+  } catch {
+    return seen;
+  }
+};
+export const useTapped = () => useSyncExternalStore(watch, knows, () => true);
+export function tapped() {
+  if (knows()) return;
+  seen = true;
+  try {
+    localStorage.setItem(TIP, "1");
+  } catch {}
+  watchers.forEach((changed) => changed());
+}
+
+// Birthdays crossed away on this device: who, and on which day. They come back next year.
+const KEY = "hidden-birthdays";
 let unsaved = "{}"; // if the browser keeps nothing, at least until the page is closed
 const kept = () => {
   try {

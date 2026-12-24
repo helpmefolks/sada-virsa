@@ -58,6 +58,7 @@ export function chart(graph: Graph, screen: number, height: number, own: string 
 function seatAll(graph: Graph, screen: number, height: number, own: string | null, wider = 0): Chart {
   const phone = screen <= 760;
   const top = phone ? 122 : 96;
+  const foot = phone ? 78 : 40; // so “Made by” stands under the lowest island
   const pairs = crossings(graph);
   // With many routes a phone is too narrow, so the sea is wider and moves sideways too
   const width = phone && pairs.length > 14 ? Math.max(screen, 440 + pairs.length * 13) + wider : screen + wider;
@@ -225,7 +226,7 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     const b = { ...everything(), ...(({ x0, x1 }) => ({ x0, x1 }))(box(all)) };
     const across = own ? 2 * Math.max(seat(own).x - b.x0, b.x1 - seat(own).x) : b.x1 - b.x0;
     const kx = Math.max(1, Math.min(1.5, (width - (phone ? 20 : 80)) / across));
-    const ky = Math.max(1, Math.min(1.4, own ? Math.min((height / 2 - top) / Math.max(1, seat(own).y - b.y0), (height / 2 - 40) / Math.max(1, b.y1 - seat(own).y)) : (height - top - 40) / (b.y1 - b.y0)));
+    const ky = Math.max(1, Math.min(1.4, own ? Math.min((height / 2 - top) / Math.max(1, seat(own).y - b.y0), (height / 2 - foot) / Math.max(1, b.y1 - seat(own).y)) : (height - top - foot) / (b.y1 - b.y0)));
     const spread = (x: number, y: number) => {
       for (const i of all) {
         i.x *= x;
@@ -237,9 +238,9 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     if (clear && tangled()) spread(1 / kx, 1 / ky);
     const c = everything();
     const land = box(all);
-    tall = Math.max(height, c.y1 - c.y0 + top + 40);
+    tall = Math.max(height, c.y1 - c.y0 + top + foot);
     let left = width / 2 - (land.x0 + land.x1) / 2;
-    let up = top + (tall - top - 40 - (c.y1 - c.y0)) / 2 - c.y0;
+    let up = top + (tall - top - foot - (c.y1 - c.y0)) / 2 - c.y0;
     if (own) {
       // Enough water on every side to bring this island to the middle of the screen
       const { x, y } = seat(own);
@@ -247,7 +248,7 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
       left = Math.max(width / 2, x - c.x0 + side) - x;
       up = Math.max(height / 2, y - c.y0 + top) - y;
       wide = x + left + Math.max(width / 2, c.x1 - x + side);
-      tall = y + up + Math.max(height / 2, c.y1 - y + 40);
+      tall = y + up + Math.max(height / 2, c.y1 - y + foot);
     }
     for (const i of all) {
       i.x += left;

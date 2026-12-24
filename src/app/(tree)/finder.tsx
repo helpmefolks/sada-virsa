@@ -5,10 +5,12 @@ import { useT } from "@/components/language";
 import { Picker } from "@/components/picker";
 import { familyItem, type Item, peopleItems } from "@/lib/find";
 import type { Graph } from "@/lib/world";
+import type { HrefOf } from "./chip";
+import { Icon } from "./icons";
 import { go } from "./shell";
 
 // The search button, and the window it opens
-export function Finder({ graph, hrefOf = (id) => `/family/${graph.familyOf(id)}?person=${id}` }: { graph: Graph; hrefOf?: (id: string) => string }) {
+export function Finder({ graph, hrefOf }: { graph: Graph; hrefOf: HrefOf }) {
   const t = useT();
   const box = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -20,13 +22,12 @@ export function Finder({ graph, hrefOf = (id) => `/family/${graph.familyOf(id)}?
     <>
       <button
         type="button"
-        className="pill find"
         onClick={() => {
           setOpen(true);
           box.current!.showModal();
         }}
       >
-        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z" /></svg>
+        <Icon name="search" />
         <span>{t("Search")}</span>
       </button>
       <dialog

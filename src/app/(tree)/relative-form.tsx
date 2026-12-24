@@ -40,19 +40,17 @@ export function RelativeForm({ action, done, graph, person, addTo, admin }: Prop
     ...(parents.length ? ["brother", "sister"] : []),
   ];
 
-  return (
-    <ActionForm action={action} button={t("Add to the tree")} said={(form) => (form.has("name") ? t("{name} is now in the tree", { name: String(form.get("name")) }) : t("Saved"))} done={() => {
-      if (!pick) petals();
-      done();
-    }}>
-      <fieldset>
-        <legend>{t("Who are they to {name}?", { name })}</legend>
-        <div className="choices">
+  // One question at a time: first who they are, then everything about them
+  if (!relationship)
+    return (
+      <section className="who-first">
+        <h3>{t("Who are they to {name}?", { name })}</h3>
+        <div className="kinds">
           {options.map((r) => (
-            <label key={r}>
-              <input type="radio" name="relationship" value={r} checked={relationship === r} onChange={() => setRelationship(r)} required />
-              <span>{t(labels[r])}</span>
-            </label>
+            <button key={r} type="button" onClick={() => setRelationship(r)}>
+              {t(labels[r])}
+              {(r === "wife" || r === "husband") && <small>{t("This adds the marriage")}</small>}
+            </button>
           ))}
         </div>
         {!person.homeFamilyId ? (
@@ -60,7 +58,22 @@ export function RelativeForm({ action, done, graph, person, addTo, admin }: Prop
         ) : (
           !parents.length && <small>{t("To add a brother or sister, add a parent first.")}</small>
         )}
-      </fieldset>
+      </section>
+    );
+
+  return (
+    <ActionForm action={action} button={t("Add to the tree")} said={(form) => (form.has("name") ? t("{name} is now in the tree", { name: String(form.get("name")) }) : t("Saved"))} done={() => {
+      if (!pick) petals();
+      done();
+    }}>
+      <input type="hidden" name="relationship" value={relationship} />
+      <p className="chosen">
+        <b>{t("{word} of {name}", { word: { word: labels[relationship] }, name })}</b>
+        <button type="button" className="link" onClick={() => {
+          setRelationship("");
+          setExisting(false);
+        }}>{t("Change")}</button>
+      </p>
 
       {(parent || spouse) && (
         <fieldset>

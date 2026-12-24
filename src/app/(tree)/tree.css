@@ -157,14 +157,16 @@
 [data-far] .kid, [data-far] .knot, [data-far] .node i, [data-far] .book { display: none; }
 
 .tree > .back { position: absolute; left: 24px; top: 24px; }
-.title { position: absolute; left: 84px; top: 20px; margin: 0; max-width: calc(100% - 590px); font-size: 60px; line-height: .95; pointer-events: none; animation: appear .3s; }
-.title a { pointer-events: auto; font-weight: 400; text-decoration: none; }
+.title { position: absolute; left: 84px; top: 20px; max-width: calc(100% - 880px); pointer-events: none; animation: appear .3s; }
+.title h1 { margin: 0; font-size: 50px; line-height: .98; }
+.title .pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 10px; padding: 3px 18px 0 13px; border-radius: 24px; color: #fff; background: var(--deep); }
+.title .pill:hover { background: var(--ink); }
+.title .icon { margin-top: -3px; }
+/* The first time, until someone has been opened */
+.first-tip { position: absolute; left: 50%; bottom: 26px; translate: -50%; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 28px); margin: 0; padding: 6px 6px 4px 16px; font-size: 18px; font-weight: 600; line-height: 1.25; background: var(--paper); border-radius: 27px; box-shadow: 0 4px 18px rgba(34, 48, 74, .3); animation: appear .5s 1.2s backwards; }
+.first-tip .icon { color: var(--deep); }
+.first-tip button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; font-size: 26px; line-height: 1; color: var(--quiet); background: none; }
 .title small { display: block; padding-left: 4px; font: 500 19px/1.3 var(--font-body), var(--font-body-pa), serif; color: inherit; }
-.title a:hover small { text-decoration: underline; text-underline-offset: 5px; }
-.corner { position: absolute; right: 24px; top: 22px; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
-.corner .pill { padding: 11px 20px 8px; border-radius: 24px; font-size: 16px; line-height: 1.45; cursor: pointer; }
-.corner .find { display: flex; align-items: center; gap: 9px; padding-left: 16px; }
-.find svg { margin-top: -3px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 .finder { width: min(520px, calc(100% - 28px)); max-width: none; max-height: none; margin: 9vh auto auto; padding: 16px 16px 12px; border: 0; border-radius: 16px; color: var(--ink); background: var(--paper); box-shadow: 0 14px 44px rgba(34, 48, 74, .35); }
 .finder::backdrop { background: rgba(34, 48, 74, .4); }
 .finder input { padding: 13px 16px 11px; font-size: 19px; }
@@ -172,15 +174,15 @@
 .zoom { position: absolute; right: 24px; bottom: 20px; display: grid; gap: 7px; }
 .zoom svg { display: block; width: 19px; margin: auto; fill: currentColor; fill-rule: evenodd; }
 .zoom [data-tip] { position: relative; }
-.zoom button { width: 42px; height: 42px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
+.zoom button { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 1; }
 .begin { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 32px)); max-height: 84%; overflow: auto; }
 .begin h2 { margin: 0 0 14px; font-size: 31px; }
 
-.panel { --pad: 34px; position: absolute; right: 0; top: 0; bottom: 0; width: min(460px, 40vw); padding: 0 34px 44px; background: var(--paper); overflow: auto; overscroll-behavior: contain; box-shadow: -8px 0 30px rgba(34, 48, 74, .22); font-size: 17px; animation: slide-in .25s cubic-bezier(.2, .8, .2, 1); }
+.panel { --pad: 34px; position: absolute; right: 0; top: var(--dock); bottom: 0; border-radius: 18px 0 0; width: min(460px, 40vw); padding: 0 34px 44px; background: var(--paper); overflow: auto; overscroll-behavior: contain; box-shadow: -8px 0 30px rgba(34, 48, 74, .22); font-size: 17px; animation: slide-in .25s cubic-bezier(.2, .8, .2, 1); }
 @keyframes slide-in { from { transform: translateX(100%); } }
 /* Back on the left and Close on the right, in a strip of their own that everything else scrolls under */
 .bar { position: sticky; z-index: 2; top: 0; display: flex; justify-content: space-between; align-items: center; height: 58px; margin: 0 calc(var(--pad) * -1); padding: 0 16px; background: var(--paper); }
-.bar .shut { height: 38px; padding: 8px 16px 5px; border-radius: 20px; }
+.bar .shut { height: 44px; padding: 3px 18px 0; border-radius: 22px; }
 .panel h2 { margin: 0 0 16px; font-size: 31px; line-height: 1.02; outline: none; overflow-wrap: anywhere; }
 .panel > h2 { padding: 14px 0 0; }
 .panel h3 { margin: 28px 0 4px; font: 400 23px/1 var(--font-display), var(--font-display-pa), serif; color: var(--deep); }
@@ -191,7 +193,7 @@
 .panel header p { margin-top: 4px; line-height: 1.25; color: var(--quiet); }
 .panel header .rel { font-weight: 600; color: var(--deep); }
 .portrait { position: relative; flex: none; padding: 0 0 13px; color: inherit; background: none; border: 0; }
-.portrait > span { position: absolute; left: 50%; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 6px 11px 4px; font-size: 14px; line-height: 1.2; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 15px; box-shadow: 0 0 0 2.5px #fff; transform: translateX(-50%); }
+.portrait > span { position: absolute; left: 50%; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 6px 11px 4px; font-size: 15px; line-height: 1.2; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 15px; box-shadow: 0 0 0 2.5px #fff; transform: translateX(-50%); }
 .portrait > span svg { width: 16px; margin-top: -2px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .portrait:hover > span { background: var(--ink); }
 .try { display: flex; align-items: center; gap: 26px; padding: 6px 0 0 6px; }
@@ -238,6 +240,24 @@
 .into img { border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 3px 9px 4px rgba(34, 48, 74, .22); }
 .into b { display: block; line-height: 1.15; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .into a:hover b { text-decoration-thickness: 3px; }
+/* What can be done here */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 0 22px; }
+.tiles button { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 86px; padding: 10px 5px 7px; font-size: 16px; font-weight: 600; line-height: 1.15; color: var(--ink); background: #fff; border: 1.5px solid var(--edge); border-radius: 14px; transition: background-color .15s, color .15s; }
+.tiles button:hover { color: #fff; background: var(--deep); border-color: var(--deep); }
+.tiles .icon { width: 27px; height: 27px; color: var(--deep); }
+.tiles button:hover .icon { color: inherit; }
+.tiles.one { grid-template-columns: 1fr; }
+.tiles.one button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; }
+.full .tiles { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); margin-bottom: 34px; }
+/* Adding someone: who they are first */
+.who-first h3 { margin: 6px 0 14px; }
+.who-first { margin-bottom: 20px; }
+.who-first > small { display: block; margin-top: 14px; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kinds button { min-height: 62px; padding: 10px 12px 7px; font-size: 19px; line-height: 1.15; color: var(--ink); background: #fff; border: 1.5px solid var(--edge); border-radius: 14px; }
+.kinds button:hover { border-color: var(--deep); color: var(--deep); }
+.kinds small { display: block; margin-top: 3px; line-height: 1.15; }
+.chosen { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0; padding: 12px 16px 9px; border-radius: 12px; background: color-mix(in srgb, var(--deep) 9%, var(--paper)); }
 .panel footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 30px; }
 .panel > form { margin-bottom: 18px; }
 .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -245,7 +265,7 @@
 .remember h3 { margin: 0 0 14px; }
 .remember div { display: flex; flex-wrap: wrap; gap: 10px 8px; }
 
-.panel.full { --pad: 48px; position: fixed; inset: 0; width: min(1080px, calc(100% - 56px)); height: min(880px, calc(100% - 48px)); max-width: none; max-height: none; margin: auto; padding: 0 48px 48px; border: 0; border-radius: 20px; color: var(--ink); box-shadow: 0 16px 60px rgba(34, 48, 74, .4); animation: rise .25s cubic-bezier(.2, .8, .2, 1); }
+.panel.full { --pad: 48px; position: fixed; top: 0; inset: 0; width: min(1080px, calc(100% - 56px)); height: min(880px, calc(100% - 48px)); max-width: none; max-height: none; margin: auto; padding: 0 48px 48px; border: 0; border-radius: 20px; color: var(--ink); box-shadow: 0 16px 60px rgba(34, 48, 74, .4); animation: rise .25s cubic-bezier(.2, .8, .2, 1); }
 .panel.full::backdrop { background: rgba(34, 48, 74, .45); }
 @keyframes rise { from { opacity: 0; transform: translateY(34px) scale(.97); } }
 .full header { margin: 0 -48px 28px; padding: 70px 48px 0; gap: 26px; }
@@ -274,11 +294,11 @@
 .full .homeland .scene-strip svg { width: 122%; height: 100%; }
 .full .homeland > div:not(.scene-strip) { flex: none; position: relative; padding: 0; }
 .full .homeland p { color: var(--ink); font-size: 18px; }
-.homes a { text-align: center; font-size: 14.5px; font-weight: 600; line-height: 1.1; color: var(--ink); text-decoration: none; }
+.homes a { text-align: center; font-size: 15px; font-weight: 600; line-height: 1.1; color: var(--ink); text-decoration: none; }
 .homes a span { display: block; overflow-wrap: anywhere; }
 .homes { display: flex; flex-wrap: wrap; gap: 16px 34px; list-style: none; margin: 14px 0 0; padding: 0; }
 .homes li > div { display: flex; flex-wrap: wrap; gap: 8px 4px; margin-top: 8px; }
-.homes a { width: 66px; font-size: 14.5px; font-weight: 500; }
+.homes a { width: 66px; font-size: 15px; font-weight: 500; }
 .homes .frame { width: 48px; height: 54px; margin-bottom: 7px; }
 .cols > div > h3:first-child { margin-top: 0; }
 .full > h2, .full > form, .full > .link, .full > footer, .full > p, .full > .owners { width: min(560px, 100%); margin-left: auto; margin-right: auto; }
@@ -357,7 +377,7 @@
 .tale p { margin: 2px 0 14px; max-width: 68ch; font-size: 18.5px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .tale summary span { display: block; margin-top: 3px; font-size: 17px; font-weight: 500; line-height: 1.25; color: var(--deep); overflow-wrap: anywhere; }
 .tale footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 14px; }
-.tale footer small { font-size: 14px; }
+.tale footer small { font-size: 15px; }
 .tree .chips { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; }
 .owners { list-style: none; margin: 0 0 20px; padding: 0; }
 .owners li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 11px 0 9px; border-bottom: 1.5px solid var(--line); }
@@ -392,32 +412,23 @@
 .view .sheet h2 { margin: 0 0 16px; font-size: 31px; }
 .view .sheet form { margin-bottom: 18px; }
 
-/* No room for the languages beside the other buttons, so they go below */
-@media (max-width: 1100px) {
-  .title { max-width: calc(100% - 320px); }
-  .corner .languages { position: absolute; right: 0; top: calc(100% + 10px); }
-}
+@media (max-width: 1240px) { .title { max-width: calc(100% - 740px); } }
+@media (max-width: 1000px) { .title { max-width: calc(100% - 480px); } .title h1 { font-size: 38px; } }
 @media (max-width: 760px) {
-  .tree .corner .languages { position: static; }
-  .tree .corner .languages button { min-width: 36px; padding-inline: 8px; }
-  .tree .corner .languages span { display: none; }
-  .tree .corner .languages span + span { display: inline; }
   .tree > .back { left: 12px; top: 16px; }
-  .title { left: 62px; top: 18px; max-width: calc(100% - 206px); font-size: 31px; }
-  .title small { font-size: 15.5px; line-height: 1.15; }
-  .corner { right: 14px; top: 16px; }
-  .tree .corner { flex-direction: column; align-items: flex-end; }
-  .corner .pill { padding: 10px 15px 7px; }
-  .corner .find { padding: 11px; }
-  .find svg { margin: 0; }
-  .find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .title { left: 66px; top: 17px; max-width: calc(100% - 80px); }
+  .title h1 { font-size: 30px; }
+  .title small { font-size: 16px; line-height: 1.15; }
+  .title .pill { margin-top: 8px; }
+  .first-tip { bottom: calc(var(--dock) + 14px); width: calc(100% - 100px); left: 14px; translate: none; font-size: 17px; }
   .finder { margin-top: 14px; }
   .begin { top: 59%; max-height: 76%; }
-  .zoom button:not([data-tip]) { display: none; }
-  .zoom { right: 14px; bottom: 16px; }
+  /* Printing is under About this family */
+  .zoom [data-tip] { display: none; }
+  .zoom { right: 14px; bottom: calc(var(--dock) + 14px); }
   .panel, .panel.full, .all-photos > div { --pad: 20px; }
-  .panel { top: auto; left: 0; width: auto; height: 64vh; height: 64dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
-  .panel header { margin: 0 -20px 16px; padding: 28px 20px 0; gap: 14px; }
+  .panel { top: auto; bottom: var(--dock); left: 0; width: auto; height: 60vh; height: 60dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
+  .panel header { margin: 0 -20px 16px; padding: 28px 20px 0; gap: 24px; }
   .bar { padding: 0 12px; }
   .panel header > .frame, .panel header .portrait .frame { width: 94px; height: 105px; }
   .panel header > div:last-child { padding-top: 92px; }
@@ -425,10 +436,12 @@
   .folk ul { gap: 16px 5px; }
   .folk li { width: 78px; }
   /* Little of the tree is left above a panel, so only what is needed stays over it */
-  .tree:has(> .panel:not(.full)) :is(.corner .languages, .corner .find, .title small) { display: none; }
+  .tree:has(> .panel:not(.full)) :is(.back, .title small, .title .pill, .zoom) { display: none; }
+  .tree:has(> .panel:not(.full)) > .panel .back { display: grid; }
+  .tree:has(> .panel:not(.full)) .title { left: 18px; }
   .scene-strip, .scene-strip svg { height: 112px; }
   .panel > h2 { padding-top: 8px; }
-  .panel.full { width: 100%; height: 100%; padding: 0 20px 40px; border-radius: 0; }
+  .panel.full { inset: 0; width: 100%; height: 100%; padding: 0 20px 40px; border-radius: 0; }
   .full header { margin: 0 -20px 18px; padding: 70px 20px 0; gap: 16px; }
   .full header > .frame, .full header .portrait .frame { width: 112px; height: 125px; }
   .full header > div:last-child { padding-top: 78px; }
@@ -445,7 +458,7 @@
   .all-photos { width: 100%; height: 100%; border-radius: 0; }
   .all-photos > div { padding: 0 20px 40px; }
   .all-photos h2 { font-size: 29px; }
-  .also { left: 14px; bottom: 16px; max-width: calc(100% - 84px); }
+  .also { left: 14px; bottom: calc(var(--dock) + 14px); max-width: calc(100% - 84px); }
   .full .homeland { min-height: 190px; padding: 26px 20px 16px; }
   .full .homeland .scene-strip svg { width: 1020px; margin-left: -505px; }
   .panel .two { padding-top: 34px; }

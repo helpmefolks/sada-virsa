@@ -1,8 +1,10 @@
 import { preconnect } from "react-dom";
 import { requireRights } from "@/lib/access";
 import { Shell } from "./shell";
+import "./dock.css";
 import "./sea.css";
 import "./tree.css";
+import "./help.css";
 
 // Loads every family this person may see, once. Moving between trees and the sea only changes the address, so nothing has to load again.
 export default async function TreeLayout({ children }: { children: React.ReactNode }) {

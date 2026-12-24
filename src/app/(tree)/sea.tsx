@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { signOut } from "@/app/actions";
-import { LanguageSwitch, useT } from "@/components/language";
+import { useT } from "@/components/language";
 import { Logo } from "@/components/logo";
 import { Maker } from "@/components/maker";
 import { yearOf } from "@/lib/dates";
@@ -12,7 +11,6 @@ import { island } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
 import { listOf } from "@/lib/language";
 import { familyName, type Graph, nameOf, shortPlace } from "@/lib/world";
-import { Finder } from "./finder";
 import { Frame } from "./frame";
 import { Pin } from "./pin";
 import { dragging, isPhone, tween } from "./motion";
@@ -146,11 +144,6 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
       </div>
       <header>
         <h1><Logo /><small>{t("Our families")}</small></h1>
-        <div className="corner">
-          <Menu admin={admin} />
-          <Finder graph={graph} />
-          <LanguageSwitch />
-        </div>
       </header>
       <Maker t={t} />
     </div>
@@ -187,36 +180,6 @@ function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
         )}
       </small>
     </a>
-  );
-}
-
-function Menu({ admin }: { admin: boolean }) {
-  const t = useT();
-  const box = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current!.contains(e.target as Node)) box.current!.open = false;
-    };
-    addEventListener("pointerdown", close);
-    addEventListener("keydown", close);
-    return () => {
-      removeEventListener("pointerdown", close);
-      removeEventListener("keydown", close);
-    };
-  }, []);
-  return (
-    <details ref={box} className="menu">
-      <summary className="pill">{t("Menu")}</summary>
-      <nav>
-        {admin && <Link href="/family/new">{t("Add a family")}</Link>}
-        {admin && <Link href="/accounts">{t("Accounts")}</Link>}
-        {admin && <a href="/export" download>{t("Download all data")}</a>}
-        <Link href="/password">{t("Change password")}</Link>
-        <form action={signOut}>
-          <button className="link">{t("Sign out")}</button>
-        </form>
-      </nav>
-    </details>
   );
 }
 

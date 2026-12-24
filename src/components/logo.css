@@ -1,6 +1,8 @@
-.logo { display: inline-grid; line-height: 1.25; white-space: nowrap; }
-.logo > span { grid-area: 1 / 1; animation: turn-away 7s; }
-.logo > span + span { opacity: 0; animation-name: turn-up; }
+.logo { display: inline-flex; align-items: center; gap: .2em; line-height: 1.25; white-space: nowrap; }
+.logo svg { flex: none; width: 1.95em; height: 1.3em; margin-top: -.16em; }
+.names { display: inline-grid; }
+.names > span { grid-area: 1 / 1; animation: turn-away 7s; }
+.names > span + span { opacity: 0; animation-name: turn-up; }
 @keyframes turn-away {
   0%, 34% { opacity: 1; transform: none; }
   42% { opacity: 0; transform: translateY(-.28em); }
@@ -11,4 +13,8 @@
   50%, 76% { opacity: 1; transform: none; }
   84%, 100% { opacity: 0; transform: translateY(-.28em); }
 }
-@media (prefers-reduced-motion: reduce) { .logo > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .names > span { animation: none; } }
+/* On the login page the tree stands above the name */
+.sheet .logo { display: flex; flex-direction: column; gap: 0; }
+.sheet .logo svg { width: 3.3em; height: 2.2em; margin: 0 0 .05em; }
+.sheet .names { justify-items: center; }

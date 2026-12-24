@@ -92,7 +92,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   let rest = 0;
   let sharp = 1; // the zoom everything was last painted at
   const moving = () => stage.querySelectorAll<HTMLElement>(":scope > .world, :scope > .land:not([data-left]) > .lay");
-  const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 } : { l: 26, r: 26, t: 34, b: 26 });
+  const pads = () => (isPhone() ? { l: 10, r: 10, t: 158, b: 92 } : { l: 26, r: 26, t: 88, b: 26 });
   // The size of the names and how much is said under them. Everyone is drawn again with it, so it waits until the view rests.
   const fit = () => {
     const k = (Math.round(clamp(0.86 / now.s, 1, 1.25) * 20) / 20).toString();
@@ -124,7 +124,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   // A tree smaller than the screen stays wholly on it, clear of the title.
   const reach = (s: number) => {
     const l = tree();
-    const [side, top, foot] = isPhone() ? [24, 180, 90] : [60, 110, 40];
+    const [side, top, foot] = isPhone() ? [24, 220, 160] : [60, 150, 40];
     const between = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)];
     return [between(side - l.x0 * s, innerWidth - side - l.x1 * s), between(top - l.y0 * s, innerHeight - foot - l.y1 * s)];
   };
@@ -168,7 +168,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     if (fit >= least) {
       // Start lower if the oldest people would stand under the family's name
       const left = innerWidth / 2 + (Math.min(...l.hills[0].busy.map(([x]) => x)) - (l.x0 + l.x1) / 2) * fit;
-      if (!isPhone() && left < 560) p.t = 130;
+      if (!isPhone() && left < 560) p.t = 170;
       const middle = p.t + (innerHeight - p.t - p.b) / 2;
       const room = (innerHeight - p.t - p.b) / (l.y1 - l.y0);
       return look((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, innerWidth / 2, middle, Math.max(least, Math.min(fit, room)));

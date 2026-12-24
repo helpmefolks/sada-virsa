@@ -3,22 +3,22 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackButton } from "@/components/back";
-import { LanguageSwitch, useT } from "@/components/language";
+import { useT } from "@/components/language";
 import { birthdaySoon, lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { listOf, type T } from "@/lib/language";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
 import { familyName, type Graph, nameOf, type Person, type Place, placeBetween, shortPlace } from "@/lib/world";
-import { Finder } from "./finder";
 import { Bloom, Frame, Rings } from "./frame";
 import { type Camera, createCamera, useSlide, viewOf } from "./motion";
 import { FirstPerson, Panel, type Target } from "./panel";
+import { Icon } from "./icons";
 import { Pin } from "./pin";
 import { Print } from "./print";
 import { AlbumView, PhotoView } from "./photos";
 import { go, plain } from "./shell";
-import { hideBirthday, useHidden, useLight, useToday } from "./today";
+import { hideBirthday, tapped, useHidden, useLight, useTapped, useToday } from "./today";
 
 // Ids of the families, people and marriages this account may change
 type Account = { id: string; label: string; off: boolean };
@@ -213,6 +213,12 @@ export function Tree({ familyId, graph, you, can, back }: Props) {
     clicked.current = q ? { x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 } : null;
   }
 
+  // One small tip, until someone has been opened for the first time on this device
+  const knows = useTapped();
+  useEffect(() => {
+    if (person) tapped();
+  }, [person]);
+
   const light = useLight();
   const empty = !Object.keys(tree.at).length;
   const style = { "--deep": landscapes[family.landscape].deep } as React.CSSProperties;
@@ -225,17 +231,23 @@ export function Tree({ familyId, graph, you, can, back }: Props) {
         <div className="cover" />
       </main>
       <BackButton back={back} />
-      <h1 key={familyId} className="title">
-        <a href={`/family/${familyId}?about`} data-id="family" onClick={(e) => plain(e) && go(`/family/${familyId}?about`)}>
+      <div key={familyId} className="title">
+        <h1>
           {familyName(family, t)}
           {(family.origin || family.from) && <small>{family.origin || t("From {place}", { place: [family.from!.name, family.from!.state].filter(Boolean).join(", ") })}</small>}
+        </h1>
+        <a href={`/family/${familyId}?about`} data-id="family" className="pill" onClick={(e) => plain(e) && go(`/family/${familyId}?about`)}>
+          <Icon name="info" />
+          {t("About this family")}
         </a>
-      </h1>
-      <div className="corner">
-        <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>{t("Our families")}</a>
-        <Finder graph={graph} hrefOf={hrefOf} />
-        <LanguageSwitch />
       </div>
+      {!empty && !target && !knows && (
+        <p className="first-tip">
+          <Icon name="hand" />
+          {t("Press a picture to know about that person")}
+          <button type="button" aria-label={t("Close")} onClick={tapped}>×</button>
+        </p>
+      )}
       {!empty && (
         <div className="zoom">
           <button className="pill" aria-label={t("Print the tree")} data-tip={t("Print the tree")} onClick={() => setPrinting(true)}>
@@ -259,7 +271,7 @@ export function Tree({ familyId, graph, you, can, back }: Props) {
       {printing && <Print family={family} graph={graph} also={also} folded={state.folded} close={() => setPrinting(false)} />}
       {empty && !target && <FirstPerson family={family} allowed={can.families.includes(familyId)} />}
       {target && (
-        <Panel key={familyId + targetId + full} {...{ target, graph, familyId, you, can, hrefOf, close, full }} trace={trace} openHere={openHere} canOpen={canOpen} unfold={(id) => rebuild(new Set([...state.folded].filter((k) => !k.includes(id))), id)} />
+        <Panel key={familyId + targetId + full} {...{ target, graph, familyId, you, can, hrefOf, close, full }} trace={trace} openHere={openHere} canOpen={canOpen} print={empty ? undefined : () => { close(); setPrinting(true); }} unfold={(id) => rebuild(new Set([...state.folded].filter((k) => !k.includes(id))), id)} />
       )}
       {target && full && params.has("album") && (
         <AlbumView
