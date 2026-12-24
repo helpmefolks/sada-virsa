@@ -84,10 +84,12 @@ export function PhotoView({ photo, graph, can, hrefOf }: { photo: Photo; graph: 
       ) : (
         <figure>
           <img src={photo.large} alt={photo.caption ?? (names.length ? t("Photo of {names}", { names }) : t("Photo"))} />
-          <figcaption>
-            {photo.caption}
-            {(photo.date || photo.place) && <p>{[when(photo.date, t), photo.place && wholePlace(photo.place)].filter(Boolean).join(", ")}</p>}
-          </figcaption>
+          {(photo.caption || photo.date || photo.place) && (
+            <figcaption>
+              {photo.caption}
+              {(photo.date || photo.place) && <p>{[when(photo.date, t), photo.place && wholePlace(photo.place)].filter(Boolean).join(", ")}</p>}
+            </figcaption>
+          )}
           {people.length > 0 && <div className="chips">{people.map((p) => <Chip key={p.id} person={p} hrefOf={hrefOf} />)}</div>}
           {can.families.includes(photo.familyId) && <button className="link" onClick={() => setEditing(true)}>{t("Edit photo")}</button>}
         </figure>
