@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/action-form";
+import { BackButton } from "@/components/back";
 import { FamilyFields } from "@/components/family-form";
 import { useT } from "@/components/language";
 import { Choices, DateFields, living, PlaceField } from "@/components/fields";
@@ -25,7 +26,7 @@ import { type About, EventForm, PhotoForm, StoryForm } from "./memory-forms";
 import { Album, latest, Shot } from "./photos";
 import { LookedAfter, ManageOwners } from "./owners";
 import { RelativeForm } from "./relative-form";
-import { go, plain } from "./shell";
+import { go, goBack, plain } from "./shell";
 import { ProfileForm } from "./profile-form";
 import { type Ask, Question } from "./question";
 import { Related } from "./related";
@@ -93,7 +94,10 @@ export function Panel(props: Props) {
   const style = { "--deep": landscapes[land].deep } as React.CSSProperties;
   const inside = (
     <>
-      <button className="pill shut" onClick={close}>{t("Close")}</button>
+      <div className="bar">
+        <BackButton back={() => (mode === "read" ? goBack(close) : setMode("read"))} />
+        <button className="pill shut" onClick={close}>{t("Close")}</button>
+      </div>
       {memory && <MemoryForm {...parts} mode={mode} />}
       {target.kind === "person" && mode === "read" && <ReadPerson {...parts} person={target.person} />}
       {target.kind === "person" && mode === "edit" && <EditPerson {...parts} person={target.person} />}
@@ -108,7 +112,6 @@ export function Panel(props: Props) {
         <>
           <h2 tabIndex={-1}>{t("How are we related?")}</h2>
           <Related {...parts} person={target.person} />
-          <button type="button" className="link" onClick={() => setMode("read")}>{t("Back")}</button>
         </>
       )}
       {target.kind === "person" && mode === "add" && (

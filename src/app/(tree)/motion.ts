@@ -90,7 +90,8 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   let stop = () => {};
   let words = ""; // how much larger the names are
   let rest = 0;
-  const moving = () => stage.querySelectorAll<HTMLElement>(":scope > .world, :scope > .land:not([data-left]) > svg");
+  let sharp = 1; // the zoom everything was last painted at
+  const moving = () => stage.querySelectorAll<HTMLElement>(":scope > .world, :scope > .land:not([data-left]) > .lay");
   const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 } : { l: 26, r: 26, t: 34, b: 26 });
   // The size of the names and how much is said under them. Everyone is drawn again with it, so it waits until the view rests.
   const fit = () => {
@@ -99,25 +100,42 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     stage.toggleAttribute("data-far", now.s < 0.42);
     stage.toggleAttribute("data-near", now.s >= 0.58);
   };
+  // The browser keeps the land and the people as ready pictures (will-change in tree.css), so moving never paints them again.
+  // After zooming they are painted once more at the new size, by letting go of the pictures for a moment.
+  const sharpen = () => {
+    sharp = now.s;
+    fit();
+    stage.toggleAttribute("data-paint", true);
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.toggleAttribute("data-paint", false)));
+  };
   const set = (v: View) => {
     now = v;
     const view = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
-    // While they move, the browser keeps them as ready pictures instead of painting everything again. At rest they are painted sharp.
-    for (const el of moving()) Object.assign(el.style, { transform: view, willChange: "transform" });
-    clearTimeout(rest);
-    rest = window.setTimeout(() => {
-      moving().forEach((el) => (el.style.willChange = ""));
-      fit();
-    }, 150);
+    for (const el of moving()) el.style.transform = view;
     if (!words) fit();
+    clearTimeout(rest);
+    stage.toggleAttribute("data-moving", true);
+    rest = window.setTimeout(() => {
+      stage.toggleAttribute("data-moving", false);
+      if (now.s !== sharp) sharpen();
+    }, 150);
   };
-  const held = ({ x, y, s }: View) => {
+  // How far the tree may go: to its last people and no further, so there is never a screen of empty land.
+  // A tree smaller than the screen stays wholly on it, clear of the title.
+  const reach = (s: number) => {
     const l = tree();
-    return {
-      x: clamp(x, innerWidth / 2 - l.x1 * s, innerWidth / 2 - l.x0 * s),
-      y: clamp(y, innerHeight * 0.4 - l.y1 * s, innerHeight * 0.6 - l.y0 * s),
-      s,
+    const [side, top, foot] = isPhone() ? [24, 180, 90] : [60, 110, 40];
+    const between = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)];
+    return [between(side - l.x0 * s, innerWidth - side - l.x1 * s), between(top - l.y0 * s, innerHeight - foot - l.y1 * s)];
+  };
+  // Someone shown beside a panel can stand further out. From there it only comes back, without a jump.
+  const held = ({ x, y, s }: View, strict = false) => {
+    const [was, may] = [reach(now.s), reach(s)];
+    const keep = (to: number, from: number, i: number) => {
+      const [low, high] = strict ? [0, 0] : [Math.max(0, was[i][0] - from), Math.max(0, from - was[i][1])];
+      return clamp(to, may[i][0] - low, may[i][1] + high);
     };
+    return { x: keep(x, now.x, 0), y: keep(y, now.y, 1), s };
   };
   const whole = () => {
     const l = tree();
@@ -234,10 +252,10 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     e.preventDefault();
     stop();
     if (e.ctrlKey) return set(held(zoomed(now, e.clientX, e.clientY, now.s * Math.exp(-e.deltaY * 0.008))));
+    // A tree that fits from top to bottom can only go sideways
     const l = tree();
-    const tall = (l.y1 - l.y0) * now.s > innerHeight - 40;
-    const side = e.shiftKey || (!tall && !e.deltaX);
-    set(held({ ...now, x: now.x - e.deltaX - (side ? e.deltaY : 0), y: now.y - (side ? 0 : e.deltaY) }));
+    const side = !e.deltaX && (e.shiftKey || (l.y1 - l.y0) * now.s <= innerHeight - 150);
+    set(held({ ...now, x: now.x - (side ? e.deltaY : e.deltaX), y: now.y - (side ? 0 : e.deltaY) }));
   }, { ...on, passive: false });
   // Bring whatever the keyboard reaches into view
   stage.addEventListener("focusin", (e) => {
@@ -250,7 +268,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     if (x < 50 || x > innerWidth - 50 || y < 40 || y > innerHeight - 60)
       glide({ ...now, x: now.x + innerWidth / 2 - x, y: now.y + innerHeight / 2 - y }, 300);
   }, on);
-  addEventListener("resize", () => set(held(now)), on);
+  addEventListener("resize", () => set(held(now, true)), on);
 
   return { home, settle, show, around, zoomBy, view: () => now, end: () => { stop(); clearTimeout(rest); off.abort(); } };
 }

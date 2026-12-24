@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { BackButton } from "@/components/back";
 import { Choices } from "@/components/fields";
 import { Speak, useT } from "@/components/language";
 import { landscape, sky } from "@/lib/draw-land";
@@ -117,7 +118,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
     setBusy(false);
     // The name the PDF is saved under
     const title = document.title;
-    document.title = `${familyName(family, say)}, ${say("Sada Virsa")}`;
+    document.title = `${familyName(family, say)}, ${say("Family Tree")}`;
     addEventListener("afterprint", () => (document.title = title), { once: true });
     window.print();
   }
@@ -143,6 +144,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
     >
       <style>{`@page { size: ${paper} ${turned === "sideways" ? "landscape" : "portrait"}; margin: 0; }`}</style>
       <aside>
+        <BackButton back={close} />
         <h2 tabIndex={-1}>{t("Print the tree")}</h2>
         <Choices legend={t("Language")} name="lang" value={lang} change={(v) => setLang(v as Lang)} options={(["en", "pa"] as const).map((l) => ({ value: l, label: languages[l].name }))} />
         <Choices legend={t("Paper")} name="paper" value={paper} change={(v) => setPaper(v as keyof typeof papers)} options={[{ value: "A4", label: "A4" }, { value: "A3", label: "A3" }]} />

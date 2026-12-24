@@ -2,13 +2,14 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BackButton } from "@/components/back";
 import { useT } from "@/components/language";
 import { type LooseDate, showDate, yearOf } from "@/lib/dates";
 import type { T } from "@/lib/language";
 import { type Graph, nameOf, type Photo, wholePlace } from "@/lib/world";
 import { Chip, type HrefOf } from "./chip";
 import { PhotoForm } from "./memory-forms";
-import { go, plain } from "./shell";
+import { go, goBack, plain } from "./shell";
 import type { Can } from "./tree";
 
 // The open photo is kept in the address, on top of whatever is open beside the tree
@@ -85,7 +86,10 @@ export function AlbumView({ photos, title }: { photos: Photo[]; title: string })
       onClick={(e) => e.target === e.currentTarget && close()}
     >
       <div>
-        <button className="pill shut" onClick={close}>{t("Close")}</button>
+        <div className="bar">
+          <BackButton back={() => goBack(close)} />
+          <button className="pill shut" onClick={close}>{t("Close")}</button>
+        </div>
         <h2>{title}</h2>
         <p>{t("{n} photos", { n: photos.length })}</p>
         <div className="album">{latest(photos).map((p) => <Shot key={p.id} photo={p} />)}</div>
@@ -172,7 +176,10 @@ export function PhotoView({ photo, photos, graph, can, hrefOf }: { photo: Photo;
     >
       {/* The photo itself, soft and dim, fills the room around it */}
       <div className="haze" style={{ backgroundImage: `url("${photo.small}")` }} />
-      <button className="pill shut" onClick={close}>{t("Close")}</button>
+      <div className="bar">
+        <BackButton back={() => (editing ? setEditing(false) : goBack(close))} />
+        <button className="pill shut" onClick={close}>{t("Close")}</button>
+      </div>
       {editing ? (
         <div className="sheet">
           <h2>{t("Edit photo")}</h2>

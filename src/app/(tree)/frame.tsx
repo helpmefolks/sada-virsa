@@ -40,6 +40,7 @@ export const Frame = memo(function Frame({ person }: { person: Person }) {
       <g className="pic" clipPath={`url(#in-${kind})`}>
         {person.photo ? <image href={person.photo} x="7" y="3" width="70" height="89" preserveAspectRatio="xMidYMin slice" /> : <Face person={person} />}
       </g>
+      {person.lifeStatus === "deceased" && <path className="veil" d={shapes[kind]} />}
     </svg>
   );
 });

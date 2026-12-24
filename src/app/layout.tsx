@@ -13,7 +13,7 @@ const displayPa = Baloo_Paaji_2({ subsets: ["gurmukhi"], weight: "600", variable
 // For words written under photos
 const hand = Kalam({ subsets: ["latin", "devanagari"], weight: "400", variable: "--font-hand", preload: false });
 
-export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("Sada Virsa"), robots: { index: false, follow: false } });
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("Family Tree"), robots: { index: false, follow: false } });
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const { lang } = await getT();

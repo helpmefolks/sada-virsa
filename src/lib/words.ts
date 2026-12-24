@@ -34,7 +34,7 @@ export const words = {
   "this family": ["ਇਸ ਪਰਿਵਾਰ", "इस परिवार"],
 
   // Families and the sea
-  "Sada Virsa": ["ਸਾਡਾ ਵਿਰਸਾ", "साडा विरसा"],
+  "Family Tree": ["ਪਰਿਵਾਰ ਦਾ ਰੁੱਖ", "परिवार वृक्ष"],
   "{surname}’s Family": ["{surname} ਪਰਿਵਾਰ", "{surname} परिवार"],
   "{surname}’ Family": ["{surname} ਪਰਿਵਾਰ", "{surname} परिवार"],
   "Our families": ["ਸਾਡੇ ਪਰਿਵਾਰ", "हमारे परिवार"],
@@ -383,16 +383,19 @@ export const words = {
 
   // Accounts
   "Each person sees their own family, the families joined to it by marriage, and those joined to these. Choose their person in the tree, or they won’t see any family. It also lets them edit that person’s family.": ["ਹਰ ਕੋਈ ਆਪਣਾ ਪਰਿਵਾਰ, ਵਿਆਹ ਨਾਲ ਉਸ ਨਾਲ ਜੁੜੇ ਪਰਿਵਾਰ, ਅਤੇ ਅੱਗੇ ਉਨ੍ਹਾਂ ਨਾਲ ਜੁੜੇ ਪਰਿਵਾਰ ਦੇਖਦਾ ਹੈ। ਰੁੱਖ ਵਿੱਚ ਉਨ੍ਹਾਂ ਦਾ ਵਿਅਕਤੀ ਚੁਣੋ, ਨਹੀਂ ਤਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਕੋਈ ਪਰਿਵਾਰ ਨਹੀਂ ਦਿਖੇਗਾ। ਇਸ ਨਾਲ ਉਹ ਉਸ ਵਿਅਕਤੀ ਦਾ ਪਰਿਵਾਰ ਬਦਲ ਵੀ ਸਕਦੇ ਹਨ।", "हर कोई अपना परिवार, विवाह से उससे जुड़े परिवार, और आगे उनसे जुड़े परिवार देखता है। वृक्ष में उनका व्यक्ति चुनें, नहीं तो उन्हें कोई परिवार नहीं दिखेगा। इससे वे उस व्यक्ति के परिवार में बदलाव भी कर सकते हैं।"],
-  "Temporary password for {name}. It is shown only now, so pass it on before you leave this page.": ["{name} ਲਈ ਅਸਥਾਈ ਪਾਸਵਰਡ। ਇਹ ਸਿਰਫ਼ ਹੁਣੇ ਦਿਖਦਾ ਹੈ, ਇਸ ਲਈ ਪੰਨਾ ਛੱਡਣ ਤੋਂ ਪਹਿਲਾਂ ਦੱਸ ਦਿਓ।", "{name} के लिए अस्थायी पासवर्ड। यह केवल अभी दिखता है, इसलिए पन्ना छोड़ने से पहले बता दें।"],
-  "Copy": ["ਕਾਪੀ ਕਰੋ", "कॉपी करें"],
-  "Copied": ["ਕਾਪੀ ਹੋ ਗਿਆ", "कॉपी हो गया"],
+  "New password for {name}": ["{name} ਲਈ ਨਵਾਂ ਪਾਸਵਰਡ", "{name} के लिए नया पासवर्ड"],
+  "Save password": ["ਪਾਸਵਰਡ ਸਾਂਭੋ", "पासवर्ड सहेजें"],
+  "Password changed": ["ਪਾਸਵਰਡ ਬਦਲ ਗਿਆ", "पासवर्ड बदल गया"],
+  "They will be signed out everywhere. Tell them the new password.": ["ਉਹ ਹਰ ਥਾਂ ਤੋਂ ਸਾਈਨ ਆਊਟ ਹੋ ਜਾਣਗੇ। ਉਨ੍ਹਾਂ ਨੂੰ ਨਵਾਂ ਪਾਸਵਰਡ ਦੱਸ ਦਿਓ।", "वे हर जगह से साइन आउट हो जाएँगे। उन्हें नया पासवर्ड बता दें।"],
+  "Account created": ["ਖਾਤਾ ਬਣ ਗਿਆ", "खाता बन गया"],
+  "That password is too long.": ["ਇਹ ਪਾਸਵਰਡ ਬਹੁਤ ਲੰਮਾ ਹੈ।", "यह पासवर्ड बहुत लंबा है।"],
+  "That email doesn’t look right.": ["ਇਹ ਈਮੇਲ ਠੀਕ ਨਹੀਂ ਲੱਗਦੀ।", "यह ईमेल ठीक नहीं लगता।"],
   "This person in the tree": ["ਰੁੱਖ ਵਿੱਚ ਇਹ ਵਿਅਕਤੀ", "वृक्ष में यह व्यक्ति"],
   "Type a name, or leave empty": ["ਨਾਮ ਲਿਖੋ, ਜਾਂ ਖਾਲੀ ਛੱਡੋ", "नाम लिखें, या खाली छोड़ें"],
   "Create account": ["ਖਾਤਾ ਬਣਾਓ", "खाता बनाएँ"],
   "Delete the account of {name}? They won’t be able to sign in again. The people, photos and events they added stay. This can’t be undone.": ["ਕੀ {name} ਦਾ ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ? ਉਹ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਨਹੀਂ ਕਰ ਸਕਣਗੇ। ਉਨ੍ਹਾਂ ਦੇ ਜੋੜੇ ਲੋਕ, ਫੋਟੋਆਂ ਅਤੇ ਘਟਨਾਵਾਂ ਰਹਿਣਗੀਆਂ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।", "क्या {name} का खाता मिटाना है? वे फिर साइन इन नहीं कर सकेंगे। उनके जोड़े लोग, फ़ोटो और घटनाएँ रहेंगी। यह वापस नहीं हो सकता।"],
   "Looks after {names}": ["ਸੰਭਾਲਦੇ ਹਨ: {names}", "देखभाल करते हैं: {names}"],
   "Reset password": ["ਪਾਸਵਰਡ ਨਵਾਂ ਬਣਾਓ", "पासवर्ड नया बनाएँ"],
-  "Reset the password for {name}? They will be signed out.": ["ਕੀ {name} ਦਾ ਪਾਸਵਰਡ ਨਵਾਂ ਬਣਾਉਣਾ ਹੈ? ਉਹ ਸਾਈਨ ਆਊਟ ਹੋ ਜਾਣਗੇ।", "क्या {name} का पासवर्ड नया बनाना है? वे साइन आउट हो जाएँगे।"],
   "Turn off": ["ਬੰਦ ਕਰੋ", "बंद करें"],
   "Turn on": ["ਚਾਲੂ ਕਰੋ", "चालू करें"],
   "Account turned on": ["ਖਾਤਾ ਚਾਲੂ ਹੈ", "खाता चालू है"],

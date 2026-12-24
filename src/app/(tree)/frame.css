@@ -1,9 +1,13 @@
-.frame { width: 92px; height: 103px; display: block; margin: 0 auto; flex: none; overflow: visible; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+.frame { width: 92px; height: 103px; display: block; margin: 0 auto; flex: none; overflow: visible; border-radius: 14px; box-shadow: 0 5px 9px rgba(34, 48, 74, .24); transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+/* The shadow follows the shape. A filter would too, but makes moving the tree slow. */
+.frame.male { border-radius: 44% 44% 10% 10% / 22% 22% 9% 9%; }
+.frame.female { border-radius: 50%; }
 /* A thin line in their colour, a little white, then the face */
-.edge { fill: #fff; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(34, 48, 74, .18)) drop-shadow(0 5px 7px rgba(34, 48, 74, .2)); }
+.edge { fill: #fff; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; }
 .mount { fill: none; stroke: #fff; stroke-width: 5.6; stroke-linejoin: round; }
 .pane { fill: #e8ebf1; }
-.gone .pic { filter: grayscale(.7) sepia(.4) brightness(1.05); }
+/* Faded, like an old photo */
+.veil { fill: #e6dac2; opacity: .42; }
 .male .edge { stroke: url(#gm); }
 .male .pane { fill: #dcebf9; }
 .female .edge { stroke: url(#gf); }

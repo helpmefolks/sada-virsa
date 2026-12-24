@@ -1,36 +1,30 @@
 "use client";
 
-import { startTransition, useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { ActionForm } from "@/components/action-form";
 import { useT } from "@/components/language";
-import { useAsk, useSay } from "@/components/notices";
+import { useSay } from "@/components/notices";
 import { Picker } from "@/components/picker";
 import type { Item } from "@/lib/find";
 import { createAccount, deleteAccount, linkAccount, resetPassword, setAccountOn } from "./actions";
 
-function Password({ value, name }: { value: string; name: string }) {
+// Shown as it is typed, because the admin has to pass it on
+function PasswordField({ label }: { label: string }) {
   const t = useT();
-  const [copied, setCopied] = useState(false);
   return (
-    <div role="status" className="password">
-      <p>{t("Temporary password for {name}. It is shown only now, so pass it on before you leave this page.", { name })}</p>
-      <code>{value}</code>
-      <button
-        type="button"
-        className="link"
-        onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true))}
-      >
-        {t(copied ? "Copied" : "Copy")}
-      </button>
-    </div>
+    <label>
+      {label}
+      <input name="password" minLength={8} maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false} required />
+      <small>{t("At least 8 characters")}</small>
+    </label>
   );
 }
 
 export function NewAccount({ people }: { people: Item[] }) {
   const t = useT();
-  const [result, action, busy] = useActionState(createAccount, null);
+  const [made, setMade] = useState(0); // empties the form after each one
   return (
-    <form action={action} className="new-account" autoComplete="off">
+    <ActionForm key={made} action={createAccount} className="new-account" button={t("Create account")} said={t("Account created")} done={() => setMade(made + 1)}>
       <label>
         {t("Name")}
         <input name="name" autoComplete="off" required />
@@ -39,11 +33,9 @@ export function NewAccount({ people }: { people: Item[] }) {
         {t("Email")}
         <input name="email" type="email" autoComplete="off" required />
       </label>
-      <Picker key={result?.password} name="person" label={t("This person in the tree")} hint={t("Type a name, or leave empty")} items={people} />
-      <button className="button" disabled={busy} aria-busy={busy}>{t("Create account")}</button>
-      {result?.error && <p role="alert" className="error">{result.error}</p>}
-      {result?.password && <Password key={result.password} value={result.password} name={result.email!} />}
-    </form>
+      <PasswordField label={t("Password")} />
+      <Picker name="person" label={t("This person in the tree")} hint={t("Type a name, or leave empty")} items={people} />
+    </ActionForm>
   );
 }
 
@@ -89,11 +81,7 @@ function DeleteAccount({ account }: { account: Account }) {
 
 export function AccountRow({ account, mine, people }: { account: Account; mine: boolean; people: Item[] }) {
   const t = useT();
-  const [result, reset, busy] = useActionState(resetPassword.bind(null, account.id), null);
-  const [window, ask] = useAsk();
-  async function askReset() {
-    if (await ask(t("Reset the password for {name}? They will be signed out.", { name: account.name }), t("Reset password"), false)) startTransition(reset);
-  }
+  const [open, setOpen] = useState(false); // the box for a new password
   return (
     <li className={account.off ? "off" : undefined}>
       <div>
@@ -105,8 +93,7 @@ export function AccountRow({ account, mine, people }: { account: Account; mine: 
         <span>{t("You")}</span>
       ) : (
         <>
-          <button type="button" className="link" disabled={busy} aria-busy={busy} onClick={askReset}>{t("Reset password")}</button>
-          {window}
+          <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{t("Reset password")}</button>
           <ActionForm
             action={() => setAccountOn(account.id, !!account.off)}
             button={t(account.off ? "Turn on" : "Turn off")}
@@ -118,8 +105,14 @@ export function AccountRow({ account, mine, people }: { account: Account; mine: 
         </>
       )}
       <PersonChoice key={account.personId} account={account} people={people} />
-      {result?.error && <p role="alert" className="error">{result.error}</p>}
-      {result?.password && <Password key={result.password} value={result.password} name={account.name} />}
+      {open && (
+        <div className="new-password">
+          <ActionForm action={resetPassword.bind(null, account.id)} button={t("Save password")} said={t("Password changed")} done={() => setOpen(false)}>
+            <PasswordField label={t("New password for {name}", { name: account.name })} />
+            <small>{t("They will be signed out everywhere. Tell them the new password.")}</small>
+          </ActionForm>
+        </div>
+      )}
     </li>
   );
 }

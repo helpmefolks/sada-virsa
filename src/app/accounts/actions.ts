@@ -1,6 +1,5 @@
 "use server";
 
-import { randomInt } from "node:crypto";
 import { APIError } from "better-auth/api";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -12,45 +11,43 @@ import { attempt, Refused } from "@/lib/attempt";
 import { auth } from "@/lib/auth";
 import { load } from "@/lib/load";
 import { together } from "@/lib/save";
-import { getT } from "@/lib/server-language";
 
-export type Result = { error?: string; password?: string; email?: string } | null;
-
-// Easy to read out: no letters or numbers that look alike
-function temporaryPassword() {
-  const letters = "abcdefghjkmnpqrstuvwxyz23456789";
-  const part = () => Array.from({ length: 4 }, () => letters[randomInt(letters.length)]).join("");
-  return `${part()}-${part()}-${part()}`;
+// Typed by the admin, who passes it on. Anything goes if it is long enough.
+function passwordFrom(form: FormData) {
+  const password = String(form.get("password") ?? "").trim();
+  if (password.length < 8) throw new Refused("Use at least 8 characters.");
+  if (password.length > 128) throw new Refused("That password is too long.");
+  return password;
 }
 
-export async function createAccount(_: Result, form: FormData): Promise<Result> {
-  const [, found] = await Promise.all([requireAdmin(), load()]);
-  const name = String(form.get("name") ?? "").trim();
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!name || !email) return { error: (await getT())("Add a name and an email.") };
-  const personId = String(form.get("person") ?? "");
-  const password = temporaryPassword();
-  try {
+export async function createAccount(form: FormData) {
+  return attempt(async () => {
+    const [, found] = await Promise.all([requireAdmin(), load()]);
+    const name = String(form.get("name") ?? "").trim();
+    const email = String(form.get("email") ?? "").trim().toLowerCase();
+    if (!name || !email) throw new Refused("Add a name and an email.");
+    const password = passwordFrom(form);
+    const personId = String(form.get("person") ?? "");
     checkPerson(found, personId);
-    const made = await auth.api.createUser({ headers: await headers(), body: { name, email, password, role: "user" } });
+    const made = await auth.api.createUser({ headers: await headers(), body: { name, email, password, role: "user" } }).catch((e) => {
+      if (e instanceof APIError && e.body?.code?.startsWith("USER_ALREADY_EXISTS")) throw new Refused("An account with this email already exists.");
+      if (e instanceof APIError && e.body?.code === "INVALID_EMAIL") throw new Refused("That email doesn’t look right.");
+      throw e;
+    });
     if (personId) await link(found, made.user.id, personId, false);
-  } catch (e) {
-    if (e instanceof Refused) return { error: (await getT())(e.key, e.values) };
-    if (e instanceof APIError) return { error: e.body?.code?.startsWith("USER_ALREADY_EXISTS") ? (await getT())("An account with this email already exists.") : e.message };
-    throw e;
-  }
-  revalidatePath("/", "layout");
-  return { email, password };
+    revalidatePath("/", "layout");
+  });
 }
 
-export async function resetPassword(userId: string, _: Result): Promise<Result> {
-  const me = await requireAdmin();
-  if (userId === me.id) return { error: (await getT())("Use Change password for your own account.") };
-  const password = temporaryPassword();
-  const request = { headers: await headers() };
-  await auth.api.setUserPassword({ ...request, body: { userId, newPassword: password } });
-  await auth.api.revokeUserSessions({ ...request, body: { userId } }); // a reset alone leaves old devices signed in
-  return { password };
+export async function resetPassword(userId: string, form: FormData) {
+  return attempt(async () => {
+    const me = await requireAdmin();
+    if (userId === me.id) throw new Refused("Use Change password for your own account.");
+    const newPassword = passwordFrom(form);
+    const request = { headers: await headers() };
+    await auth.api.setUserPassword({ ...request, body: { userId, newPassword } });
+    await auth.api.revokeUserSessions({ ...request, body: { userId } }); // a new password alone leaves old devices signed in
+  });
 }
 
 // Turning an account off also signs it out everywhere

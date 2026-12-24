@@ -1,5 +1,6 @@
 .printer { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-columns: 380px minmax(0, 1fr); background: #e9e2d5; }
 .printer aside { display: grid; align-content: start; gap: 20px; padding: 28px 34px; overflow: auto; background: var(--paper); box-shadow: 0 0 24px rgba(34, 48, 74, .2); }
+.printer .back { margin-bottom: -6px; }
 .printer h2 { margin: 0; font-size: 31px; line-height: 1.1; outline: none; }
 .printer aside small { display: block; line-height: 1.35; }
 .printer .choices + small, .printer fieldset + small { margin-top: 9px; }
@@ -19,10 +20,11 @@
 .paper .here, .paper .book, .no-years .node i, .no-places .node .hint, .paper .hint:not(.at, .now) { display: none; }
 .paper .hint { font-size: 13px; }
 .paper .who > a > * { text-shadow: none !important; }
-.no-land .edge { filter: none; }
+.no-land .frame { box-shadow: none; }
 @media screen and (max-width: 760px) {
   .printer { display: flex; flex-direction: column; overflow: auto; }
   .printer > * { flex: none; }
+  .printer .back { position: absolute; z-index: 1; left: 12px; top: 12px; }
   .printer .desk { order: -1; min-height: 52vh; padding: 16px; }
   .printer aside { padding: 22px 20px 34px; overflow: visible; }
 }

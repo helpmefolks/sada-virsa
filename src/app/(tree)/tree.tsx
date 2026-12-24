@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BackButton } from "@/components/back";
 import { LanguageSwitch, useT } from "@/components/language";
 import { birthdaySoon, lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
@@ -28,7 +29,7 @@ export type Can = {
   owners: Record<string, string[]>; // the names everyone sees, by family
   care: { admin: boolean; owners: Record<string, Account[]>; accounts: Account[] }; // for managing owners, only of families they can edit
 };
-type Props = { familyId: string; graph: Graph; you: string | null; can: Can };
+type Props = { familyId: string; graph: Graph; you: string | null; can: Can; back: () => void };
 
 type Point = { x: number; y: number; r: number };
 type Move = { point: Point; held: string | null; view: string | null; gone: (Spot & { person: Person; family: string })[] };
@@ -53,7 +54,7 @@ const shorten = (name: string, surname = "") => (surname && name.endsWith(` ${su
 const order = { en: ["", "1st", "2nd", "3rd"], pa: ["", "ਪਹਿਲਾ", "ਦੂਜਾ", "ਤੀਜਾ"], hi: ["", "पहला", "दूसरा", "तीसरा"] };
 const nth = (n: number, { lang }: T) => order[lang][n] ?? `${n}${{ en: "th", pa: "ਵਾਂ", hi: "वाँ" }[lang]}`;
 
-export function Tree({ familyId, graph, you, can }: Props) {
+export function Tree({ familyId, graph, you, can, back }: Props) {
   const t = useT();
   const params = useSearchParams();
   const family = graph.family(familyId)!;
@@ -221,7 +222,9 @@ export function Tree({ familyId, graph, you, can }: Props) {
         <Ground {...{ tree, graph, familyId, move }} name={family.landscape} />
         <div className={`glow ${light}`} />
         <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move, also, openHere, canOpen }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} />
+        <div className="cover" />
       </main>
+      <BackButton back={back} />
       <h1 key={familyId} className="title">
         <a href={`/family/${familyId}?about`} data-id="family" onClick={(e) => plain(e) && go(`/family/${familyId}?about`)}>
           {familyName(family, t)}
@@ -307,7 +310,10 @@ function Ground({ tree, graph, familyId, name, move }: { tree: Layout; graph: Gr
       data-left={l.view ? "" : undefined}
       style={{ background: sky(l.name), "--x": `${l.from?.x}px`, "--y": `${l.from?.y}px`, "--r": `${l.from?.r}px` } as React.CSSProperties}
     >
-      <svg width="10" height="10" aria-hidden="true" ref={(svg) => void (svg && (svg.style.transform = l.view ?? viewOf(svg.closest(".stage"))))} dangerouslySetInnerHTML={{ __html: l.html }} />
+      {/* A box is what moves: browsers paint a drawing again when it is moved by itself */}
+      <div className="lay" ref={(lay) => void (lay && (lay.style.transform = l.view ?? viewOf(lay.closest(".stage"))))}>
+        <svg width="10" height="10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: l.html }} />
+      </div>
     </div>
   ));
 }
@@ -349,6 +355,14 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
   };
   // Resting on someone brings out the lines to their nearest, and a little of their faces
   const [rest, setRest] = useState<string | null>(null);
+  // Only after a moment, so people passing under the mouse while the tree moves don't count
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const restOn = (id: string | null) => {
+    clearTimeout(wait.current);
+    if (id) wait.current = setTimeout(() => setRest(id), 120);
+    else setRest(null);
+  };
+  useEffect(() => () => clearTimeout(wait.current), []);
   const near = useMemo(() => new Set(rest ? [rest, ...[...graph.parents(rest), ...graph.children(rest)].map((p) => p.id), ...graph.partners(rest)] : []), [graph, rest]);
   const warm = (...ids: (string | null)[]) => (rest && ids.includes(rest) ? " warm" : "");
   const wires: React.ReactElement<{ d: string }>[] = [];
@@ -493,8 +507,8 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
           <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}${near.has(p.id) ? " warm" : ""}`} style={{ ...shift(at[p.id].x, at[p.id].y), ...later(tree.at[p.id].y) }}>
             <div
               className="who"
-              onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && setRest(p.id)}
-              onPointerLeave={() => setRest(null)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && restOn(p.id)}
+              onPointerLeave={() => restOn(null)}
               onFocus={(e) => e.target.matches(":focus-visible") && setRest(p.id)}
               onBlur={() => setRest(null)}
             >

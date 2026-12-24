@@ -68,7 +68,8 @@
 .calm { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); text-align: center; font-size: 19px; }
 
 @media (max-width: 760px) {
-  .ocean > header { height: 122px; }
+  .ocean > header { height: 128px; }
+  .ocean > header::before { right: 0; background: linear-gradient(var(--far) 66%, transparent); }
   .ocean h1 { left: 16px; font-size: 33px; }
   .ocean h1 small { max-width: 136px; font-size: 14px; }
   .isle small { font-size: 13px; }

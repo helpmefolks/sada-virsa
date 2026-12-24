@@ -70,8 +70,7 @@ function crop(l: Land, y: number, s: number, amp: number, x0: number, x1: number
   return [8, 19].map((down, i) => `<path fill="none" stroke="${color}" stroke-width="${(width * k).toFixed(1)}" stroke-opacity="${i ? opacity * .7 : opacity}" stroke-dasharray="${dashes}" stroke-dashoffset="${i * 4}"${width < 10 ? ' stroke-linecap="round"' : ''} d="${row(down)}"/>`).join('');
 }
 // Shared colours for the drawings. Put these once on the page.
-export const landscapeDefs = Object.entries(LAND).map(([f, l]) => `<linearGradient id="sky-${f}" x2="0" y2="1"><stop stop-color="${l.sky[0]}"/><stop offset=".75" stop-color="${l.sky[1]}"/></linearGradient>`).join('') +
-  '<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="26"/></filter>';
+export const landscapeDefs = Object.entries(LAND).map(([f, l]) => `<linearGradient id="sky-${f}" x2="0" y2="1"><stop stop-color="${l.sky[0]}"/><stop offset=".75" stop-color="${l.sky[1]}"/></linearGradient><radialGradient id="sun-${f}"><stop offset=".35" stop-color="${l.sun}" stop-opacity=".8"/><stop offset=".65" stop-color="${l.sun}" stop-opacity=".4"/><stop offset="1" stop-color="${l.sun}" stop-opacity="0"/></radialGradient>`).join('');
 export const sky = (f: Landscape) => `linear-gradient(${LAND[f].sky[0]},${LAND[f].sky[1]} 62%)`;
 
 export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {
@@ -84,7 +83,7 @@ export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {
 // The full landscape behind a tree. rows: [{ y, busy: [[x0, x1]...] }], one per generation
 export function landscape(f: Landscape, cx: number, rows: { y: number; busy: number[][]; line?: string }[], x0: number, x1: number) {
   const l = LAND[f], rnd = chance(f.length * 7 + f.charCodeAt(0)), X0 = x0 - 2600, X1 = x1 + 2600, n = Math.max(3, rows.length - 1), top = rows[0].y;
-  let s = `<circle cx="${cx + 390}" cy="${top - 190}" r="120" fill="${l.sun}" filter="url(#glow)" opacity=".8"/><circle cx="${cx + 390}" cy="${top - 190}" r="56" fill="${l.sun}"/>`;
+  let s = `<circle cx="${cx + 390}" cy="${top - 190}" r="185" fill="url(#sun-${f})"/><circle cx="${cx + 390}" cy="${top - 190}" r="56" fill="${l.sun}"/>`;
   // Clouds, and birds going home
   s += '<g fill="#fff" fill-opacity=".55">'; for (let x = cx - 1700; x < cx + 1800; x += 420 + rnd() * 260) s += cloud(x, top - 330 + rnd() * 150, .7 + rnd() * .75); s += '</g>';
   let birds = ''; for (const [x, y] of [[cx + 330, top - 150], [cx + 1250, top - 190]]) for (let i = 0; i < 6; i++) birds += bird(x + i * 27 + rnd() * 14, y - Math.abs(i - 2) * 13 + rnd() * 10, .7 + rnd() * .35);

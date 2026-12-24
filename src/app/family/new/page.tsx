@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { FamilyFields } from "@/components/family-form";
 import { Sheet } from "@/components/sheet";
@@ -11,12 +10,11 @@ export default async function NewFamily() {
   await requireAdmin();
   const t = await getT();
   return (
-    <Sheet>
+    <Sheet back>
       <h1>{t("Add a family")}</h1>
       <ActionForm action={createFamily} button={t("Add family")} said={t("Family added")}>
         <FamilyFields places={graph.places} admin />
       </ActionForm>
-      <Link href="/">{t("Cancel")}</Link>
     </Sheet>
   );
 }
