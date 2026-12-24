@@ -32,7 +32,7 @@ export type Person = {
 export type Marriage = { id: string; a: string; b: string; status: "current" | "divorced" | "unknown"; date: LooseDate | null; place: Place | null };
 // Something that happened to a person or a family. Births, deaths and weddings are kept with the people themselves.
 export type Happening = { id: string; personId: string | null; familyId: string | null; title: string; text: string | null; date: LooseDate | null; until: string | null; place: Place | null };
-export type Photo = { id: string; familyId: string; caption: string | null; date: LooseDate | null; place: Place | null; people: string[]; large: string; small: string };
+export type Photo = { id: string; familyId: string; eventId: string | null; caption: string | null; date: LooseDate | null; place: Place | null; people: string[]; large: string; small: string };
 export type Story = { id: string; familyId: string; title: string; text: string; source: string | null; author: string; people: string[] };
 export type World = {
   families: Family[];
@@ -116,9 +116,13 @@ export function connect(world: World) {
     photo: (id: string | null) => world.photos.find((p) => p.id === id),
     // Of a person or a family
     eventsOf: (id: string) => about.get(id) ?? [],
+    event: (id: string) => world.events.find((e) => e.id === id),
+    photosAt: (eventId: string) => world.photos.filter((p) => p.eventId === eventId),
     // With all of these people in them
     photosOf: (...ids: string[]) => world.photos.filter((p) => ids.every((id) => p.people.includes(id))),
     storiesOf: (...ids: string[]) => world.stories.filter((s) => ids.every((id) => s.people.includes(id))),
+    // Photos they are in, and those of what happened to them
+    albumOf: (id: string) => world.photos.filter((p) => p.people.includes(id) || graph.eventsOf(id).some((e) => e.id === p.eventId)),
     familyPhotos: (id: string) => world.photos.filter((p) => p.familyId === id),
     familyStories: (id: string) => world.stories.filter((s) => s.familyId === id),
   };
@@ -131,7 +135,7 @@ export type Graph = ReturnType<typeof connect>;
 export function onlyPortrait(graph: Graph, personId: string, photoId: string | null) {
   const photo = graph.photosOf(personId).find((p) => p.id === photoId);
   const uses = graph.people.flatMap((p) => [p.photoId, p.youngId]).filter((id) => id === photoId).length;
-  return photo && photo.people.length === 1 && uses === 1 && !photo.caption && !photo.date && !photo.place ? photo : null;
+  return photo && photo.people.length === 1 && uses === 1 && !photo.caption && !photo.date && !photo.place && !photo.eventId ? photo : null;
 }
 
 // The last place in their life's events, leaving out where they were born, passed away or live now

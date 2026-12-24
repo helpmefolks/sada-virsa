@@ -6,7 +6,7 @@ import { LanguageSwitch, useT } from "@/components/language";
 import { birthdaySoon, lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
-import type { T } from "@/lib/language";
+import { listOf, type T } from "@/lib/language";
 import { taleOf } from "@/lib/tale";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
 import { familyName, type Graph, nameOf, type Person, type Place, placeBetween, shortPlace } from "@/lib/world";
@@ -17,7 +17,7 @@ import { FirstPerson, Panel, type Target } from "./panel";
 import { Pin } from "./pin";
 import { Play, type Playing } from "./play";
 import { Print } from "./print";
-import { PhotoView } from "./photos";
+import { AlbumView, PhotoView } from "./photos";
 import { go, plain } from "./shell";
 
 // Ids of the families, people and marriages this account may change
@@ -287,6 +287,12 @@ export function Tree({ familyId, graph, you, can }: Props) {
       {empty && !target && <FirstPerson family={family} allowed={can.families.includes(familyId)} />}
       {target && (
         <Panel key={familyId + targetId + full} {...{ target, graph, familyId, you, can, hrefOf, close, full }} trace={trace} openHere={openHere} canOpen={canOpen} unfold={(id) => rebuild(new Set([...state.folded].filter((k) => !k.includes(id))), id)} />
+      )}
+      {target && full && params.has("album") && (
+        <AlbumView
+          photos={target.kind === "person" ? graph.albumOf(target.person.id) : target.kind === "marriage" ? graph.photosOf(target.marriage.a, target.marriage.b) : graph.familyPhotos(target.family.id)}
+          title={target.kind === "person" ? nameOf(target.person) : target.kind === "marriage" ? listOf([target.marriage.a, target.marriage.b].map((id) => nameOf(graph.person(id)!)), t) : familyName(target.family, t)}
+        />
       )}
       {photo && <PhotoView key={photo.id} {...{ photo, graph, can, hrefOf }} />}
     </div>

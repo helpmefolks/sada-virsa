@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type About, addEvent, addPhoto, addStory, deleteEvent, deletePhoto, deleteStory, updateEvent, updatePhoto, updateStory } from "@/app/family/memory-actions";
 import { ActionForm } from "@/components/action-form";
 import { useT } from "@/components/language";
 import { DateFields, PlaceField } from "@/components/fields";
 import { Picker } from "@/components/picker";
+import { yearOf } from "@/lib/dates";
 import { peopleItems } from "@/lib/find";
 import { shrink } from "@/lib/shrink";
 import { type Graph, type Happening, nameOf, type Photo, type Story } from "@/lib/world";
@@ -16,9 +17,39 @@ type Common = { graph: Graph; done: () => void };
 
 export function EventForm({ about, event, graph, can, done }: Common & { can: Can; about: About; event?: Happening }) {
   const t = useT();
+  const [added, setAdded] = useState<{ file: File; url: string }[]>([]);
+  const urls = useRef<string[]>([]);
+  useEffect(() => () => urls.current.forEach((url) => URL.revokeObjectURL(url)), []);
+  const saved = useRef(event?.id); // so that trying again after a photo fails doesn't add the event twice
+  function choose(files: FileList | null) {
+    const more = [...(files ?? [])].map((file) => ({ file, url: URL.createObjectURL(file) }));
+    urls.current.push(...more.map((m) => m.url));
+    setAdded((now) => [...now, ...more]);
+  }
+  async function save(form: FormData) {
+    form.delete("photos");
+    const result = saved.current ? await updateEvent(saved.current, form) : await addEvent(about, form);
+    if (result.error !== undefined) return result;
+    saved.current ??= result.id;
+    // One at a time, so each stays small. Those that are in are not sent again.
+    for (const one of added) {
+      const pictures = await shrink(one.file);
+      if (!pictures) return { error: t("The event is saved, but “{name}” can’t be opened as a photo here. Take it out, or choose another.", { name: one.file.name }) };
+      const photo = new FormData();
+      photo.set("large", pictures.large, "large.jpg");
+      photo.set("small", pictures.small, "small.jpg");
+      photo.set("event", saved.current!);
+      if (about.kind === "person") photo.set("people", about.id);
+      const sent = await addPhoto(about, photo);
+      if (sent.error !== undefined) return sent;
+      setAdded((now) => now.filter((a) => a !== one));
+    }
+    return result;
+  }
+  const photos = event ? graph.photosAt(event.id) : [];
   return (
     <>
-      <ActionForm action={event ? updateEvent.bind(null, event.id) : addEvent.bind(null, about)} button={t("Save")} done={done}>
+      <ActionForm action={save} button={t("Save")} wait={added.length ? t("Adding photos…") : undefined} done={done}>
         <label>
           {t("What happened?")}
           <input name="title" defaultValue={event?.title} autoComplete="off" maxLength={120} required />
@@ -35,6 +66,33 @@ export function EventForm({ about, event, graph, can, done }: Common & { can: Ca
           {t("More about it")}
           <textarea name="text" rows={4} defaultValue={event?.text ?? ""} />
         </label>
+        <fieldset>
+          <legend>{t("Photos")}</legend>
+          {photos.length + added.length > 0 && (
+            <ul className="stack">
+              {photos.map((p) => <li key={p.id}><img src={p.small} alt={p.caption ?? t("Photo")} /></li>)}
+              {added.map((a) => (
+                <li key={a.url}>
+                  <img src={a.url} alt={a.file.name} />
+                  <button type="button" aria-label={t("Remove {name}", { name: a.file.name })} onClick={() => setAdded(added.filter((x) => x !== a))}>×</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label className="button light pick">
+            {t("Choose photos")}
+            <input
+              type="file"
+              name="photos"
+              accept="image/*"
+              multiple
+              onChange={(e) => {
+                choose(e.target.files);
+                e.target.value = ""; // the same one can be chosen again
+              }}
+            />
+          </label>
+        </fieldset>
       </ActionForm>
       {event && <ActionForm action={deleteEvent.bind(null, event.id)} button={t("Delete event")} ask={t("Delete “{title}”?", { title: event.title })} done={done} quiet />}
     </>
@@ -84,6 +142,11 @@ export function PhotoForm({ about, photo, graph, people = [], can, done, removed
     form.set("small", pictures.small, "small.jpg");
     return addPhoto(about!, form);
   }
+  // What happened to those in it, and to the family
+  const familyId = photo?.familyId ?? (about?.kind === "family" ? about.id : null);
+  const events = [...tagged.filter((id) => can.edit.includes(id)), ...(familyId && can.families.includes(familyId) ? [familyId] : [])].flatMap(graph.eventsOf);
+  const now = photo?.eventId && !events.some((e) => e.id === photo.eventId) ? graph.event(photo.eventId) : undefined;
+  if (now) events.push(now);
   const faces = tagged.filter((id) => can.edit.includes(id)).map((id) => graph.person(id)!);
   return (
     <>
@@ -114,6 +177,15 @@ export function PhotoForm({ about, photo, graph, people = [], can, done, removed
         <DateFields legend={t("When")} name="date" value={photo?.date} />
         <PlaceField name="place" label={t("Where")} value={photo?.place} places={graph.places} admin={can.care.admin} />
         <PeoplePicker legend={t("Who is in it?")} graph={graph} value={tagged} change={setTagged} />
+        {events.length > 0 && (
+          <label>
+            {t("Goes with")}
+            <select name="event" defaultValue={photo?.eventId ?? ""}>
+              <option value="">{t("No event")}</option>
+              {events.map((e) => <option key={e.id} value={e.id}>{[e.date && yearOf(e.date, t), e.title].filter(Boolean).join(": ")}</option>)}
+            </select>
+          </label>
+        )}
         {faces.length > 0 && (
           <fieldset>
             <legend>{t("Use as the profile photo of")}</legend>

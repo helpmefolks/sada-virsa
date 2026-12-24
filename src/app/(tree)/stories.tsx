@@ -9,6 +9,9 @@ import type { Can } from "./tree";
 
 type Props = { stories: Story[]; graph: Graph; can: Can; hrefOf: HrefOf; edit: (id: string) => void; except?: string };
 
+// The first words of a story, to read before opening it
+const opening = (text: string) => (text.length > 170 ? `${text.slice(0, 160).replace(/\s+\S*$/, "")}…` : text);
+
 export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
   const t = useT();
   // The mark on the tree opens a story straight away
@@ -25,12 +28,13 @@ export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
   return (
     <>
       <h3>{t(stories.length > 1 ? "Stories" : "A story")}</h3>
-      <div ref={box}>
+      <div ref={box} className="tales">
         {stories.map((s) => (
           <details key={s.id} className="tale" data-story={s.id}>
             <summary>
               <b>{s.title}</b>
               {s.source && <span>{t("Source: {source}", { source: s.source })}</span>}
+              <i>{opening(s.text)}</i>
             </summary>
             <p>{s.text}</p>
             <div className="chips">

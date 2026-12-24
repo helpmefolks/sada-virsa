@@ -97,9 +97,10 @@ export const load = cache(async () => {
       until: e.endDate?.slice(0, 4) ?? null,
       place: placeOf(e.placeId),
     })),
-    photos: photos.map(({ id, familyId, caption, date, datePrecision, placeId, large, small }) => ({
+    photos: photos.map(({ id, familyId, eventId, caption, date, datePrecision, placeId, large, small }) => ({
       id,
       familyId,
+      eventId: events.some((e) => e.id === eventId) ? eventId : null,
       caption,
       date: loose(date, datePrecision),
       place: placeOf(placeId),

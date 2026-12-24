@@ -101,11 +101,15 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .choices label:hover span { border-color: var(--deep); }
 .choices input:checked + span { color: #fff; background: var(--deep); border-color: var(--deep); }
 .choices input:focus-visible + span, .landscapes input:focus-visible + img { outline: 3px solid var(--ink); outline-offset: 3px; }
-.pick { position: relative; cursor: pointer; }
+.pick { position: relative; width: fit-content; cursor: pointer; }
 .pick input { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
 .pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.stack { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0 0 12px; padding: 0; }
+.stack li { position: relative; }
+.stack img { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 6px; }
+.stack button { position: absolute; right: -7px; top: -7px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; font-size: 19px; line-height: 1; color: #fff; background: var(--ink); }
 .new-photo { display: grid; gap: 10px; justify-items: start; }
-.new-photo img { max-width: 100%; max-height: 240px; border: 6px solid #fff; border-radius: 4px; box-shadow: 0 2px 12px rgba(34, 48, 74, .3); }
+.new-photo img { max-width: 100%; max-height: 240px; border-radius: 6px; box-shadow: 0 2px 12px rgba(34, 48, 74, .3); }
 .little { margin-top: 5px; font-size: 15px; font-weight: 500; }
 .where { display: grid; gap: 5px; justify-items: start; }
 .where > .field { width: 100%; }

@@ -62,46 +62,70 @@ export async function addEvent(about: About, form: FormData) {
     homeFor(rights, about);
     if (about.kind === "marriage") throw new Refused("Add this to one of the two people.");
     const owner = about.kind === "family" ? { familyId: about.id } : { personId: about.id };
-    await db.insert(event).values({ ...owner, type: "other", ...(await eventValues(rights, form)), createdBy: rights.user.id });
+    const [made] = await db.insert(event).values({ ...owner, type: "other", ...(await eventValues(rights, form)), createdBy: rights.user.id }).returning({ id: event.id });
     refresh();
+    return made.id;
   });
 }
 
-async function allowedEvent(id: string) {
-  const rights = await requireRights();
+function theirEvent(rights: Rights, id: string) {
   const found = rights.world.events.find((e) => e.id === id);
   if (!found || !(found.personId ? rights.editPerson(found.personId) : rights.editFamily(found.familyId!))) throw new Refused("You can’t change this.");
-  return rights;
+  return found;
 }
 
 export async function updateEvent(id: string, form: FormData) {
   return attempt(async () => {
-    const rights = await allowedEvent(id);
-    await db.update(event).set(await eventValues(rights, form)).where(eq(event.id, id));
+    const rights = await requireRights();
+    const old = theirEvent(rights, id);
+    const values = await eventValues(rights, form);
+    const same = <C extends typeof media.date | typeof media.placeId>(column: C, value: string | null) => (value ? eq(column, value) : isNull(column));
+    await db.transaction((tx) => together([
+      tx.update(event).set(values).where(eq(event.id, id)),
+      // Its photos follow, unless they were given a date or place of their own
+      tx.update(media)
+        .set({ date: values.startDate, datePrecision: values.startDate ? values.datePrecision : null, placeId: values.placeId })
+        .where(and(eq(media.eventId, id), same(media.date, old.date?.date ?? null), same(media.placeId, old.place?.id ?? null))),
+    ]));
     refresh();
   });
 }
 
 export async function deleteEvent(id: string) {
   return attempt(async () => {
-    await allowedEvent(id);
-    await db.update(event).set(gone()).where(eq(event.id, id));
+    theirEvent(await requireRights(), id);
+    // Its photos stay in the album
+    await db.transaction((tx) => together([
+      tx.update(event).set(gone()).where(eq(event.id, id)),
+      tx.update(media).set({ eventId: null }).where(eq(media.eventId, id)),
+    ]));
     refresh();
   });
 }
 
 /* ---------- Photos ---------- */
 
+// The event a photo shows: null for none, and undefined if the form doesn't say
+function eventIn(rights: Rights, form: FormData, now?: string | null) {
+  if (!form.has("event")) return undefined;
+  const id = text(form, "event");
+  if (!id) return null;
+  return id === now ? rights.world.events.find((e) => e.id === id) : theirEvent(rights, id);
+}
+
 async function savePhotoDetails(tx: Tx, rights: Rights, id: string, form: FormData) {
-  const date = readDate(form, "date");
-  const placeId = await savePlace(tx, rights, form, "place");
+  const its = eventIn(rights, form, rights.world.photos.find((p) => p.id === id)?.eventId);
+  // Added together with an event, it was taken then and there
+  const plain = its && !form.has("date-year");
+  const date = plain ? its.date : readDate(form, "date");
+  const placeId = plain ? (its.place?.id ?? null) : await savePlace(tx, rights, form, "place");
   const people = chosen(rights, form, "people");
 
   // Someone's profile photo changes only if this user may edit that person
   const faces = chosen(rights, form, "profile").filter((p) => people.includes(p) && rights.editPerson(p));
   const before = rights.world.people.filter((p) => p.photoId === id && !faces.includes(p.id) && rights.editPerson(p.id)).map((p) => p.id);
   await together([
-    tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId }).where(eq(media.id, id)),
+    tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId, eventId: its === undefined ? undefined : (its?.id ?? null) }).where(eq(media.id, id)),
     tx.delete(mediaPerson).where(and(eq(mediaPerson.mediaId, id), notInArray(mediaPerson.personId, people))),
     ...(people.length ? [tx.insert(mediaPerson).values(people.map((personId) => ({ mediaId: id, personId }))).onConflictDoNothing()] : []),
     ...(faces.length ? [tx.update(person).set({ profilePhotoId: id }).where(inArray(person.id, faces))] : []),
@@ -123,7 +147,9 @@ export async function addPhoto(about: About, form: FormData) {
   return attempt(async () => {
     const rights = await requireRights();
     const familyId = homeFor(rights, about);
-    readDate(form, "date"); // finds mistakes before anything is stored
+    // Finds mistakes before anything is stored
+    readDate(form, "date");
+    eventIn(rights, form);
     const old = replaced(rights, about, form);
     const fileKey = await storePhoto(form);
     let unused: { key: string }[] = [];
