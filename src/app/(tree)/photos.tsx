@@ -28,7 +28,7 @@ export function Shot({ photo }: { photo: Photo }) {
   const t = useT();
   const href = usePhotoHref()(photo.id);
   return (
-    <a className="shot" href={href} data-photo={photo.id} onClick={(e) => plain(e) && go(location.pathname + href)}>
+    <a className={`shot${photo.date && photo.date.date < "1980" ? " old" : ""}`} href={href} data-photo={photo.id} onClick={(e) => plain(e) && go(location.pathname + href)}>
       <img src={photo.small} alt={photo.caption ? "" : t("Photo")} loading="lazy" />
       {(photo.caption || photo.date) && <span>{[photo.caption, photo.date && yearOf(photo.date, t)].filter(Boolean).join(", ")}</span>}
     </a>

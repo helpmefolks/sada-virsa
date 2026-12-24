@@ -65,7 +65,7 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
   for (const p of graph.people) if (p.homeFamilyId) count.set(p.homeFamilyId, (count.get(p.homeFamilyId) ?? 0) + 1);
   const most = Math.max(1, ...count.values());
   const big = graph.families.filter((f) => (count.get(f.id) ?? 0) > 2).length;
-  const full = phone ? (pairs.length > 6 ? 138 : 176) : Math.max(210, Math.min(330, Math.sqrt((width * height) / Math.max(4, big)) * 0.55));
+  const full = phone ? (pairs.length > 6 ? 138 : 176) : Math.max(210, Math.min(360, Math.sqrt((width * height) / Math.max(3, big)) * 0.56));
 
   const isles = new Map<string, Island & Box>();
   for (const family of graph.families) {
@@ -146,6 +146,8 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     const wish = (x: number, y: number, limit: number) => {
       const down = ((y - cy) * width) / height;
       let cost = Math.sqrt((x - cx) ** 2 + down * down) * (friends.length ? 0.22 : 0.8);
+      // With your own island in the middle, the others stay on the screen if they can
+      if (own) cost += Math.max(0, me.h + top - y - height / 2, me.h + 40 + y - height / 2) * 4;
       for (const f of friends) {
         if (cost >= limit) return cost;
         cost += Math.abs(Math.sqrt((x - f.x) ** 2 + (y - f.y) ** 2) - apart);
@@ -223,7 +225,7 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     const b = { ...everything(), ...(({ x0, x1 }) => ({ x0, x1 }))(box(all)) };
     const across = own ? 2 * Math.max(seat(own).x - b.x0, b.x1 - seat(own).x) : b.x1 - b.x0;
     const kx = Math.max(1, Math.min(1.5, (width - (phone ? 20 : 80)) / across));
-    const ky = Math.max(1, Math.min(1.4, (height - top - 40) / (b.y1 - b.y0)));
+    const ky = Math.max(1, Math.min(1.4, own ? Math.min((height / 2 - top) / Math.max(1, seat(own).y - b.y0), (height / 2 - 40) / Math.max(1, b.y1 - seat(own).y)) : (height - top - 40) / (b.y1 - b.y0)));
     const spread = (x: number, y: number) => {
       for (const i of all) {
         i.x *= x;

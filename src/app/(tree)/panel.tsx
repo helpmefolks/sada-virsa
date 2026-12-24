@@ -18,6 +18,7 @@ import { Everyone, Homes, Span, useGenerations } from "./everyone";
 import { Face, styleCount, styleOf } from "./face";
 import { Folk } from "./folk";
 import { Frame, Rings } from "./frame";
+import { petals } from "./petals";
 import { HomeField } from "./home-field";
 import { historyOf, Journey, lifeOf, Thread } from "./life";
 import { type About, EventForm, PhotoForm, StoryForm } from "./memory-forms";
@@ -211,7 +212,7 @@ function More({ href, about, photos, stories, events, also }: { href: string; ab
 // At the end of the big window
 function Remember({ about, empty, mayEdit, setMode }: { about: string; empty: boolean; mayEdit: boolean; setMode: (m: Mode) => void }) {
   const t = useT();
-  if (!mayEdit) return empty ? <p className="quiet">{t("Photos and stories about {about} will appear here.", { about })}</p> : null;
+  if (!mayEdit) return empty ? <p className="quiet">{t("Does anyone remember a story about {about}, or have an old photo? Tell the family, so it can live here.", { about })}</p> : null;
   return (
     <section className="remember">
       <h3>{empty ? t("What do you remember about {about}?", { about }) : t("Add to these memories")}</h3>
@@ -657,7 +658,7 @@ export function FirstPerson({ family, allowed }: { family: Family; allowed: bool
       {allowed && (
         <>
           <p>{t("Start with anyone born into the {surname} family. You can add their parents and children next.", { surname: family.surname })}</p>
-          <ActionForm action={addFirstPerson.bind(null, family.id)} button={t("Add person")} said={(form) => t("{name} is now in the tree", { name: String(form.get("name")) })}>
+          <ActionForm action={addFirstPerson.bind(null, family.id)} button={t("Add person")} said={(form) => t("{name} is now in the tree", { name: String(form.get("name")) })} done={petals}>
             <label>
               {t("Name")}
               <input name="name" autoComplete="off" required />

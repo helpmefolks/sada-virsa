@@ -9,6 +9,12 @@
 @keyframes open-land { from { clip-path: circle(var(--r) at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
 .land > svg { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: 0 0; transform: var(--view); }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: var(--view); }
+/* The light of the hour, over the land and behind the people. At night a few stars, high up. */
+.glow { position: absolute; inset: 0; pointer-events: none; }
+.glow.morning { background: linear-gradient(rgba(255, 196, 150, .3), transparent 55%); }
+.glow.evening { background: linear-gradient(rgba(255, 150, 70, .34), rgba(255, 170, 110, .1) 60%, transparent); }
+.glow.night { background: linear-gradient(rgba(62, 84, 150, .4), rgba(62, 84, 150, .12) 60%, rgba(62, 84, 150, .06)); }
+.glow.night::before { content: ""; position: absolute; inset: 0 0 auto; height: 150px; background: radial-gradient(circle, #fff 1.3px, transparent 1.9px) 40px 30px / 230px 90px, radial-gradient(circle, #fff 1px, transparent 1.6px) 150px 10px / 310px 70px; mask: linear-gradient(#000, transparent); }
 @keyframes appear { from { opacity: 0; } }
 
 .wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -27,8 +33,9 @@
 .reading .wires path:not(.lit) { opacity: .22; }
 .spot a { color: var(--ink); font-weight: inherit; text-decoration: none; }
 
-.node > :is(a:first-child, .who) { position: absolute; left: -67px; width: 134px; text-align: center; }
-.node > a:first-child:hover .frame { transform: translateY(-3px) scale(1.05); }
+.node > .who { position: absolute; left: -67px; width: 134px; text-align: center; }
+.who > a { display: block; }
+.who > a:hover .frame { transform: translateY(-3px) scale(1.05); }
 .node b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; padding-top: 2px; font-weight: 700; font-size: calc(17px * var(--k)); line-height: 1; overflow-wrap: anywhere; }
 .node i { display: block; margin: 0 -20px; font-style: normal; font-weight: 500; font-size: calc(13.5px * var(--k)); line-height: 1.2; white-space: nowrap; color: #3a4863; }
 .hint { display: none; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; font-weight: 500; font-size: calc(13px * var(--k)); line-height: 1.12; color: var(--deep); }
@@ -40,9 +47,14 @@
 .hint.now > span { max-width: 134px; }
 /* One line, or two when the country is named */
 .hint:is(.at, .now):not(.abroad) > span { display: block; white-space: nowrap; text-overflow: ellipsis; }
-.cake { position: relative; left: 50%; width: max-content; transform: translateX(-50%); padding: 4px 9px 2px; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 12px; }
+.cake { position: relative; left: 50%; width: max-content; transform: translateX(-50%); gap: 3px; padding: 4px 6px 2px; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 12px; }
 .cake > span { display: block; max-width: none; text-wrap: nowrap; }
 .cake svg { width: 12px; }
+/* The cross that hides it. Easier to hit than it looks. */
+.cake button { position: relative; display: grid; place-items: center; width: 16px; height: 16px; margin: -2px -3px 0 0; padding: 0; border: 0; border-radius: 50%; color: inherit; background: rgba(255, 255, 255, .22); cursor: pointer; }
+.cake button::before { content: ""; position: absolute; inset: -11px -12px -11px -5px; }
+.cake button:hover { background: rgba(255, 255, 255, .45); }
+.cake button svg { width: 8px; height: 8px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .node.open .edge { stroke-width: 13; }
 .node.open b { color: var(--deep); }
 .you { position: absolute; top: 101px; transform: translate(-50%, -100%); padding: 4px 9px 2px; font-weight: 600; font-size: calc(12.5px * var(--k)); line-height: 1.1; color: #fff; background: var(--deep); border-radius: 10px; pointer-events: none; }
@@ -287,14 +299,19 @@
 .life b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .life b a { color: var(--ink); }
 .life p { margin: 4px 0 0; white-space: pre-line; line-height: 1.35; }
-.shot { display: block; width: fit-content; max-width: 250px; margin-top: 11px; font-weight: 400; line-height: 1.2; color: var(--ink); text-decoration: none; }
-.shot img { display: block; max-width: 100%; max-height: 260px; border-radius: 6px; box-shadow: 0 2px 8px rgba(34, 48, 74, .28); transition: transform .2s; }
-.shot:hover img { transform: rotate(-1deg) scale(1.02); }
-.shot span { display: block; margin-top: 7px; font-size: 16px; }
-.album { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+/* A photo as a print, a little crooked, with its words written underneath. The oldest have yellowed until they are opened. */
+.shot { display: block; width: fit-content; max-width: 250px; margin-top: 11px; padding: 8px 8px 7px; font-weight: 400; line-height: 1.2; color: var(--ink); text-decoration: none; background: #fff; box-shadow: 0 0 0 1px rgba(34, 48, 74, .06), 0 3px 9px rgba(34, 48, 74, .26); rotate: -1.1deg; transition: rotate .2s, scale .2s; }
+.shot:nth-child(even) { rotate: 1.2deg; }
+.shot:nth-child(3n) { rotate: -.5deg; }
+.shot:hover { rotate: 0deg; scale: 1.03; }
+.shot.old { background: #fbf2dc; }
+.shot.old img { filter: sepia(.45) saturate(.85); }
+.shot img { display: block; max-width: 100%; max-height: 260px; }
+.shot span { display: block; margin-top: 7px; font: 400 17px/1.2 var(--font-hand), var(--font-body-pa), cursive; text-align: center; overflow-wrap: anywhere; }
+.album { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; padding: 4px; }
 .album .shot { max-width: 100%; margin: 0; }
 .album .shot img { height: 200px; max-height: none; width: auto; object-fit: cover; }
-.rest { display: grid; align-content: center; justify-items: center; gap: 9px; width: 150px; height: 200px; font-weight: 600; color: var(--deep); background: color-mix(in srgb, var(--deep) 9%, var(--paper)); border-radius: 6px; text-decoration: none; }
+.rest { display: grid; align-content: center; justify-items: center; gap: 9px; width: 150px; height: 216px; font-weight: 600; color: var(--deep); background: color-mix(in srgb, var(--deep) 9%, var(--paper)); border-radius: 6px; text-decoration: none; }
 .rest svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transition: transform .2s; }
 .rest:hover { background: color-mix(in srgb, var(--deep) 16%, var(--paper)); }
 .rest:hover svg { transform: scale(1.15); }
@@ -307,17 +324,19 @@
 /* As narrow as the photo, however long its words are */
 .album .shot span { width: 0; min-width: 100%; }
 .shots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 9px; }
-.shots .shot { margin: 0; }
+.shots .shot { margin: 0; padding: 6px; }
 .shots .shot img { max-height: 130px; }
 .shots .shot span { display: none; }
 .deeds { display: flex; gap: 18px; }
 .glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
-.glance .shot { width: auto; margin: 0; }
+.glance .shot { width: auto; margin: 0; padding: 5px 5px 12px; }
 .glance .shot img { width: 100%; aspect-ratio: 1; object-fit: cover; }
 .glance .shot span { display: none; }
 .tales { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 14px; }
 .tale { padding: 6px 20px 4px; border-radius: 14px; background: color-mix(in srgb, var(--deep) 6%, var(--paper)); }
-.tale[open] { grid-column: 1 / -1; }
+/* An open story is a page from an old diary */
+.tale[open] { grid-column: 1 / -1; padding: 10px 30px 8px 34px; border-radius: 4px 12px 12px 4px; background: linear-gradient(90deg, rgba(120, 80, 30, .13), transparent 22px), #fdf5e1; box-shadow: 0 3px 14px rgba(90, 65, 30, .22); }
+.tale .first::first-letter { float: left; margin: 7px 9px 0 0; font: 400 54px/.8 var(--font-display), serif; color: var(--deep); }
 .tale summary i { display: block; margin-top: 6px; font-style: normal; font-size: 16.5px; line-height: 1.38; color: var(--quiet); overflow-wrap: anywhere; }
 .tale[open] summary i { display: none; }
 .tale summary { position: relative; padding: 12px 32px 10px 0; line-height: 1.15; cursor: pointer; list-style: none; }
@@ -326,7 +345,7 @@
 .tale[open] summary::after { transform: translateY(4px) rotate(225deg); }
 .tale summary b { display: block; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .tale summary:hover b { text-decoration: underline; text-underline-offset: 4px; }
-.tale p { margin: 2px 0 14px; font-size: 18.5px; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; }
+.tale p { margin: 2px 0 14px; max-width: 68ch; font-size: 18.5px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .tale summary span { display: block; margin-top: 3px; font-size: 17px; font-weight: 500; line-height: 1.25; color: var(--deep); overflow-wrap: anywhere; }
 .tale footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 14px; }
 .tale footer small { font-size: 14px; }
@@ -393,9 +412,9 @@
   .lede { display: block; margin-bottom: 26px; font-size: 17.5px; }
   .lede .bio { font-size: 19px; }
   .panel .lede footer { margin-top: 18px; }
-  .album { gap: 10px; }
-  .album .shot img { height: 126px; }
-  .rest { width: 110px; height: 126px; }
+  .album { gap: 14px; }
+  .album .shot img { height: 96px; }
+  .rest { width: 110px; height: 112px; }
   .all-photos { width: 100%; height: 100%; border-radius: 0; }
   .all-photos > div { padding: 0 20px 40px; }
   .all-photos h2 { font-size: 29px; }
@@ -412,3 +431,8 @@
 @media (prefers-reduced-motion: reduce) {
   .tree * { transition: none; animation: none; }
 }
+
+/* When someone joins the tree. Not made when less motion is asked for. */
+.petals { inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; pointer-events: none; }
+.petals i { position: absolute; top: -20px; width: 13px; height: 10px; border-radius: 80% 20% 70% 30%; animation: fall linear both; }
+@keyframes fall { to { transform: translate(var(--drift), 105vh) rotate(var(--turn)); opacity: .5; } }

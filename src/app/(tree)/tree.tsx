@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LanguageSwitch, useT } from "@/components/language";
 import { birthdaySoon, lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
@@ -17,6 +17,7 @@ import { Pin } from "./pin";
 import { Print } from "./print";
 import { AlbumView, PhotoView } from "./photos";
 import { go, plain } from "./shell";
+import { hideBirthday, useHidden, useLight, useToday } from "./today";
 
 // Ids of the families, people and marriages this account may change
 type Account = { id: string; label: string; off: boolean };
@@ -210,12 +211,14 @@ export function Tree({ familyId, graph, you, can }: Props) {
     clicked.current = q ? { x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 2 } : null;
   }
 
+  const light = useLight();
   const empty = !Object.keys(tree.at).length;
   const style = { "--deep": landscapes[family.landscape].deep } as React.CSSProperties;
   return (
     <div className="tree" style={{ ...style, background: sky(family.landscape) }} onClickCapture={note}>
       <main ref={stage} className={`stage${lit ? " reading" : ""}`} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
         <Ground {...{ tree, graph, familyId, move }} name={family.landscape} />
+        <div className={`glow ${light}`} />
         <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move, also, openHere, canOpen }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} />
       </main>
       <h1 key={familyId} className="title">
@@ -225,7 +228,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
         </a>
       </h1>
       <div className="corner">
-        <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>{t("All families")}</a>
+        <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>{t("Our families")}</a>
         <Finder graph={graph} hrefOf={hrefOf} />
         <LanguageSwitch />
       </div>
@@ -328,6 +331,9 @@ type DrawingProps = {
 
 export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move, also, openHere, canOpen, paper }: DrawingProps) {
   const t = useT();
+  const now = useToday();
+  const today = paper ? "" : now;
+  const hidden = useHidden(today);
   const slid = useSlide(tree.at, hub, move ? 450 : 300);
   const at: Record<string, Spot> = useMemo(() => Object.fromEntries(Object.keys(tree.at).map((id) => [id, slid[id] ?? tree.at[id]])), [tree, slid]);
   const wires: React.ReactElement<{ d: string }>[] = [];
@@ -435,8 +441,6 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
       marks.push(<Door key={d.key} {...window(d, d.at)} x={x} y={y - 44} lit={on(d.at)} note={t("Birth family")} up />);
     }
 
-  const now = useSyncExternalStore(never, localDay, noDay);
-  const today = paper ? "" : now;
   // The first story about each person
   const tales = useMemo(() => new Map(graph.people.flatMap((p) => graph.storiesOf(p.id).slice(0, 1).map((s) => [p.id, s.id] as const))), [graph]);
   // Oldest first, then left to right, so the keyboard moves through the tree in reading order
@@ -451,16 +455,28 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
       </svg>
       {people.map((p) => {
         const name = shorten(nameOf(p), graph.family(familyId)!.surname);
-        const hint = hintOf(p, name, graph, today, t);
+        const hint = hintOf(p, name, graph, hidden.has(p.id) ? "" : today, t);
         const face = paper && !paper.photos ? { ...p, photo: null } : p;
         return (
           <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}`} style={shift(at[p.id].x, at[p.id].y)}>
-            <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p, t), hint.text].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
-              <Frame person={face} />
-              <b>{name}</b>
-              <i>{shortLife(p, today, t)}</i>
-              <Hint {...hint} />
-            </a>
+            <div className="who">
+              <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p, t), hint.text].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
+                <Frame person={face} />
+                <b>{name}</b>
+                <i>{shortLife(p, today, t)}</i>
+                {hint.kind !== "cake" && <Hint {...hint} />}
+              </a>
+              {hint.kind === "cake" && (
+                <Hint {...hint}>
+                  <button aria-label={t("Hide {name}’s birthday", { name: nameOf(p) })} onClick={() => {
+                    hideBirthday(p.id, today);
+                    document.querySelector<HTMLElement>(`.stage [data-id="${p.id}"]`)?.focus({ preventScroll: true });
+                  }}>
+                    <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2L8 8M8 2L2 8" /></svg>
+                  </button>
+                </Hint>
+              )}
+            </div>
             {p.id === you && <span className="you">{t("You")}</span>}
             {tales.has(p.id) && (
               <a className="book" href={`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`} aria-label={t("Read a story about {name}", { name: nameOf(p) })} data-tip={t("Read a story")} onClick={(e) => plain(e) && go(`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`)}>
@@ -483,14 +499,6 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
   );
 }
 
-// Today by the clock of whoever is looking, so only known in the browser
-const never = () => () => {};
-const noDay = () => "";
-const localDay = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
-};
-
 type HintProps = { kind?: "cake" | "at" | "now"; text?: string; abroad?: boolean };
 
 // The one most useful thing to know at a glance: a birthday soon, where they are or were last, what they did, or what they are called at home
@@ -512,13 +520,14 @@ function hintOf(p: Person, name: string, graph: Graph, today: string, t: T): Hin
   return p.nickname ? { text: `“${p.nickname}”` } : {};
 }
 
-function Hint({ kind, text, abroad }: HintProps) {
+function Hint({ kind, text, abroad, children }: HintProps & { children?: React.ReactNode }) {
   if (!text) return null;
   return (
     <span className={["hint", kind, abroad && "abroad"].filter(Boolean).join(" ")}>
       {kind === "at" && <Pin />}
       {kind === "cake" && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C9.5 2 9.5 4 8 4S6.5 2 8 0ZM7.3 5H8.7V7H13Q15 7 15 9V15H1V9Q1 7 3 7H7.3Z" /></svg>}
       <span>{text}</span>
+      {children}
     </span>
   );
 }

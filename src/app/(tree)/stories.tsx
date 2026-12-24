@@ -36,7 +36,8 @@ export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
               {s.source && <span>{t("Source: {source}", { source: s.source })}</span>}
               <i>{opening(s.text)}</i>
             </summary>
-            <p>{s.text}</p>
+            {/* A large first letter only suits letters that stand alone */}
+            <p className={/^\p{Script=Latin}/u.test(s.text) ? "first" : undefined}>{s.text}</p>
             <div className="chips">
               {s.people.filter((id) => id !== except).map((id) => <Chip key={id} person={graph.person(id)!} hrefOf={hrefOf} />)}
             </div>

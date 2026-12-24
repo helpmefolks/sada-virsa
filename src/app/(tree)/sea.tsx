@@ -17,6 +17,7 @@ import { Frame } from "./frame";
 import { Pin } from "./pin";
 import { dragging, isPhone, tween } from "./motion";
 import { go, plain } from "./shell";
+import { useLight } from "./today";
 
 type Props = {
   graph: Graph;
@@ -38,7 +39,8 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
   const t = useT();
   const [width, height] = useSyncExternalStore(watch, screenSize, () => "1280 800").split(" ").map(Number);
   const map = useMemo(() => chart(graph, width, height, own), [graph, width, height, own]);
-  const waves = useMemo(() => drawWaves(map.width, map.height), [map]);
+  const water = useMemo(() => drawWater(map), [map]);
+  const light = useLight();
   const [near, setNear] = useState<string[] | null>(null);
   const sea = useRef<HTMLDivElement>(null);
 
@@ -86,11 +88,27 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
   });
 
   return (
-    <div className="ocean" inert={phase === "leaving"}>
+    <div className={`ocean ${light}`} inert={phase === "leaving"}>
       <div ref={sea} className="sea" style={{ overflowX: map.width > width ? "auto" : "hidden" }}>
         <main className={`chart${near ? " pick" : ""}${map.routes.length > 9 ? " busy" : ""}`} style={{ width: map.width, height: map.height }}>
           <svg className="routes" width={map.width} height={map.height} aria-hidden="true">
-            <path className="waves" d={waves} />
+            <defs>
+              <radialGradient id="shallow"><stop offset=".35" stopColor="#fff" stopOpacity=".38" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+              <radialGradient id="deep"><stop stopColor="var(--depth)" stopOpacity=".2" /><stop offset="1" stopColor="var(--depth)" stopOpacity="0" /></radialGradient>
+            </defs>
+            {water.deeps.map((q, i) => <ellipse key={i} cx={q.x} cy={q.y} rx={q.r} ry={q.r * 0.5} fill="url(#deep)" />)}
+            {map.islands.map((i) => <ellipse key={i.family.id} cx={i.x} cy={i.y + i.size * 0.1} rx={i.size * 0.8} ry={i.size * 0.5} fill="url(#shallow)" />)}
+            <path className="swell" d={water.swell} />
+            <path className="waves" d={water.waves} />
+            {water.rose && <path className="rose" transform={`translate(${water.rose.x} ${water.rose.y})`} d={ROSE} />}
+            {water.boats.map((b, i) => (
+              <g key={i} className="boat" transform={`translate(${b.x} ${b.y}) scale(${i % 2 ? -0.85 : 1} ${i % 2 ? 0.85 : 1})`}>
+                <path fill="#fff" d="M-26 0H26L15 13H-15Z" />
+                <path fill="#eef3f5" d="M0 -19L13 0H-13Z" />
+                <path fill="#d3e0e6" d="M0 -19L13 0H0ZM0 0H26L15 13H0Z" />
+                <path className="wake" d="M-34 17q8 -5 17 0t17 0 17 0 17 0" />
+              </g>
+            ))}
             {map.routes.map((r) => <path key={r.key} className={`route${litRoute(r.a, r.b)}`} d={r.line} />)}
           </svg>
           {map.islands.map((i, n) => (
@@ -127,7 +145,7 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
         </main>
       </div>
       <header>
-        <h1><Logo /><small>{t("All families")}</small></h1>
+        <h1><Logo /><small>{t("Our families")}</small></h1>
         <div className="corner">
           <Menu admin={admin} />
           <Finder graph={graph} />
@@ -202,11 +220,49 @@ function Menu({ admin }: { admin: boolean }) {
   );
 }
 
-// Small ripples, the same every time
-function drawWaves(width: number, height: number) {
+// A star, as on an old map
+const ROSE = `${[0, 1, 2, 3].map((i) => {
+  const [c, d] = [Math.cos((i * Math.PI) / 2), Math.sin((i * Math.PI) / 2)];
+  const at = (x: number, y: number) => `${(x * c - y * d).toFixed(1)} ${(x * d + y * c).toFixed(1)}`;
+  return `M${at(0, -46)}L${at(8, -8)}L${at(0, 0)}ZM${at(0, -46)}L${at(-8, -8)}L${at(0, 0)}M${at(24, -24)}L${at(8, -13)}M${at(24, -24)}L${at(13, -8)}`;
+}).join("")}M-34 0a34 34 0 1 0 68 0a34 34 0 1 0 -68 0`;
+
+// Ripples, deeper water, and a few paper boats where the sea is empty. The same every time.
+function drawWater({ islands, routes, width, height }: ReturnType<typeof chart>) {
   let seed = 5;
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  let d = "";
-  for (let y = 40; y < height; y += 46) for (let x = chance() * 160; x < width; x += 120 + chance() * 210) d += `M${x.toFixed(0)} ${(y + chance() * 26).toFixed(0)}q8 -7 16 0t16 0`;
-  return d;
+  const ripples = (gap: number, every: number, ripple: string) => {
+    let d = "";
+    for (let y = 40; y < height; y += gap) for (let x = chance() * 160; x < width; x += every + chance() * every * 1.7) d += `M${x.toFixed(0)} ${(y + chance() * 26).toFixed(0)}${ripple}`;
+    return d;
+  };
+  const waves = ripples(58, 150, "q8 -7 16 0t16 0");
+  const swell = ripples(74, 210, "q14 -8 28 0t28 0t28 0");
+  const deeps = Array.from({ length: Math.ceil((width * height) / 260000) }, () => ({ x: chance() * width, y: chance() * height, r: 200 + chance() * 240 }));
+
+  const spot = new Map(islands.map((i) => [i.family.id, i]));
+  const taken: { x: number; y: number }[] = [];
+  const open = (x: number, y: number, room: number) =>
+    islands.every((i) => Math.abs(i.x - x) > i.size / 2 + room || Math.abs(i.y - y) > i.size * 0.45 + room) &&
+    taken.every((q) => Math.hypot(q.x - x, q.y - y) > 260) &&
+    routes.every((r) => {
+      const [a, b] = [spot.get(r.a)!, spot.get(r.b)!];
+      // Through the couple in the middle, near enough to its curve
+      return [[a, r], [r, b]].every(([p, q]) => {
+        const k = Math.max(0, Math.min(1, ((x - p.x) * (q.x - p.x) + (y - p.y) * (q.y - p.y)) / ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 || 1)));
+        return Math.hypot(p.x + (q.x - p.x) * k - x, p.y + (q.y - p.y) * k - y) > room + 36;
+      });
+    });
+  const find = (room: number) => {
+    for (let n = 0; n < 60; n++) {
+      const [x, y] = [room + 20 + chance() * (width - room * 2 - 40), 190 + chance() * Math.max(0, height - 300)];
+      if (!open(x, y, room)) continue;
+      taken.push({ x, y });
+      return { x: Math.round(x), y: Math.round(y) };
+    }
+    return null;
+  };
+  const rose = width > 760 ? find(62) : null;
+  const boats = Array.from({ length: width > 760 ? 3 : 2 }, () => find(34)).flatMap((b) => b ?? []);
+  return { waves, swell, deeps, rose, boats };
 }

@@ -9,6 +9,7 @@ import type { Result } from "@/lib/attempt";
 import { peopleItems } from "@/lib/find";
 import type { Key } from "@/lib/language";
 import { type Graph, nameOf, type Person } from "@/lib/world";
+import { petals } from "./petals";
 import { HomeField } from "./home-field";
 
 const labels: Record<string, Key> = { father: "Father", mother: "Mother", husband: "Husband", wife: "Wife", son: "Son", daughter: "Daughter", brother: "Brother", sister: "Sister" };
@@ -40,7 +41,10 @@ export function RelativeForm({ action, done, graph, person, addTo, admin }: Prop
   ];
 
   return (
-    <ActionForm action={action} button={t("Add to the tree")} said={(form) => (form.has("name") ? t("{name} is now in the tree", { name: String(form.get("name")) }) : t("Saved"))} done={done}>
+    <ActionForm action={action} button={t("Add to the tree")} said={(form) => (form.has("name") ? t("{name} is now in the tree", { name: String(form.get("name")) }) : t("Saved"))} done={() => {
+      if (!pick) petals();
+      done();
+    }}>
       <fieldset>
         <legend>{t("Who are they to {name}?", { name })}</legend>
         <div className="choices">

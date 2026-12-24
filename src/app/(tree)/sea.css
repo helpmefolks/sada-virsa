@@ -1,17 +1,25 @@
-.ocean { position: fixed; inset: 0; z-index: 2; font-size: 16px; }
-.sea { position: absolute; inset: 0; overflow: auto; background: linear-gradient(#cbe8ea, #93cad3); mask-repeat: no-repeat; scrollbar-color: #5f9dab transparent; scroll-padding: 90px 20px 40px; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ocean { position: fixed; inset: 0; z-index: 2; font-size: 16px; --far: #cfeaea; --near: #8cc6d2; --mist: #b3dbe0; --depth: #1f6f8c; }
+/* The light of the hour, always pale enough to read on */
+.ocean.morning { --far: #f8e5d6; --near: #97cbd3; --mist: #c8d9d6; }
+.ocean.evening { --far: #fbd6ae; --near: #a3b4cf; --mist: #cfc6c1; --depth: #6f7fb0; }
+.ocean.night { --far: #bccbe8; --near: #8ba2cc; --mist: #a5b7db; --depth: #3f5a9c; }
+.sea { position: absolute; inset: 0; overflow: auto; background: linear-gradient(var(--far), var(--near)); mask-repeat: no-repeat; scrollbar-color: #5f9dab transparent; scroll-padding: 90px 20px 40px; cursor: grab; user-select: none; -webkit-user-select: none; }
 .sea[data-drag] { cursor: grabbing; }
 .sea[data-drag] a { cursor: grabbing; pointer-events: none; }
 .chart { position: relative; overflow: clip; min-width: 100%; }
 /* The title and buttons stay while the sea moves under them */
 .ocean > header { position: absolute; inset: 0 0 auto; height: 104px; pointer-events: none; animation: appear .5s; }
-.ocean > header::before { content: ""; position: absolute; inset: 0 14px 0 0; background: linear-gradient(#cbe8ea 45%, #cbe8ea00); }
+.ocean > header::before { content: ""; position: absolute; inset: 0 14px 0 0; background: linear-gradient(var(--far) 45%, transparent); }
 .ocean > header > .corner { pointer-events: auto; }
 .ocean[inert] > header { opacity: 0; transition: opacity .3s; }
 .ocean h1 { position: absolute; left: 34px; top: 22px; margin: 0; font-size: 46px; line-height: 1; color: var(--deep); }
 .ocean h1 small { display: block; margin-top: -4px; padding-left: 3px; font: 600 17px/1.2 var(--font-body), var(--font-body-pa), serif; color: var(--ink); }
 .routes { position: absolute; left: 0; top: 0; fill: none; }
 .waves { stroke: #fff; stroke-opacity: .55; stroke-width: 2; stroke-linecap: round; }
+.swell { stroke: #2c7f98; stroke-opacity: .2; stroke-width: 2.5; stroke-linecap: round; }
+.rose { fill: #fff; fill-opacity: .16; stroke: #fff; stroke-opacity: .6; stroke-width: 1.6; stroke-linejoin: round; }
+.boat { opacity: .92; }
+.wake { fill: none; stroke: #fff; stroke-opacity: .8; stroke-width: 2.2; stroke-linecap: round; }
 .route { stroke: #2c5a6c; stroke-opacity: .62; stroke-width: 3; stroke-dasharray: .1 9; stroke-linecap: round; transition: stroke-width .3s, opacity .3s; }
 
 .isle { position: absolute; transform: translate(-50%, -50%); text-align: center; font-weight: 400; text-decoration: none; color: var(--ink); transition: opacity .3s; }
@@ -20,15 +28,15 @@
 .reef { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 34; stroke-linejoin: round; }
 .foam { fill: #fff; stroke: #fff; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 5px 5px rgba(20, 70, 90, .35)); }
 .isle b { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); white-space: nowrap; font: 400 var(--fit)/1 var(--font-display), var(--font-display-pa), serif; color: var(--deep); }
-.isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
-.small b { bottom: auto; top: calc(100% + 3px); font-size: 17px; text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
+.isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px var(--mist), 0 0 4px var(--mist), 0 0 8px var(--mist); }
+.small b { bottom: auto; top: calc(100% + 3px); font-size: 17px; text-shadow: 0 0 4px var(--mist), 0 0 4px var(--mist), 0 0 8px var(--mist); }
 .small small { top: calc(100% + 22px); font-size: 13.5px; }
 /* Where the family comes from */
 .from { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; font-size: .87em; opacity: .8; }
 .from svg { flex: none; width: 8px; height: 11px; margin-top: -3px; fill: currentColor; fill-rule: evenodd; }
 .from span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 /* A little mist, so a route does not run through the words */
-.isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, #b5dce0 55%, transparent); }
+.isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, var(--mist) 55%, transparent); }
 .isle:hover { z-index: 1; }
 .own .foam { stroke: #fff6d6; stroke-width: 14; }
 .isle em { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 6px 12px 4px; font-style: normal; font-size: 14px; font-weight: 600; line-height: 1.1; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 14px; }
@@ -36,7 +44,7 @@
 
 .crossing { position: absolute; display: flex; gap: 6px; transform: translate(-50%, -50%); transition: opacity .3s; }
 .crossing a { text-align: center; text-decoration: none; color: var(--ink); }
-.crossing b { display: block; margin-top: 5px; font-size: 14.5px; font-weight: 600; line-height: 1.1; white-space: nowrap; text-shadow: 0 0 3px #b2dade, 0 0 3px #b2dade, 0 0 6px #b2dade; }
+.crossing b { display: block; margin-top: 5px; font-size: 14.5px; font-weight: 600; line-height: 1.1; white-space: nowrap; text-shadow: 0 0 3px var(--mist), 0 0 3px var(--mist), 0 0 6px var(--mist); }
 .crossing a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .faces { display: flex; justify-content: center; }
 .faces .frame { width: 44px; height: 49px; margin: 0 -1px; }
@@ -62,6 +70,7 @@
 @media (max-width: 760px) {
   .ocean > header { height: 122px; }
   .ocean h1 { left: 16px; font-size: 33px; }
+  .ocean h1 small { max-width: 136px; font-size: 14px; }
   .isle small { font-size: 13px; }
   .small b { font-size: 14px; }
   .small small { top: calc(100% + 18px); font-size: 12px; }

@@ -1,0 +1,54 @@
+import { useMemo, useSyncExternalStore } from "react";
+
+// By the clock of whoever is looking, so only known in the browser. Looked at again every minute.
+const minute = (changed: () => void) => {
+  const timer = setInterval(changed, 60_000);
+  return () => clearInterval(timer);
+};
+const localDay = () => {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+};
+export const useToday = () => useSyncExternalStore(minute, localDay, () => "");
+
+// The light over the sea and the land
+const light = () => {
+  const hour = new Date().getHours();
+  return hour < 5 || hour >= 20 ? "night" : hour < 9 ? "morning" : hour < 17 ? "day" : "evening";
+};
+export const useLight = () => useSyncExternalStore(minute, light, () => "day");
+
+// Birthdays crossed away on this device: who, and on which day. They come back next year.
+const KEY = "hidden-birthdays";
+const watchers = new Set<() => void>();
+const watch = (changed: () => void) => {
+  watchers.add(changed);
+  return () => void watchers.delete(changed);
+};
+let unsaved = "{}"; // if the browser keeps nothing, at least until the page is closed
+const kept = () => {
+  try {
+    return localStorage.getItem(KEY) ?? unsaved;
+  } catch {
+    return unsaved;
+  }
+};
+// A birthday shows for two weeks, so a cross older than that is of no use
+const still = (text: string, today: string): [string, string][] => {
+  try {
+    return Object.entries<string>(JSON.parse(text)).filter(([, day]) => Date.parse(today) - Date.parse(day) < 15 * 86400000);
+  } catch {
+    return [];
+  }
+};
+export function useHidden(today: string) {
+  const text = useSyncExternalStore(watch, kept, () => "{}");
+  return useMemo(() => new Set(still(text, today).map(([id]) => id)), [text, today]);
+}
+export function hideBirthday(id: string, today: string) {
+  unsaved = JSON.stringify({ ...Object.fromEntries(still(kept(), today)), [id]: today });
+  try {
+    localStorage.setItem(KEY, unsaved);
+  } catch {}
+  watchers.forEach((changed) => changed());
+}
