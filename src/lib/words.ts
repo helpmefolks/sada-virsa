@@ -131,6 +131,7 @@ export const words = {
   "{date} in {place}": ["{date}, {place}", "{date}, {place}"],
   "in {place}": ["{place}", "{place}"],
   "Born": ["ਜਨਮ", "जन्म"],
+  "Born in {place}": ["ਜਨਮ: {place}", "जन्म: {place}"],
   "Now in {place}": ["ਹੁਣ: {place}", "अभी: {place}"],
   "Currently in {place}.": ["ਹੁਣ {place} ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ।", "अभी {place} में रहते हैं।"],
   "Born {when}.": ["ਜਨਮ: {when}।", "जन्म: {when}।"],
@@ -303,6 +304,10 @@ export const words = {
   "Green hills": ["ਹਰੀਆਂ ਪਹਾੜੀਆਂ", "हरी पहाड़ियाँ"],
   "River": ["ਨਦੀ", "नदी"],
   "Snow peaks": ["ਬਰਫ਼ੀਲੀਆਂ ਚੋਟੀਆਂ", "बर्फ़ीली चोटियाँ"],
+  "Mustard fields": ["ਸਰ੍ਹੋਂ ਦੇ ਖੇਤ", "सरसों के खेत"],
+  "Wheat farm": ["ਕਣਕ ਦੇ ਖੇਤ", "गेहूँ के खेत"],
+  "Punjabi village": ["ਪੰਜਾਬੀ ਪਿੰਡ", "पंजाबी गाँव"],
+  "Kashmir valley": ["ਕਸ਼ਮੀਰ ਦੀ ਵਾਦੀ", "कश्मीर की वादी"],
 
   // Owners
   "Manage owners": ["ਸੰਭਾਲਣ ਵਾਲੇ ਬਦਲੋ", "देखभाल करने वाले बदलें"],

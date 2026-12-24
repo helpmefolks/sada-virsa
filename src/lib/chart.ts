@@ -2,14 +2,14 @@
 import { type Family, type Graph, type Marriage } from "./world";
 
 export type Island = { family: Family; people: number; small: boolean; size: number; x: number; y: number };
-export type Route = { key: string; a: string; b: string; marriages: Marriage[]; line: string; x: number; y: number };
+type Route = { key: string; a: string; b: string; marriages: Marriage[]; line: string; x: number; y: number };
 type Point = { x: number; y: number };
 type Box = Point & { w: number; h: number }; // half its width and height
 
 export const FACES = 3; // couples shown on one route before "+2"
 
 // Families joined by a marriage, once for each pair of families
-export function crossings(graph: Graph) {
+function crossings(graph: Graph) {
   const pairs = new Map<string, { key: string; a: string; b: string; marriages: Marriage[] }>();
   for (const m of graph.allMarriages) {
     const [a, b] = [m.a, m.b].map((id) => graph.family(graph.person(id)!.homeFamilyId)?.id).sort();
@@ -30,17 +30,29 @@ function curve(a: Point, b: Point, bend: number) {
   const mx = (a.x + b.x) / 2 + (b.y - a.y) * bend;
   const my = (a.y + b.y) / 2 - (b.x - a.x) * bend;
   const at = (t: number) => ({ x: (1 - t) ** 2 * a.x + 2 * t * (1 - t) * mx + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * t * (1 - t) * my + t * t * b.y });
-  return { line: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, points: steps.map(at), middle: at(0.5) };
+  // The line is only written out at the end, not for every place that is tried
+  const line = () => `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  const points = steps.map(at);
+  const [x0, x1, y0, y1] = [Math.min(a.x, b.x, mx), Math.max(a.x, b.x, mx), Math.min(a.y, b.y, my), Math.max(a.y, b.y, my)];
+  // Whether it passes through a box. Most are nowhere near it, which is quick to see.
+  const crosses = (q: Box, gap: number) =>
+    q.x + q.w + gap > x0 && q.x - q.w - gap < x1 && q.y + q.h + gap > y0 && q.y - q.h - gap < y1 && points.some((p) => inside(p, q, gap));
+  return { line, crosses, middle: at(0.5) };
 }
 
 type Chart = { islands: Island[]; routes: Route[]; width: number; height: number };
-let last: { graph: Graph; screen: number; height: number; own: string | null; chart: Chart } | null = null;
+const drawn = new Map<string, Chart>();
 
 // With an own family, that island is in the very middle and the others gather around it
 export function chart(graph: Graph, screen: number, height: number, own: string | null = null) {
-  if (last?.graph !== graph || last.screen !== screen || last.height !== height || last.own !== own)
-    last = { graph, screen, height, own, chart: seatAll(graph, screen, height, own) };
-  return last.chart;
+  // Worked out again only when something on it has changed
+  const key = JSON.stringify([screen, height, own, graph.families, graph.allMarriages, graph.people.map((p) => [p.id, p.homeFamilyId])]);
+  let made = drawn.get(key);
+  if (!made) {
+    if (drawn.size > 7) drawn.clear();
+    drawn.set(key, (made = seatAll(graph, screen, height, own)));
+  }
+  return made;
 }
 
 function seatAll(graph: Graph, screen: number, height: number, own: string | null, wider = 0): Chart {
@@ -96,7 +108,7 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     for (const id of placed) {
       const isle = seat(id);
       if (meet(pair, isle, 4)) bad += 1500;
-      if (id !== p.a && id !== p.b && c.points.some((q) => inside(q, isle, 6))) bad += 3000;
+      if (id !== p.a && id !== p.b && c.crosses(isle, 6)) bad += 3000;
       if (bad > limit) return bad;
     }
     return bad;
@@ -109,7 +121,10 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     const me = seat(id);
     placed.delete(id);
     const others = [...placed].map(seat);
-    const rest = between().map((p) => ({ c: draw(p), box: { ...draw(p).middle, ...faces(p) } }));
+    const rest = between().map((p) => {
+      const c = draw(p);
+      return { c, box: { ...c.middle, ...faces(p) } };
+    });
     placed.add(id);
     const mine = joined.get(id)!.filter((p) => placed.has(other(p, id)));
     const cx = width / 2;
@@ -124,26 +139,51 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
       return;
     }
     const edge = me.w + 12;
-    for (let x = edge; x <= Math.max(edge, width - edge); x += step)
-      for (let y = y0; y <= y1; y += step) {
-        me.x = x;
-        me.y = y;
-        // Joined families close by, everyone gathered in the shape of the screen
-        let cost = Math.hypot(x - cx, ((y - cy) * width) / height) * (mine.length ? 0.22 : 0.8);
-        for (const p of mine) cost += Math.abs(Math.hypot(x - seat(other(p, id)).x, y - seat(other(p, id)).y) - (phone ? 135 : 240));
-        if (cost >= best.cost || others.some((o) => meet(me, o, phone ? 8 : 16))) continue;
-        for (const r of rest) cost += (r.c.points.some((q) => inside(q, me, 6)) ? 3000 : 0) + (meet(r.box, me, 4) ? 1500 : 0);
-        if (cost >= best.cost) continue;
-        for (const p of mine) {
-          const c = draw(p);
-          cost += trouble(p, c, best.cost - cost);
-          const pair = { ...c.middle, ...faces(p) };
-          for (const r of rest) if (meet(r.box, pair)) cost += 900;
-          else if (r.c.points.some((q) => inside(q, pair, 0))) cost += 300;
-          if (cost >= best.cost) break;
-        }
-        if (cost < best.cost) best = { cost, x, y };
+    const friends = mine.map((p) => seat(other(p, id)));
+    const apart = phone ? 135 : 240;
+    const gap = phone ? 8 : 16;
+    // Joined families close by, everyone gathered in the shape of the screen
+    const wish = (x: number, y: number, limit: number) => {
+      const down = ((y - cy) * width) / height;
+      let cost = Math.sqrt((x - cx) ** 2 + down * down) * (friends.length ? 0.22 : 0.8);
+      for (const f of friends) {
+        if (cost >= limit) return cost;
+        cost += Math.abs(Math.sqrt((x - f.x) ** 2 + (y - f.y) ** 2) - apart);
       }
+      return cost;
+    };
+    const free = (x: number, y: number) => {
+      me.x = x;
+      me.y = y;
+      for (const o of others) if (meet(me, o, gap)) return false;
+      return true;
+    };
+    const attempt = (x: number, y: number) => {
+      let cost = wish(x, y, best.cost);
+      if (cost >= best.cost || !free(x, y)) return;
+      for (const r of rest) cost += (r.c.crosses(me, 6) ? 3000 : 0) + (meet(r.box, me, 4) ? 1500 : 0);
+      if (cost >= best.cost) return;
+      for (const p of mine) {
+        const c = draw(p);
+        cost += trouble(p, c, best.cost - cost);
+        const pair = { ...c.middle, ...faces(p) };
+        for (const r of rest) if (meet(r.box, pair)) cost += 900;
+        else if (r.c.crosses(pair, 0)) cost += 300;
+        if (cost >= best.cost) return;
+      }
+      best = { cost, x, y };
+    };
+    const everywhere = (visit: (x: number, y: number) => void) => {
+      for (let x = edge; x <= Math.max(edge, width - edge); x += step) for (let y = y0; y <= y1; y += step) visit(x, y);
+    };
+    // The most wished for place goes first, so most of the others can be passed over quickly
+    let first = { cost: Infinity, x: cx, y: 0 };
+    everywhere((x, y) => {
+      const cost = wish(x, y, first.cost);
+      if (cost < first.cost && free(x, y)) first = { cost, x, y };
+    });
+    if (first.cost < Infinity) attempt(first.x, first.y);
+    everywhere(attempt);
     me.x = best.x;
     me.y = best.y;
   }
@@ -155,7 +195,8 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
         const c = draw(p, k);
         return trouble(p, c) + boxes.filter((b) => meet(b, { ...c.middle, ...faces(p) })).length * 900 + Math.abs(k) * 100;
       };
-      bends.set(p.key, [0.12, -0.12, 0.28, -0.28, 0.45, -0.45, 0.65, -0.65].reduce((a, b) => (cost(b) < cost(a) ? b : a)));
+      const costs = [0.12, -0.12, 0.28, -0.28, 0.45, -0.45, 0.65, -0.65].map((k) => [k, cost(k)]);
+      bends.set(p.key, costs.reduce((a, b) => (b[1] < a[1] ? b : a))[0]);
     }
   };
   for (const id of order) {
@@ -213,7 +254,7 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
   }
   const routes: Route[] = pairs.map((p) => {
     const { line, middle } = draw(p);
-    return { ...p, line, ...middle };
+    return { ...p, line: line(), ...middle };
   });
   return { islands: all, routes, width: wide, height: tall };
 }

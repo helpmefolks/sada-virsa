@@ -2,7 +2,7 @@
 
 import { useT } from "@/components/language";
 import { type LooseDate, showDate, yearOf } from "@/lib/dates";
-import { type Graph, type Happening, nameOf, type Person, type Photo, type Place } from "@/lib/world";
+import { type Graph, type Happening, nameOf, type Person, type Photo, type Place, shortPlace } from "@/lib/world";
 import { Rings } from "./frame";
 import { Gallery, Shot } from "./photos";
 import { go, plain } from "./shell";
@@ -75,7 +75,7 @@ export function PersonLife({ person, graph, hrefOf, wedding, edit }: { person: P
               <li key={i.key}>
                 <svg className="pin" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C7 23 1.5 18 1.5 11.5a10.5 10.5 0 0 1 21 0C22.5 18 17 23 12 31Z" /><circle cx="12" cy="11.5" r="4" /></svg>
                 <svg className="path" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C22 -4 34 0 50 10S80 22 100 10" /></svg>
-                <b>{i.place!.name}</b>
+                <b>{shortPlace(i.place!)}</b>
                 <span>{yearOf(i.date!, t)}</span>
                 {i.title && i.kind !== "death" && <span>{i.title}</span>}
               </li>

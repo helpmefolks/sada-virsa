@@ -1,10 +1,7 @@
 "use client";
 
-import { createAuthClient } from "better-auth/react";
 import { useState } from "react";
 import { useT } from "@/components/language";
-
-const { signIn } = createAuthClient();
 
 export function LoginForm() {
   const t = useT();
@@ -16,17 +13,22 @@ export function LoginForm() {
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
-    const { error } = await signIn.email({ email: String(form.get("email")), password: String(form.get("password")) });
-    if (!error) return location.assign("/");
+    const answer = await fetch("/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+    }).catch(() => null);
+    if (answer?.ok) return location.assign("/");
+    const { code, message } = (await answer?.json().catch(() => null)) ?? {};
     setBusy(false);
     setError(
-      error.status === 401
+      answer?.status === 401
         ? t("That email and password don’t match.")
-        : error.status === 429
+        : answer?.status === 429
           ? t("Too many tries. Wait a few seconds, then try again.")
-          : error.code === "BANNED_USER"
+          : code === "BANNED_USER"
             ? t("This account is turned off. Ask the person who gave it to you.")
-            : error.message || t("Could not sign in. Check your connection and try again."),
+            : message || t("Could not sign in. Check your connection and try again."),
     );
   }
 

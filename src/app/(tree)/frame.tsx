@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Person } from "@/lib/world";
 import { Face } from "./face";
 import "./frame.css";
@@ -28,19 +29,32 @@ export const FrameDefs = () => (
   </svg>
 );
 
-export function Frame({ person }: { person: Person }) {
+// Drawn again only when the person changes, not each time the tree around it moves
+export const Frame = memo(function Frame({ person }: { person: Person }) {
   const kind = person.gender === "male" || person.gender === "female" ? person.gender : "none";
   return (
-    <svg className={`frame ${kind}${person.lifeStatus === "deceased" ? " gone" : ""}`} viewBox="0 0 84 94" data-whole={person.photo ?? undefined} aria-hidden="true">
-      <path className="mount" d={shapes[kind]} />
+    <svg className={`frame ${kind}${person.lifeStatus === "deceased" ? " gone" : ""}`} viewBox="2 1.500 80 89.600" data-whole={person.photo ?? undefined} aria-hidden="true">
       <path className="edge" d={shapes[kind]} />
+      <path className="mount" d={shapes[kind]} />
       <path className="pane" d={shapes[kind]} />
       <g className="pic" clipPath={`url(#in-${kind})`}>
         {person.photo ? <image href={person.photo} width="84" height="94" preserveAspectRatio="xMidYMin slice" /> : <Face person={person} />}
       </g>
     </svg>
   );
-}
+});
+
+// A marigold, for a wedding. Plain for a couple who are no longer together.
+const petals = Array.from({ length: 12 }, (_, i) => {
+  const [x, y] = [Math.cos((i * Math.PI) / 6) * 15, Math.sin((i * Math.PI) / 6) * 15].map((v) => v.toFixed(1));
+  return `M${x} ${y}m-5.500 0a5.500 5.500 0 1 0 11 0a5.500 5.500 0 1 0 -11 0`;
+}).join("");
+export const Bloom = ({ plain }: { plain: boolean }) => (
+  <svg className={plain ? "bloom plain" : "bloom"} viewBox="-22 -22 44 44" aria-hidden="true">
+    <path d={petals} />
+    <circle r="15" />
+  </svg>
+);
 
 export function Rings({ apart }: { apart?: boolean }) {
   const [a, b, r] = apart ? [8.5, 25.5, 6.5] : [12.5, 21.5, 8];

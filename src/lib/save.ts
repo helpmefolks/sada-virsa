@@ -8,6 +8,14 @@ import type { LooseDate } from "./dates";
 import { leftOut, nameOf, placeParts, type World } from "./world";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Sends several questions or writes in one trip, in no certain order, so only those that don't depend on each other.
+// Waits for every one, so none can arrive after a rollback.
+export async function together<T extends readonly unknown[]>(work: readonly [...{ [K in keyof T]: PromiseLike<T[K]> }]) {
+  const sent = work.map((w) => Promise.resolve(w));
+  await Promise.allSettled(sent);
+  return (await Promise.all(sent)) as unknown as T;
+}
 export type Gender = "male" | "female" | "other" | null;
 
 export const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -18,7 +26,7 @@ export function choice<T extends string>(form: FormData, name: string, allowed: 
 }
 
 // Name, and living or deceased: all that a new person needs
-export async function addPerson(tx: Tx, userId: string, form: FormData, gender: Gender, homeFamilyId: string | null) {
+export async function addPerson(tx: Tx | typeof db, userId: string, form: FormData, gender: Gender, homeFamilyId: string | null) {
   const birthName = text(form, "name");
   const lifeStatus = choice(form, "life", ["living", "deceased"]);
   if (!birthName) throw new Refused("Add a name.");
@@ -51,7 +59,7 @@ export function keepInTrees(before: World, after: World) {
   if (lost.length) throw new Refused("That would leave {names} outside every tree. First choose the family they were born into, or delete them.", { names: lost });
 }
 
-export async function parentsOf(tx: Tx, childId: string) {
+async function parentsOf(tx: Tx, childId: string) {
   return tx
     .select({ id: person.id, gender: person.gender, homeFamilyId: person.homeFamilyId })
     .from(parentChild)
@@ -62,18 +70,25 @@ export async function parentsOf(tx: Tx, childId: string) {
 export async function linkParent(tx: Tx, userId: string, parentId: string, childId: string) {
   // One link at a time, so two people saving at once can't get past the checks below
   await tx.execute(sql`select pg_advisory_xact_lock(1)`);
-  const parents = await parentsOf(tx, childId);
+  const [parents, { rows }] = await together([
+    parentsOf(tx, childId),
+    tx.execute(sql`
+      with recursive below(id) as (
+        select ${childId}::uuid
+        union
+        select link.child_id from parent_child link join below on link.parent_id = below.id where link.deleted_at is null
+      )
+      select 1 from below where id = ${parentId}::uuid`),
+  ]);
   if (parents.some((p) => p.id === parentId)) return;
   if (parents.length >= 2) throw new Refused("They already have two parents.");
-  const { rows } = await tx.execute(sql`
-    with recursive below(id) as (
-      select ${childId}::uuid
-      union
-      select link.child_id from parent_child link join below on link.parent_id = below.id where link.deleted_at is null
-    )
-    select 1 from below where id = ${parentId}::uuid`);
   if (rows.length) throw new Refused("That would make someone their own ancestor.");
   await tx.insert(parentChild).values({ parentId, childId, createdBy: userId });
+}
+
+// For someone just added, who has no parents or children yet
+export async function linkNewChild(tx: Tx, userId: string, parentIds: string[], childId: string) {
+  await tx.insert(parentChild).values(parentIds.map((parentId) => ({ parentId, childId, createdBy: userId })));
 }
 
 const between = (a: string, b: string) =>
@@ -91,7 +106,7 @@ export async function marry(tx: Tx, userId: string, a: string, b: string) {
 }
 
 // A place chosen from the list comes with its id. A new one needs a village and a state.
-export async function savePlace(tx: Tx, user: { id: string; role?: string | null }, form: FormData, field: string) {
+export async function savePlace(tx: Tx | typeof db, { user, admin, places }: Rights, form: FormData, field: string) {
   const read = (key: string) => {
     const value = text(form, key).replace(/\s+/g, " ");
     if (value.length > 120) throw new Refused("That place name is too long.");
@@ -101,26 +116,30 @@ export async function savePlace(tx: Tx, user: { id: string; role?: string | null
   if (!name) return null;
   const given = Object.fromEntries(placeParts.map((k) => [k, read(`${field}-${k}`)])) as Record<(typeof placeParts)[number], string | null>;
   const id = text(form, `${field}-id`);
-  let known: typeof place.$inferSelect | undefined;
+  let known: Rights["places"][number] | undefined;
   if (id) {
-    [known] = await tx.select().from(place).where(and(eq(sql`${place.id}::text`, id), isNull(place.deletedAt)));
+    known = places.find((p) => p.id === id);
     if (!known) throw new Refused("That place is no longer here. Choose another.");
   } else {
     if (!given.state) throw new Refused("Add the state {place} is in.", { place: name });
     // Already here after all, unless something about it differs
-    const same = await tx.select().from(place).where(and(eq(sql`lower(${place.name})`, name.toLowerCase()), isNull(place.deletedAt))).orderBy(place.createdAt, place.id);
-    known = same.find((p) => placeParts.every((k) => !given[k] || !p[k] || p[k].toLowerCase() === given[k].toLowerCase()));
+    known = places.find((p) => p.name.toLowerCase() === name.toLowerCase() && placeParts.every((k) => !given[k] || !p[k] || p[k].toLowerCase() === given[k].toLowerCase()));
   }
   if (!known) {
     const [made] = await tx.insert(place).values({ name, ...given, createdBy: user.id }).returning({ id: place.id });
+    places.push({ ...made, name, ...given }); // the same form may name it again
     return made.id;
   }
   // Others use this place too, so an owner can only fill in what is missing. The admin can correct it.
   const old = known;
-  const fix = !!id && user.role === "admin";
+  const fix = !!id && admin;
   if (fix && old.state && form.has(`${field}-state`) && !given.state) throw new Refused("Add the state {place} is in.", { place: old.name });
   const news = placeParts.filter((k) => form.has(`${field}-${k}`) && (fix ? given[k] !== old[k] : given[k] && !old[k]));
-  if (news.length) await tx.update(place).set(Object.fromEntries(news.map((k) => [k, given[k]]))).where(eq(place.id, old.id));
+  if (news.length) {
+    const better = Object.fromEntries(news.map((k) => [k, given[k]]));
+    await tx.update(place).set(better).where(eq(place.id, old.id));
+    Object.assign(old, better);
+  }
   return old.id;
 }
 
@@ -134,15 +153,16 @@ export async function saveMoment(
   placeId: string | null,
 ) {
   const mine = "personId" in owner ? eq(event.personId, owner.personId) : eq(event.marriageId, owner.marriageId);
-  const [existing] = await tx.select({ id: event.id }).from(event).where(and(mine, eq(event.type, type), isNull(event.deletedAt)));
   const values = date || placeId ? { startDate: date?.date ?? null, datePrecision: date?.precision ?? ("exact" as const), placeId } : null;
-  if (existing) await tx.update(event).set(values ?? { deletedAt: new Date() }).where(eq(event.id, existing.id));
-  else if (values) await tx.insert(event).values({ ...owner, type, ...values, createdBy: userId });
+  const kept = await tx.update(event).set(values ?? { deletedAt: new Date() }).where(and(mine, eq(event.type, type), isNull(event.deletedAt))).returning({ id: event.id });
+  if (values && !kept.length) await tx.insert(event).values({ ...owner, type, ...values, createdBy: userId });
 }
 
 export async function removeMarriages(tx: Tx, ids: string[]) {
   if (!ids.length) return;
   const gone = { deletedAt: new Date() };
-  await tx.update(event).set(gone).where(and(inArray(event.marriageId, ids), isNull(event.deletedAt)));
-  await tx.update(marriage).set(gone).where(inArray(marriage.id, ids));
+  await together([
+    tx.update(event).set(gone).where(and(inArray(event.marriageId, ids), isNull(event.deletedAt))),
+    tx.update(marriage).set(gone).where(inArray(marriage.id, ids)),
+  ]);
 }

@@ -1,4 +1,5 @@
 // The one place that decides who may do what. Every page and action starts here.
+import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -19,8 +20,9 @@ export async function requireAdmin() {
 
 // The signed-in user, the family data, and what this user may change in it
 export async function requireRights() {
-  const user = await requireUser();
-  const data = await load();
+  if (!getSessionCookie(await headers())) redirect("/login");
+  // Both at once to save time. Nothing loaded is used unless the account is good.
+  const [user, data] = await Promise.all([requireUser(), load()]);
   const { graph, owners } = data;
   const admin = user.role === "admin";
   const ownersOf = (familyIds: (string | null)[]) => owners.filter((o) => familyIds.includes(o.familyId)).map((o) => o.userId);

@@ -7,7 +7,7 @@ import { useT } from "@/components/language";
 import { landscape, sky } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
 import { layout, type Union } from "@/lib/layout";
-import { type Family, familyName, type Graph } from "@/lib/world";
+import { type Family, familyName, type Graph, shortPlace } from "@/lib/world";
 import { Drawing, withHistory } from "./tree";
 import "./print.css";
 
@@ -101,7 +101,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
     window.print();
   }
 
-  const line = family.origin || (family.from && t("From {place}", { place: [family.from.name, family.from.state].filter(Boolean).join(", ") }));
+  const line = family.origin || (family.from && t("From {place}", { place: [family.from.name, family.from.state, shortPlace(family.from).slice(family.from.name.length + 2)].filter(Boolean).join(", ") }));
   const tick = (key: keyof typeof show, label: string) => (
     <label className="tick">
       <input type="checkbox" checked={show[key]} onChange={(e) => setShow({ ...show, [key]: e.target.checked })} />

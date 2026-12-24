@@ -1,7 +1,7 @@
 "use server";
 
 // Events, photos and stories
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { event, media, mediaPerson, person, source, story, storyPerson } from "@/db/schema";
@@ -9,7 +9,7 @@ import { requireRights, type Rights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { readDate } from "@/lib/dates";
 import { dropPhoto, storePhoto } from "@/lib/files";
-import { savePlace, text, type Tx } from "@/lib/save";
+import { savePlace, text, together, type Tx } from "@/lib/save";
 
 export type About = { kind: "person" | "marriage" | "family"; id: string };
 
@@ -36,7 +36,7 @@ const chosen = ({ graph }: Rights, form: FormData, name: string) => [...new Set(
 
 /* ---------- Events ---------- */
 
-async function eventValues(tx: Tx, user: Rights["user"], form: FormData) {
+async function eventValues(rights: Rights, form: FormData) {
   const title = text(form, "title");
   if (!title) throw new Refused("Say what happened.");
   const date = readDate(form, "date");
@@ -51,7 +51,7 @@ async function eventValues(tx: Tx, user: Rights["user"], form: FormData) {
     startDate: date?.date ?? null,
     datePrecision: date?.precision ?? ("exact" as const),
     endDate: until ? `${until}-01-01` : null,
-    placeId: await savePlace(tx, user, form, "place"),
+    placeId: await savePlace(db, rights, form, "place"),
   };
 }
 
@@ -61,9 +61,7 @@ export async function addEvent(about: About, form: FormData) {
     homeFor(rights, about);
     if (about.kind === "marriage") throw new Refused("Add this to one of the two people.");
     const owner = about.kind === "family" ? { familyId: about.id } : { personId: about.id };
-    await db.transaction(async (tx) => {
-      await tx.insert(event).values({ ...owner, type: "other", ...(await eventValues(tx, rights.user, form)), createdBy: rights.user.id });
-    });
+    await db.insert(event).values({ ...owner, type: "other", ...(await eventValues(rights, form)), createdBy: rights.user.id });
     refresh();
   });
 }
@@ -77,10 +75,8 @@ async function allowedEvent(id: string) {
 
 export async function updateEvent(id: string, form: FormData) {
   return attempt(async () => {
-    const { user } = await allowedEvent(id);
-    await db.transaction(async (tx) => {
-      await tx.update(event).set(await eventValues(tx, user, form)).where(eq(event.id, id));
-    });
+    const rights = await allowedEvent(id);
+    await db.update(event).set(await eventValues(rights, form)).where(eq(event.id, id));
     refresh();
   });
 }
@@ -97,18 +93,19 @@ export async function deleteEvent(id: string) {
 
 async function savePhotoDetails(tx: Tx, rights: Rights, id: string, form: FormData) {
   const date = readDate(form, "date");
-  const placeId = await savePlace(tx, rights.user, form, "place");
-  await tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId }).where(eq(media.id, id));
-
+  const placeId = await savePlace(tx, rights, form, "place");
   const people = chosen(rights, form, "people");
-  await tx.delete(mediaPerson).where(eq(mediaPerson.mediaId, id));
-  if (people.length) await tx.insert(mediaPerson).values(people.map((personId) => ({ mediaId: id, personId })));
 
   // Someone's profile photo changes only if this user may edit that person
   const faces = chosen(rights, form, "profile").filter((p) => people.includes(p) && rights.editPerson(p));
   const before = rights.world.people.filter((p) => p.photoId === id && !faces.includes(p.id) && rights.editPerson(p.id)).map((p) => p.id);
-  if (faces.length) await tx.update(person).set({ profilePhotoId: id }).where(inArray(person.id, faces));
-  if (before.length) await tx.update(person).set({ profilePhotoId: null }).where(and(inArray(person.id, before), eq(person.profilePhotoId, id)));
+  await together([
+    tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId }).where(eq(media.id, id)),
+    tx.delete(mediaPerson).where(and(eq(mediaPerson.mediaId, id), notInArray(mediaPerson.personId, people))),
+    ...(people.length ? [tx.insert(mediaPerson).values(people.map((personId) => ({ mediaId: id, personId }))).onConflictDoNothing()] : []),
+    ...(faces.length ? [tx.update(person).set({ profilePhotoId: id }).where(inArray(person.id, faces))] : []),
+    ...(before.length ? [tx.update(person).set({ profilePhotoId: null }).where(and(inArray(person.id, before), eq(person.profilePhotoId, id)))] : []),
+  ]);
 }
 
 export async function addPhoto(about: About, form: FormData) {
@@ -186,8 +183,10 @@ function storyValues(form: FormData) {
 
 async function tagStory(tx: Tx, rights: Rights, storyId: string, form: FormData) {
   const people = chosen(rights, form, "people");
-  await tx.delete(storyPerson).where(eq(storyPerson.storyId, storyId));
-  if (people.length) await tx.insert(storyPerson).values(people.map((personId) => ({ storyId, personId })));
+  await together([
+    tx.delete(storyPerson).where(and(eq(storyPerson.storyId, storyId), notInArray(storyPerson.personId, people))),
+    ...(people.length ? [tx.insert(storyPerson).values(people.map((personId) => ({ storyId, personId }))).onConflictDoNothing()] : []),
+  ]);
 }
 
 // Where the story comes from, which is optional
@@ -206,8 +205,7 @@ export async function addStory(about: About, form: FormData) {
     const values = storyValues(form);
     await db.transaction(async (tx) => {
       const [made] = await tx.insert(story).values({ ...values, familyId, authorId: rights.user.id, createdBy: rights.user.id }).returning({ id: story.id });
-      await tagStory(tx, rights, made.id, form);
-      await saveSource(tx, rights, made.id, form);
+      await together([tagStory(tx, rights, made.id, form), saveSource(tx, rights, made.id, form)]);
     });
     refresh();
   });
@@ -225,9 +223,7 @@ export async function updateStory(id: string, form: FormData) {
     const rights = await allowedStory(id);
     const values = storyValues(form);
     await db.transaction(async (tx) => {
-      await tx.update(story).set(values).where(eq(story.id, id));
-      await tagStory(tx, rights, id, form);
-      await saveSource(tx, rights, id, form);
+      await together([tx.update(story).set(values).where(eq(story.id, id)), tagStory(tx, rights, id, form), saveSource(tx, rights, id, form)]);
     });
     refresh();
   });

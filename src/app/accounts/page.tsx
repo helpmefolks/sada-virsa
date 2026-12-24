@@ -1,7 +1,4 @@
-import { asc } from "drizzle-orm";
 import Link from "next/link";
-import { db } from "@/db";
-import { user } from "@/db/schema";
 import { Sheet } from "@/components/sheet";
 import { requireAdmin } from "@/lib/access";
 import { peopleItems } from "@/lib/find";
@@ -12,13 +9,8 @@ import { familyName } from "@/lib/world";
 import { AccountRow, NewAccount } from "./forms";
 
 export default async function Accounts() {
-  const me = await requireAdmin();
+  const [me, { graph, linked, owners, accounts }] = await Promise.all([requireAdmin(), load()]);
   const t = await getT();
-  const accounts = await db
-    .select({ id: user.id, name: user.name, email: user.email, off: user.banned })
-    .from(user)
-    .orderBy(asc(user.name));
-  const { graph, linked, owners } = await load();
   const looksAfter = (id: string) => owners.filter((o) => o.userId === id).map((o) => graph.family(o.familyId)).flatMap((f) => (f ? familyName(f, t) : [])).sort();
   const people = peopleItems(graph, t);
   const taken = [...linked.values()];
@@ -31,7 +23,7 @@ export default async function Accounts() {
       <NewAccount people={free()} />
       <ul className="accounts">
         {accounts.map((a) => (
-          <AccountRow key={a.id} account={{ ...a, personId: linked.get(a.id) ?? "", families: looksAfter(a.id) }} mine={a.id === me.id} people={free(linked.get(a.id))} />
+          <AccountRow key={a.id} account={{ id: a.id, name: a.name, email: a.email, off: a.off, personId: linked.get(a.id) ?? "", families: looksAfter(a.id) }} mine={a.id === me.id} people={free(linked.get(a.id))} />
         ))}
       </ul>
       <Link href="/">{t("Back")}</Link>

@@ -7,7 +7,7 @@ import { marriage, person } from "@/db/schema";
 import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { readDate } from "@/lib/dates";
-import { choice, chosenFamily, keepInTrees, removeMarriages, saveMoment, savePlace, text } from "@/lib/save";
+import { choice, chosenFamily, keepInTrees, removeMarriages, saveMoment, savePlace, text, together } from "@/lib/save";
 import { nameOf } from "@/lib/world";
 
 async function allowed(marriageId: string) {
@@ -27,8 +27,11 @@ export async function updateMarriage(marriageId: string, form: FormData) {
     for (const id of found) if (!rights.editPerson(id)) throw new Refused("You can’t edit {name}.", { name: nameOf(graph.person(id)!) });
     await db.transaction(async (tx) => {
       const status = choice(form, "status", ["current", "divorced", "unknown"]) ?? undefined;
-      await tx.update(marriage).set({ status, updatedAt: new Date() }).where(eq(marriage.id, marriageId));
-      await saveMoment(tx, user.id, { marriageId }, "marriage", date, await savePlace(tx, user, form, "place"));
+      const placeId = await savePlace(tx, rights, form, "place");
+      await together([
+        tx.update(marriage).set({ status, updatedAt: new Date() }).where(eq(marriage.id, marriageId)),
+        saveMoment(tx, user.id, { marriageId }, "marriage", date, placeId),
+      ]);
       for (const id of found) await tx.update(person).set({ homeFamilyId: await chosenFamily(tx, rights, form, `-${id}`) }).where(eq(person.id, id));
     });
     revalidatePath("/", "layout");

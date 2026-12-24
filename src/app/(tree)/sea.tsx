@@ -10,7 +10,7 @@ import { chart, FACES, type Island } from "@/lib/chart";
 import { island } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
 import { listOf } from "@/lib/language";
-import { familyName, type Graph, nameOf } from "@/lib/world";
+import { familyName, type Graph, nameOf, shortPlace } from "@/lib/world";
 import { Finder } from "./finder";
 import { Frame } from "./frame";
 import { Pin } from "./pin";
@@ -64,7 +64,7 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
       box.style.mask = k > 0 ? `radial-gradient(circle at ${x}px ${y}px, transparent ${k * k * full}px, #000 ${k * k * full + 1}px)` : "";
     };
     draw(from);
-    return tween(800, (k) => {
+    return tween(450, (k) => {
       draw(from + (to - from) * k);
       if (k < 1) return;
       if (phase === "arriving") isle?.focus({ preventScroll: true });
@@ -150,7 +150,7 @@ function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
       data-id={family.id}
       className={`isle${small ? " small" : ""}${own ? " own" : ""}${lit}`}
       style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": `${Math.max(14, Math.min(27, (size * 1.45) / familyName(family, t).length))}px` } as React.CSSProperties}
-      aria-label={[`${familyName(family, t)}, ${count}`, family.from && t("They come from {place}.", { place: family.from.name }).replace(/[.।]$/, ""), own && t("Your family"), here && t("You are here")].filter(Boolean).join(". ")}
+      aria-label={[`${familyName(family, t)}, ${count}`, family.from && t("They come from {place}.", { place: shortPlace(family.from) }).replace(/[.।]$/, ""), own && t("Your family"), here && t("You are here")].filter(Boolean).join(". ")}
       onClick={(e) => plain(e) && go(href)}
       {...point}
     >
@@ -162,7 +162,7 @@ function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
         {family.from && (
           <span className="from">
             <Pin />
-            <span>{family.from.name}</span>
+            <span>{shortPlace(family.from)}</span>
           </span>
         )}
       </small>

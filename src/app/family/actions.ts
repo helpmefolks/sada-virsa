@@ -4,11 +4,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { event, family, media, person, story } from "@/db/schema";
-import { requireAdmin, requireRights } from "@/lib/access";
+import { event, family } from "@/db/schema";
+import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { type Landscape, landscapes } from "@/lib/landscapes";
-import { addPerson, choice, savePlace, text } from "@/lib/save";
+import { addPerson, choice, savePlace, text, together } from "@/lib/save";
 
 function details(form: FormData) {
   const surname = text(form, "surname");
@@ -21,16 +21,16 @@ function details(form: FormData) {
 async function allowed(familyId: string) {
   const rights = await requireRights();
   if (!rights.editFamily(familyId)) throw new Refused("You can’t edit this family.");
-  return rights.user;
+  return rights;
 }
 
 export async function createFamily(form: FormData) {
   return attempt(async () => {
-    const user = await requireAdmin();
+    const rights = await requireRights();
+    if (!rights.admin) redirect("/");
     const values = details(form);
-    const [made] = await db.transaction(async (tx) =>
-      tx.insert(family).values({ ...values, ancestralPlaceId: await savePlace(tx, user, form, "from"), createdBy: user.id }).returning({ id: family.id }),
-    );
+    const ancestralPlaceId = await savePlace(db, rights, form, "from");
+    const [made] = await db.insert(family).values({ ...values, ancestralPlaceId, createdBy: rights.user.id }).returning({ id: family.id });
     revalidatePath("/", "layout");
     redirect(`/family/${made.id}`);
   });
@@ -38,26 +38,20 @@ export async function createFamily(form: FormData) {
 
 export async function updateFamily(familyId: string, form: FormData) {
   return attempt(async () => {
-    const user = await allowed(familyId);
+    const rights = await allowed(familyId);
     const values = details(form);
-    await db.transaction(async (tx) => {
-      await tx.update(family).set({ ...values, ancestralPlaceId: await savePlace(tx, user, form, "from") }).where(eq(family.id, familyId));
-    });
+    const ancestralPlaceId = await savePlace(db, rights, form, "from");
+    await db.update(family).set({ ...values, ancestralPlaceId }).where(eq(family.id, familyId));
     revalidatePath("/", "layout");
   });
 }
 
-const members = (familyId: string) => and(eq(person.homeFamilyId, familyId), isNull(person.deletedAt));
-
 // Everyone after the first is added as someone's relative, so nobody is left unconnected
 export async function addFirstPerson(familyId: string, form: FormData) {
   return attempt(async () => {
-    const user = await allowed(familyId);
-    const id = await db.transaction(async (tx) => {
-      const [someone] = await tx.select({ id: person.id }).from(person).where(members(familyId)).limit(1);
-      if (someone) throw new Refused("This family already has people. Open one of them and add a relative.");
-      return addPerson(tx, user.id, form, choice(form, "gender", ["male", "female"]), familyId);
-    });
+    const { user, graph } = await allowed(familyId);
+    if (graph.people.some((p) => p.homeFamilyId === familyId)) throw new Refused("This family already has people. Open one of them and add a relative.");
+    const id = await addPerson(db, user.id, form, choice(form, "gender", ["male", "female"]), familyId);
     revalidatePath("/", "layout");
     return id;
   });
@@ -65,19 +59,16 @@ export async function addFirstPerson(familyId: string, form: FormData) {
 
 export async function deleteFamily(familyId: string) {
   return attempt(async () => {
-    await allowed(familyId);
-    const [someone] = await db.select({ id: person.id }).from(person).where(members(familyId)).limit(1);
-    if (someone) throw new Refused("This family still has people in it.");
-    const [[photo], [tale]] = await Promise.all([
-      db.select({ id: media.id }).from(media).where(and(eq(media.familyId, familyId), isNull(media.deletedAt))).limit(1),
-      db.select({ id: story.id }).from(story).where(and(eq(story.familyId, familyId), isNull(story.deletedAt))).limit(1),
-    ]);
-    if (photo || tale) throw new Refused("This family still has photos or stories. Delete those first.");
+    const { world } = await allowed(familyId);
+    if (world.people.some((p) => p.homeFamilyId === familyId)) throw new Refused("This family still has people in it.");
+    if ([...world.photos, ...world.stories].some((x) => x.familyId === familyId)) throw new Refused("This family still has photos or stories. Delete those first.");
     const gone = { deletedAt: new Date() };
-    await db.transaction(async (tx) => {
-      await tx.update(event).set(gone).where(and(eq(event.familyId, familyId), isNull(event.deletedAt)));
-      await tx.update(family).set(gone).where(eq(family.id, familyId));
-    });
+    await db.transaction((tx) =>
+      together([
+        tx.update(event).set(gone).where(and(eq(event.familyId, familyId), isNull(event.deletedAt))),
+        tx.update(family).set(gone).where(eq(family.id, familyId)),
+      ]),
+    );
     revalidatePath("/", "layout");
     redirect("/");
   });

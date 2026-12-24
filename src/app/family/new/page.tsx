@@ -7,9 +7,9 @@ import { getT } from "@/lib/server-language";
 import { createFamily } from "../actions";
 
 export default async function NewFamily() {
+  const { graph } = await requireRights();
   await requireAdmin();
   const t = await getT();
-  const { graph } = await requireRights();
   return (
     <Sheet>
       <h1>{t("Add a family")}</h1>

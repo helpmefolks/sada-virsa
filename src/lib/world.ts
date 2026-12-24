@@ -50,6 +50,8 @@ export const placeRest = (p: Place) => {
   const said = new Set([p.name.toLowerCase()]);
   return placeParts.flatMap((k) => (p[k] && !said.has(p[k].toLowerCase()) && said.add(p[k].toLowerCase()) ? [p[k]] : [])).join(", ");
 };
+// "Delhi", or "Lahore, Pakistan" when it is outside India
+export const shortPlace = (p: Place) => (p.country && !/^(india|bharat)$/i.test(p.country.trim()) && p.country.toLowerCase() !== p.name.toLowerCase() ? `${p.name}, ${p.country}` : p.name);
 export const wholePlace = (p: Place) => [p.name, placeRest(p)].filter(Boolean).join(", ");
 
 // "Kumar’s Family", wherever a family is named on its own
@@ -75,6 +77,8 @@ export function connect(world: World) {
     add(marriageLists, m.a, m);
     add(marriageLists, m.b, m);
   }
+  const about = new Map<string, Happening[]>();
+  for (const e of world.events) for (const id of [e.personId, e.familyId]) if (id) add(about, id, e);
   const find = (ids: string[] = []) => ids.flatMap((id) => people.get(id) ?? []);
 
   const graph = {
@@ -111,7 +115,7 @@ export function connect(world: World) {
     places: world.places,
     photo: (id: string | null) => world.photos.find((p) => p.id === id),
     // Of a person or a family
-    eventsOf: (id: string) => world.events.filter((e) => e.personId === id || e.familyId === id),
+    eventsOf: (id: string) => about.get(id) ?? [],
     // With all of these people in them
     photosOf: (...ids: string[]) => world.photos.filter((p) => ids.every((id) => p.people.includes(id))),
     storiesOf: (...ids: string[]) => world.stories.filter((s) => ids.every((id) => s.people.includes(id))),
@@ -122,12 +126,10 @@ export function connect(world: World) {
 }
 export type Graph = ReturnType<typeof connect>;
 
-// Where they live now if that is known, else the last place known: from their events, else where they were born
-export function lastPlace(p: Person, graph: Graph) {
-  if (p.livesIn ?? p.deathPlace) return p.livesIn ?? p.deathPlace;
+// The last place in their life's events, leaving out where they were born, passed away or live now
+export function placeBetween(p: Person, graph: Graph) {
   const when = (e: Happening) => (e.until ? `${e.until}-12-31` : (e.date?.date ?? ""));
-  const been = graph.eventsOf(p.id).filter((e) => e.place).sort((a, b) => when(a).localeCompare(when(b)));
-  return been.at(-1)?.place ?? p.birthPlace;
+  return graph.eventsOf(p.id).filter((e) => e.place).sort((a, b) => when(a).localeCompare(when(b))).at(-1)?.place;
 }
 
 // People a change would leave outside every tree, where nobody could find them again

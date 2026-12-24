@@ -14,7 +14,7 @@ export type Item = {
   always?: boolean; // stays in the list whatever is typed, such as "Not known"
 };
 
-export const personItem = (graph: Graph, p: Person, t: T): Item => {
+const personItem = (graph: Graph, p: Person, t: T): Item => {
   const family = graph.family(p.homeFamilyId);
   return {
     id: p.id,

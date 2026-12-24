@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { useT } from "@/components/language";
-import { listOf } from "@/lib/language";
 import type { Scene } from "@/lib/tale";
 import { type Graph, nameOf } from "@/lib/world";
 

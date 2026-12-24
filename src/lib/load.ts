@@ -2,7 +2,7 @@
 import { and, asc, eq, getTableColumns, isNull, notInArray, sql } from "drizzle-orm";
 import { alias, type PgTable } from "drizzle-orm/pg-core";
 import { cache } from "react";
-import { db } from "@/db";
+import { db, oneTrip } from "@/db";
 import { event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, source, story, storyPerson, user } from "@/db/schema";
 import type { LooseDate, Precision } from "./dates";
 import { photoLinks } from "./files";
@@ -15,42 +15,43 @@ const loose = (date: string | null, precision: Precision | null): LooseDate | nu
   date && precision ? { date, precision } : null;
 
 export const load = cache(async () => {
-  const [families, rows, marriages, links, owners, places, moments, pictures, inPhotos, stories, inStories] = await Promise.all([
-    db
+  const [families, rows, marriages, links, owners, places, moments, pictures, inPhotos, stories, inStories, accounts] = await oneTrip((ask) => Promise.all([
+    ask
       .select({ id: family.id, surname: family.surname, origin: family.origin, fromId: family.ancestralPlaceId, landscape: family.landscape })
       .from(family)
       .where(isNull(family.deletedAt))
       .orderBy(asc(family.surname)),
-    db
+    ask
       .select({ person, bd: birth.startDate, bp: birth.datePrecision, bl: birth.placeId, dd: death.startDate, dp: death.datePrecision, dl: death.placeId })
       .from(person)
       .leftJoin(birth, and(eq(birth.personId, person.id), eq(birth.type, "birth"), isNull(birth.deletedAt)))
       .leftJoin(death, and(eq(death.personId, person.id), eq(death.type, "death"), isNull(death.deletedAt)))
       .where(isNull(person.deletedAt))
       .orderBy(sql`${birth.startDate} nulls last`, asc(person.birthName), asc(person.id)),
-    db
+    ask
       .select({ id: marriage.id, a: marriage.partner1Id, b: marriage.partner2Id, status: marriage.status, date: event.startDate, precision: event.datePrecision, placeId: event.placeId })
       .from(marriage)
       .leftJoin(event, and(eq(event.marriageId, marriage.id), eq(event.type, "marriage"), isNull(event.deletedAt)))
       .where(isNull(marriage.deletedAt))
       .orderBy(sql`${event.startDate} nulls last`, asc(marriage.createdAt), asc(marriage.id)),
-    db
+    ask
       .select({ parentId: parentChild.parentId, childId: parentChild.childId })
       .from(parentChild)
       .where(isNull(parentChild.deletedAt))
       .orderBy(asc(parentChild.createdAt), asc(parentChild.id)),
-    db.select().from(familyOwner),
-    db.select({ id: place.id, name: place.name, district: place.district, state: place.state, country: place.country }).from(place).where(isNull(place.deletedAt)).orderBy(asc(place.name)),
-    db
+    ask.select().from(familyOwner),
+    ask.select({ id: place.id, name: place.name, district: place.district, state: place.state, country: place.country }).from(place).where(isNull(place.deletedAt)).orderBy(asc(place.name), asc(place.createdAt), asc(place.id)),
+    ask
       .select()
       .from(event)
       .where(and(notInArray(event.type, ["birth", "death", "marriage"]), isNull(event.marriageId), isNull(event.deletedAt)))
       .orderBy(sql`${event.startDate} nulls last`, asc(event.createdAt)),
-    db.select().from(media).where(and(eq(media.type, "photo"), isNull(media.deletedAt))).orderBy(sql`${media.date} nulls last`, asc(media.createdAt)),
-    db.select().from(mediaPerson),
-    db.select({ story, author: user.name, source: source.description }).from(story).innerJoin(user, eq(user.id, story.authorId)).leftJoin(source, itsSource).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt)),
-    db.select().from(storyPerson),
-  ]);
+    ask.select().from(media).where(and(eq(media.type, "photo"), isNull(media.deletedAt))).orderBy(sql`${media.date} nulls last`, asc(media.createdAt)),
+    ask.select().from(mediaPerson),
+    ask.select({ story, author: user.name, source: source.description }).from(story).innerJoin(user, eq(user.id, story.authorId)).leftJoin(source, itsSource).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt)),
+    ask.select().from(storyPerson),
+    ask.select({ id: user.id, name: user.name, email: user.email, role: user.role, off: user.banned }).from(user).orderBy(asc(user.name)),
+  ]));
   const events = moments.filter((e) => e.type !== "home");
   const homes = new Map(moments.filter((e) => e.type === "home").map((e) => [e.personId, e.placeId]));
   const placesById = new Map(places.map((p) => [p.id, p]));
@@ -118,7 +119,7 @@ export const load = cache(async () => {
     places: places.filter((p) => used.has(p.id)),
   };
   const linked = new Map(rows.flatMap(({ person: p }) => (p.linkedUserId ? [[p.linkedUserId, p.id] as const] : [])));
-  return { world, graph: connect(world), owners, linked };
+  return { world, graph: connect(world), owners, linked, places, accounts };
 });
 
 // Every row that isn't deleted, as it is stored, with names beside the ids. For the admin's download.

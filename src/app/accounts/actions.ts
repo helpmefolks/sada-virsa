@@ -11,6 +11,7 @@ import { requireAdmin } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { auth } from "@/lib/auth";
 import { load } from "@/lib/load";
+import { together } from "@/lib/save";
 import { getT } from "@/lib/server-language";
 
 export type Result = { error?: string; password?: string; email?: string } | null;
@@ -23,12 +24,11 @@ function temporaryPassword() {
 }
 
 export async function createAccount(_: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const [, found] = await Promise.all([requireAdmin(), load()]);
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!name || !email) return { error: (await getT())("Add a name and an email.") };
   const personId = String(form.get("person") ?? "");
-  const found = await load();
   const password = temporaryPassword();
   try {
     checkPerson(found, personId);
@@ -87,10 +87,9 @@ function checkPerson({ graph, linked }: Found, personId: string, userId?: string
 // An empty choice removes the link
 export async function linkAccount(userId: string, personId: string) {
   return attempt(async () => {
-    await requireAdmin();
-    const found = await load();
+    const [, found] = await Promise.all([requireAdmin(), load()]);
     checkPerson(found, personId, userId);
-    const [account] = await db.select({ role: user.role }).from(user).where(eq(user.id, userId));
+    const account = found.accounts.find((a) => a.id === userId);
     if (!account) throw new Refused("That account no longer exists.");
     await link(found, userId, personId, account.role === "admin");
     revalidatePath("/", "layout");
@@ -107,8 +106,7 @@ export async function deleteAccount(userId: string) {
       const told = await tx.$count(story, and(eq(story.authorId, userId), isNull(story.deletedAt)));
       if (told) throw new Refused(told === 1 ? "They added a story on this site. Turn the account off instead, so their name stays on it." : "They added {n} stories on this site. Turn the account off instead, so their name stays on them.", { n: told });
       await tx.update(story).set({ authorId: me.id, updatedAt: sql`${story.updatedAt}` }).where(eq(story.authorId, userId));
-      for (const table of [family, person, marriage, parentChild, event, place, media, story, source])
-        await tx.update(table).set({ createdBy: me.id, updatedAt: sql`${table.updatedAt}` }).where(eq(table.createdBy, userId));
+      await together([family, person, marriage, parentChild, event, place, media, story, source].map((table) => tx.update(table).set({ createdBy: me.id, updatedAt: sql`${table.updatedAt}` }).where(eq(table.createdBy, userId))));
       await tx.delete(user).where(eq(user.id, userId)); // also ends their sessions, ownership and link to a person
     });
     revalidatePath("/", "layout");

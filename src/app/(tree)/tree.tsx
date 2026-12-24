@@ -9,10 +9,10 @@ import { type Landscape, landscapes } from "@/lib/landscapes";
 import type { T } from "@/lib/language";
 import { taleOf } from "@/lib/tale";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
-import { familyName, type Graph, lastPlace, nameOf, type Person } from "@/lib/world";
+import { familyName, type Graph, nameOf, type Person, type Place, placeBetween, shortPlace } from "@/lib/world";
 import { Finder } from "./finder";
-import { Frame, Rings } from "./frame";
-import { type Camera, createCamera, useSlide } from "./motion";
+import { Bloom, Frame, Rings } from "./frame";
+import { type Camera, createCamera, useSlide, viewOf } from "./motion";
 import { FirstPerson, Panel, type Target } from "./panel";
 import { Pin } from "./pin";
 import { Play, type Playing } from "./play";
@@ -199,7 +199,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
     if (!targetId) return void (shown.current = false);
     const l = latest.current;
     const pair = [person?.id, marriage?.a, marriage?.b].flatMap((id) => (id && l.at[id] ? [l.at[id]] : []));
-    if (pair.length) camera.current!.show(pair.reduce((s, p) => s + p.x, 0) / pair.length, pair[0].y + 55, shown.current ? 500 : 700);
+    if (pair.length) camera.current!.show(pair.reduce((s, p) => s + p.x, 0) / pair.length, pair[0].y + 55, shown.current ? 300 : 380);
     shown.current = true;
   }, [targetId, familyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -238,7 +238,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
   const style = { "--deep": landscapes[family.landscape].deep } as React.CSSProperties;
   return (
     <div className="tree" style={{ ...style, background: sky(family.landscape) }} onClickCapture={note}>
-      <main ref={stage} className={lit ? "stage reading" : "stage"} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
+      <main ref={stage} className={`stage${lit ? " reading" : ""}${story ? " telling" : ""}`} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
         <Ground {...{ tree, graph, familyId, move }} until={scene?.year} name={family.landscape} />
         <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move, also, openHere, canOpen }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} play={scene ? { year: scene.year, ...tale } : undefined} />
       </main>
@@ -329,9 +329,10 @@ function Ground({ tree, graph, familyId, name, move, until }: { tree: Layout; gr
     <div
       key={l.name + l.html}
       className={l.from ? "land opening" : "land"}
+      data-left={l.view ? "" : undefined}
       style={{ background: sky(l.name), "--x": `${l.from?.x}px`, "--y": `${l.from?.y}px`, "--r": `${l.from?.r}px` } as React.CSSProperties}
     >
-      <svg width="10" height="10" aria-hidden="true" style={l.view ? { transform: l.view } : undefined} dangerouslySetInnerHTML={{ __html: l.html }} />
+      <svg width="10" height="10" aria-hidden="true" ref={(svg) => void (svg && (svg.style.transform = l.view ?? viewOf(svg.closest(".stage"))))} dangerouslySetInnerHTML={{ __html: l.html }} />
     </div>
   ));
 }
@@ -357,9 +358,9 @@ type DrawingProps = {
 
 export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move, also, openHere, canOpen, play, paper }: DrawingProps) {
   const t = useT();
-  const slid = useSlide(tree.at, hub, move ? 900 : 500);
+  const slid = useSlide(tree.at, hub, move ? 450 : 300);
   const at: Record<string, Spot> = useMemo(() => Object.fromEntries(Object.keys(tree.at).map((id) => [id, slid[id] ?? tree.at[id]])), [tree, slid]);
-  const wires: React.ReactNode[] = [];
+  const wires: React.ReactElement<{ d: string }>[] = [];
   const marks: React.ReactNode[] = [];
   const on = (...ids: (string | null)[]) =>
     (!lit || ids.every((id) => !id || lit.has(id)) ? " lit" : "") + (play && ids.some((id) => id && (play.from.get(id) ?? 0) > play.year) ? " later" : "");
@@ -406,6 +407,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
         marks.push(
           <div key={`${key}t`} className={`spot wed-tag${pair}`} style={shift(tag.x, tag.y)}>
             <a href={href} data-id={id} onClick={(e) => plain(e) && go(href)} aria-label={[t("Marriage of {names}", { names }), date && yearOf(date, t), status === "divorced" && t("separated")].filter(Boolean).join(", ")}>
+              <Bloom plain={status === "divorced"} />
               <Rings apart={status === "divorced"} />
               <span>
                 {u.nth > 0 && <>{nth(u.nth, t)}<br /></>}
@@ -430,7 +432,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
     wires.push(<path key={`${key}s`} className={pair} style={color} d={`M${x} ${from}V${bar}`} />);
     const drop = (id: string, cls: string) => {
       const c = at[id];
-      const turn = Math.min(22, Math.abs(c.x - x) / 2);
+      const turn = Math.min(30, Math.abs(c.x - x) / 2);
       const across = c.x === x ? "" : `H${c.x - Math.sign(c.x - x) * turn}Q${c.x} ${bar} ${c.x} ${bar + turn}`;
       wires.push(<path key={`${key}${id}`} className={cls} style={tint(id)} d={`M${x} ${bar}${across}V${c.y + 2}`} />);
     };
@@ -438,7 +440,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
       const near = on(u.a, u.b, id);
       drop(id, near);
       marks.push(
-        <div key={`${id}r`} className={`spot kid${near}`} style={{ ...tint(id), ...shift(at[id].x, at[id].y - 62) }}>
+        <div key={`${id}r`} className={`spot kid${near}`} style={{ ...tint(id), ...shift(at[id].x, at[id].y - 50) }}>
           <span>{t(words(graph.person(id)!.gender, "Son", "Daughter", "Child"))}</span>
         </div>,
       );
@@ -474,7 +476,10 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
     .sort((p, q) => tree.at[p.id].y - tree.at[q.id].y || tree.at[p.id].x - tree.at[q.id].x);
   return (
     <div className="world">
-      <svg key={`${familyId}w`} className={move ? "wires late" : "wires"} width="10" height="10" aria-hidden="true">{wires}</svg>
+      <svg key={`${familyId}w`} className={move ? "wires late" : "wires"} width="10" height="10" aria-hidden="true">
+        {!lit && !play && <path className="trail" d={wires.map((w) => w.props.d).join("")} />}
+        {wires}
+      </svg>
       {people.map((p) => {
         const name = shorten(nameOf(p), graph.family(familyId)!.surname);
         const hint = play ? {} : hintOf(p, name, graph, today, t);
@@ -523,25 +528,31 @@ const localDay = () => {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 };
 
-type HintProps = { kind?: "cake" | "at" | "now"; text?: string };
+type HintProps = { kind?: "cake" | "at" | "now"; text?: string; abroad?: boolean };
 
 // The one most useful thing to know at a glance: a birthday soon, where they are or were last, what they did, or what they are called at home
 function hintOf(p: Person, name: string, graph: Graph, today: string, t: T): HintProps {
   const room = name.length > 11 ? 12 : 26; // a long name leaves room for one line
   const birthday = birthdaySoon(p, today, t);
   if (birthday) return { kind: "cake", text: birthday };
-  const place = lastPlace(p, graph);
-  if (place) return p.livesIn ? { kind: "now", text: t("Now in {place}", { place: place.name }) } : { kind: "at", text: place.name };
+  const at = (place: Place, words?: "Now in {place}" | "Born in {place}"): HintProps => {
+    const short = shortPlace(place);
+    return { kind: words ? "now" : "at", text: words ? t(words, { place: short }) : short, abroad: short !== place.name };
+  };
+  if (p.livesIn) return at(p.livesIn, "Now in {place}");
+  const been = placeBetween(p, graph);
+  if (been) return at(p.deathPlace ?? been);
+  if (p.birthPlace) return at(p.birthPlace, "Born in {place}");
+  if (p.deathPlace) return at(p.deathPlace);
   const event = graph.eventsOf(p.id).find((e) => e.title.length <= room);
   if (event) return { text: event.title };
   return p.nickname ? { text: `“${p.nickname}”` } : {};
 }
 
-function Hint({ kind, text }: HintProps) {
-  const t = useT();
+function Hint({ kind, text, abroad }: HintProps) {
   if (!text) return null;
   return (
-    <span className={kind ? `hint ${kind}` : "hint"}>
+    <span className={["hint", kind, abroad && "abroad"].filter(Boolean).join(" ")}>
       {kind === "at" && <Pin />}
       {kind === "cake" && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C9.5 2 9.5 4 8 4S6.5 2 8 0ZM7.3 5H8.7V7H13Q15 7 15 9V15H1V9Q1 7 3 7H7.3Z" /></svg>}
       <span>{text}</span>

@@ -80,17 +80,24 @@ export function dragging(box: HTMLElement) {
 type View = { x: number; y: number; s: number };
 export const isPhone = () => innerWidth <= 760;
 
+// Set on the few things that move, because the browser restyles everything inside whatever holds a shared value
+export const viewOf = (stage: Element | null) => stage?.querySelector<HTMLElement>(".world")?.style.transform ?? "";
+
 // Dragging, scrolling, pinching and gliding around the tree. The view is written straight to the page, not through React.
 // Zooming out past the whole tree calls out.
 export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => void) {
   let now: View = { x: 0, y: 0, s: 1 };
   let stop = () => {};
+  let words = ""; // how much larger the names are
   let low = 0; // room kept free at the bottom
   const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 + low } : { l: 26, r: 26, t: 34, b: 26 + low });
   const set = (v: View) => {
     now = v;
-    stage.style.setProperty("--view", `translate(${v.x}px, ${v.y}px) scale(${v.s})`);
-    stage.style.setProperty("--k", clamp(0.86 / v.s, 1, 1.25).toFixed(3));
+    const view = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
+    for (const el of stage.querySelectorAll<HTMLElement>(":scope > .world, :scope > .land:not([data-left]) > svg")) el.style.transform = view;
+    // In small steps, because every name changes size with it
+    const k = (Math.round(clamp(0.86 / v.s, 1, 1.25) * 20) / 20).toString();
+    if (k !== words) stage.style.setProperty("--k", (words = k));
     stage.toggleAttribute("data-far", v.s < 0.42);
     stage.toggleAttribute("data-near", v.s >= 0.58);
   };
@@ -118,7 +125,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     return { x: px - (px - v.x) * k, y: py - (py - v.y) * k, s };
   };
   const look = (x: number, y: number, sx: number, sy: number, s: number) => ({ x: sx - x * s, y: sy - y * s, s });
-  const glide = (to: View, ms = 700) => {
+  const glide = (to: View, ms = 380) => {
     stop();
     const from = now;
     stop = tween(ms, (k) => set({ x: mix(from.x, to.x, k), y: mix(from.y, to.y, k), s: mix(from.s, to.s, k) }));
@@ -150,7 +157,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     const v = start();
     const side = isPhone() ? 100 : 170;
     const [px, py] = [x * v.s + v.x, y * v.s + v.y];
-    glide({ ...v, x: v.x + clamp(px, side, innerWidth - side) - px, y: v.y + clamp(py, 130, innerHeight - 170) - py }, 1000);
+    glide({ ...v, x: v.x + clamp(px, side, innerWidth - side) - px, y: v.y + clamp(py, 130, innerHeight - 170) - py }, 500);
   };
   // Into the part of the screen the panel leaves free
   const show = (x: number, y: number, ms?: number) => {
@@ -167,7 +174,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
     const fit = Math.min((innerWidth - p.l - p.r) / (x1 - x0), (innerHeight - p.t - p.b) / (y1 - y0));
     const s = clamp(fit, isPhone() ? 0.42 : 0.5, clamp(now.s, 0.6, 0.95));
     const [x, y] = fit < s ? [spots[0].x, spots[0].y] : [(x0 + x1) / 2, (y0 + y1) / 2];
-    glide(held(look(x, y, innerWidth / 2, p.t + (innerHeight - p.t - p.b) / 2, s)), 900);
+    glide(held(look(x, y, innerWidth / 2, p.t + (innerHeight - p.t - p.b) / 2, s)), 480);
   };
   const zoomBy = (k: number) => glide(held(zoomed(now, innerWidth / 2, innerHeight / 2, now.s * k)), 250);
 
@@ -238,7 +245,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   // The whole tree above whatever covers the bottom, and whether it is large enough to see that way
   const room = (px: number) => {
     low = px;
-    glide(start(), 600);
+    glide(start(), 400);
   };
   const fits = () => whole() >= (isPhone() ? 0.5 : 0.42);
   return { home, room, fits, settle, show, around, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };

@@ -26,7 +26,7 @@
 /* Where the family comes from */
 .from { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; font-size: .87em; opacity: .8; }
 .from svg { flex: none; width: 8px; height: 11px; margin-top: -3px; fill: currentColor; fill-rule: evenodd; }
-.from span { max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
+.from span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 /* A little mist, so a route does not run through the words */
 .isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, #b5dce0 55%, transparent); }
 .isle:hover { z-index: 1; }
@@ -40,6 +40,7 @@
 .crossing a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .faces { display: flex; justify-content: center; }
 .faces .frame { width: 44px; height: 49px; margin: 0 -1px; }
+.faces .edge { stroke-width: 11; }
 .crossing a:hover .frame { transform: translateY(-3px); }
 .crossing .more { align-self: center; padding: 6px 9px 4px; font-weight: 600; line-height: 1; background: #fff; border-radius: 14px; }
 .pick .isle:not(.lit), .pick .crossing:not(.lit), .pick .route:not(.lit) { opacity: .3; }

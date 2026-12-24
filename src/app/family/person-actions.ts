@@ -7,7 +7,7 @@ import { event, marriage, media, parentChild, person, source } from "@/db/schema
 import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { isBefore, readDate } from "@/lib/dates";
-import { addPerson, checkFamily, choice, chosenFamily, type Gender, keepInTrees, linkParent, marry, removeMarriages, saveMoment, savePlace, text, type Tx } from "@/lib/save";
+import { addPerson, checkFamily, choice, chosenFamily, type Gender, keepInTrees, linkNewChild, linkParent, marry, removeMarriages, saveMoment, savePlace, text, together } from "@/lib/save";
 import { nameOf } from "@/lib/world";
 
 const relationships = ["father", "mother", "husband", "wife", "son", "daughter", "brother", "sister"] as const;
@@ -70,11 +70,11 @@ export async function addRelative(personId: string, form: FormData) {
         const father = [from, other].find((p) => p?.gender === "male");
         const home = father?.homeFamilyId ?? from.homeFamilyId ?? other?.homeFamilyId ?? null;
         const childId = await addPerson(tx, user.id, form, gender, checkFamily(rights, home));
-        for (const p of [from, other]) if (p) await linkParent(tx, user.id, p.id, childId);
+        await linkNewChild(tx, user.id, other ? [from.id, other.id] : [from.id], childId);
       } else {
         if (!parents.length) throw new Refused("Add a parent of {name} first, so the app knows who they share.", { name: nameOf(from) });
         const siblingId = await addPerson(tx, user.id, form, gender, checkFamily(rights, from.homeFamilyId));
-        for (const p of parents) await linkParent(tx, user.id, p.id, siblingId);
+        await linkNewChild(tx, user.id, parents.map((p) => p.id), siblingId);
       }
     });
     revalidatePath("/", "layout");
@@ -101,7 +101,11 @@ export async function updatePerson(personId: string, form: FormData) {
     const lifeStatus = death || text(form, "death-place") ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus);
 
     await db.transaction(async (tx) => {
-      await tx
+      const birthPlace = await savePlace(tx, rights, form, "birth-place");
+      const deathPlace = await savePlace(tx, rights, form, "death-place");
+      const homePlace = lifeStatus === "living" ? await savePlace(tx, rights, form, "home-place") : null;
+      const homeFamilyId = moves ? await chosenFamily(tx, rights, form) : home;
+      const change = tx
         .update(person)
         .set({
           birthName,
@@ -112,13 +116,16 @@ export async function updatePerson(personId: string, form: FormData) {
           lifeStatus,
           birthOrder: order ? Number(order) : null,
           bio: text(form, "bio") || null,
-          homeFamilyId: moves ? await chosenFamily(tx, rights, form) : home,
+          homeFamilyId,
         })
         .where(eq(person.id, personId));
-      await saveMoment(tx, user.id, { personId }, "birth", birth, await savePlace(tx, user, form, "birth-place"));
-      await saveMoment(tx, user.id, { personId }, "death", death, await savePlace(tx, user, form, "death-place"));
-      // Only asked for the living. Otherwise it is kept, but not shown.
-      if (lifeStatus === "living") await saveMoment(tx, user.id, { personId }, "home", null, await savePlace(tx, user, form, "home-place"));
+      await together([
+        change,
+        saveMoment(tx, user.id, { personId }, "birth", birth, birthPlace),
+        saveMoment(tx, user.id, { personId }, "death", death, deathPlace),
+        // Only asked for the living. Otherwise it is kept, but not shown.
+        ...(lifeStatus === "living" ? [saveMoment(tx, user.id, { personId }, "home", null, homePlace)] : []),
+      ]);
     });
     revalidatePath("/", "layout");
   });
@@ -157,13 +164,15 @@ export async function removePerson(personId: string) {
   return attempt(async () => {
     const { marriages } = await leaving(personId);
     const gone = { deletedAt: new Date() };
-    await db.transaction(async (tx) => {
-      await removeMarriages(tx, marriages);
-      await tx.update(event).set(gone).where(and(eq(event.personId, personId), isNull(event.deletedAt)));
-      const links = or(eq(parentChild.childId, personId), eq(parentChild.parentId, personId));
-      await tx.update(parentChild).set(gone).where(and(links, isNull(parentChild.deletedAt)));
-      await tx.update(person).set(gone).where(eq(person.id, personId));
-    });
+    const links = or(eq(parentChild.childId, personId), eq(parentChild.parentId, personId));
+    await db.transaction((tx) =>
+      together([
+        removeMarriages(tx, marriages),
+        tx.update(event).set(gone).where(and(eq(event.personId, personId), isNull(event.deletedAt))),
+        tx.update(parentChild).set(gone).where(and(links, isNull(parentChild.deletedAt))),
+        tx.update(person).set(gone).where(eq(person.id, personId)),
+      ]),
+    );
     revalidatePath("/", "layout");
   });
 }
