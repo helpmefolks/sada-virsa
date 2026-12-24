@@ -27,7 +27,7 @@
 .reading .wires path:not(.lit) { opacity: .22; }
 .spot a { color: var(--ink); font-weight: inherit; text-decoration: none; }
 
-.node > a:first-child, .who { position: absolute; left: -67px; width: 134px; text-align: center; }
+.node > :is(a:first-child, .who) { position: absolute; left: -67px; width: 134px; text-align: center; }
 .node > a:first-child:hover .frame { transform: translateY(-3px) scale(1.05); }
 .node b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; padding-top: 2px; font-weight: 700; font-size: calc(17px * var(--k)); line-height: 1; overflow-wrap: anywhere; }
 .node i { display: block; margin: 0 -20px; font-style: normal; font-weight: 500; font-size: calc(13.5px * var(--k)); line-height: 1.2; white-space: nowrap; color: #3a4863; }
@@ -254,7 +254,6 @@
 .life b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .life b a { color: var(--ink); }
 .life p { margin: 4px 0 0; white-space: pre-line; line-height: 1.35; }
-.little { margin-top: 5px; font-size: 15px; font-weight: 500; }
 .shot { display: block; width: fit-content; max-width: 250px; margin-top: 11px; font-weight: 400; line-height: 1.2; color: var(--ink); text-decoration: none; }
 .shot img { display: block; max-width: 100%; max-height: 260px; border: 7px solid #fff; box-shadow: 0 2px 8px rgba(34, 48, 74, .28); transition: transform .2s; }
 .shot:hover img { transform: rotate(-1deg) scale(1.02); }

@@ -3,9 +3,9 @@ import type { Person } from "@/lib/world";
 import { Face } from "./face";
 import "./frame.css";
 
-// Men in an arched window, women in an oval, and a plain frame when gender is not recorded
+// Men in a window with a softly curved top, women in an oval, and a plain frame when gender is not recorded
 export const shapes = {
-  male: "M8 91V42C8 25 21 21 31 15C37 11 40 8 42 2C44 8 47 11 53 15C63 21 76 25 76 42V91Z",
+  male: "M7 86V21C7 8 20 3 42 3S77 8 77 21V86Q77 92 71 92H13Q7 92 7 86Z",
   female: "M42 3C63 3 77 23 77 47S63 92 42 92 7 71 7 47 21 3 42 3Z",
   none: "M20 5H64Q76 5 76 17V79Q76 91 64 91H20Q8 91 8 79V17Q8 5 20 5Z",
 };
@@ -38,7 +38,7 @@ export const Frame = memo(function Frame({ person }: { person: Person }) {
       <path className="mount" d={shapes[kind]} />
       <path className="pane" d={shapes[kind]} />
       <g className="pic" clipPath={`url(#in-${kind})`}>
-        {person.photo ? <image href={person.photo} width="84" height="94" preserveAspectRatio="xMidYMin slice" /> : <Face person={person} />}
+        {person.photo ? <image href={person.photo} x="7" y="3" width="70" height="89" preserveAspectRatio="xMidYMin slice" /> : <Face person={person} />}
       </g>
     </svg>
   );

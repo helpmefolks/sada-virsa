@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { Maker } from "@/components/maker";
 import { Sheet } from "@/components/sheet";
 import { getUser } from "@/lib/access";
 import { getT } from "@/lib/server-language";
@@ -13,6 +14,7 @@ export default async function Login() {
       <h1><Logo /></h1>
       <LoginForm />
       <p className="quiet">{t("Forgot your password? Ask the person who gave you this account to reset it.")}</p>
+      <Maker t={t} />
     </Sheet>
   );
 }

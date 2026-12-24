@@ -10,6 +10,7 @@ import { attempt, Refused } from "@/lib/attempt";
 import { readDate } from "@/lib/dates";
 import { dropPhoto, storePhoto } from "@/lib/files";
 import { savePlace, text, together, type Tx } from "@/lib/save";
+import { onlyPortrait } from "@/lib/world";
 
 export type About = { kind: "person" | "marriage" | "family"; id: string };
 
@@ -108,25 +109,44 @@ async function savePhotoDetails(tx: Tx, rights: Rights, id: string, form: FormDa
   ]);
 }
 
+// The portrait that a new one takes the place of, if this user may delete it
+function replaced(rights: Rights, about: About, form: FormData) {
+  const { graph, editPerson, editFamily } = rights;
+  const its = about.kind === "person" && editPerson(about.id) ? graph.person(about.id) : undefined;
+  const which = form.get("replace");
+  if (!its || (which !== "profile" && which !== "young") || !chosen(rights, form, which).includes(its.id)) return null;
+  const old = onlyPortrait(graph, its.id, which === "young" ? its.youngId : its.photoId);
+  return old && editFamily(old.familyId) ? old.id : null;
+}
+
 export async function addPhoto(about: About, form: FormData) {
   return attempt(async () => {
     const rights = await requireRights();
     const familyId = homeFor(rights, about);
     readDate(form, "date"); // finds mistakes before anything is stored
+    const old = replaced(rights, about, form);
     const fileKey = await storePhoto(form);
+    let unused: { key: string }[] = [];
     try {
       await db.transaction(async (tx) => {
         const [made] = await tx.insert(media).values({ familyId, type: "photo", fileKey, createdBy: rights.user.id }).returning({ id: media.id });
         await savePhotoDetails(tx, rights, made.id, form);
         const young = chosen(rights, form, "young").filter(rights.editPerson);
         if (young.length) await tx.update(person).set({ youngPhotoId: made.id }).where(inArray(person.id, young));
+        if (old) unused = await tx.update(media).set(gone()).where(and(eq(media.id, old), isNull(media.eventId), isNull(media.deletedAt))).returning({ key: media.fileKey });
       });
     } catch (e) {
       await dropPhoto(fileKey).catch(() => {});
       throw e;
     }
+    await dropFiles(unused);
     refresh();
   });
+}
+
+// The photo is already gone from the site, so a file that can't be deleted now is no reason to stop
+async function dropFiles(photos: { key: string }[]) {
+  for (const { key } of photos) await dropPhoto(key).catch(() => console.error("Could not delete the files of a photo"));
 }
 
 async function allowedPhoto(id: string) {
@@ -147,7 +167,7 @@ export async function updatePhoto(id: string, form: FormData) {
 export async function deletePhoto(id: string) {
   return attempt(async () => {
     await allowedPhoto(id);
-    await db.update(media).set(gone()).where(eq(media.id, id));
+    await dropFiles(await db.update(media).set(gone()).where(and(eq(media.id, id), isNull(media.deletedAt))).returning({ key: media.fileKey }));
     refresh();
   });
 }

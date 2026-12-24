@@ -11,8 +11,9 @@ import { Frame } from "./frame";
 type Pictures = NonNullable<Awaited<ReturnType<typeof shrink>>>;
 
 // The picture in someone's frame: a new photo, one they are already in, or back to the drawn face.
+// old: whether the photo they have now is deleted when a new one is saved
 // young: the one from when they were young instead, for then and now
-export function ProfileForm({ person, name, photos, young, done }: { person: Person; name: string; photos: Photo[]; young?: boolean; done: () => void }) {
+export function ProfileForm({ person, name, photos, old, young, done }: { person: Person; name: string; photos: Photo[]; old: boolean; young?: boolean; done: () => void }) {
   const t = useT();
   const [fresh, setFresh] = useState<{ pictures: Pictures; url: string } | null>(null);
   const [known, setKnown] = useState(young ? person.youngId : person.photoId);
@@ -38,6 +39,7 @@ export function ProfileForm({ person, name, photos, young, done }: { person: Per
     form.set("small", fresh.pictures.small, "small.jpg");
     form.set("people", person.id);
     form.set(young ? "young" : "profile", person.id);
+    form.set("replace", young ? "young" : "profile");
     return addPhoto({ kind: "person", id: person.id }, form);
   }
 
@@ -59,7 +61,7 @@ export function ProfileForm({ person, name, photos, young, done }: { person: Per
                 }}
               />
             </label>
-            <small>{t("A photo of just {name}, with their face near the top, looks best.", { name })}</small>
+            <small>{t(fresh && old ? "The photo it replaces will be deleted." : "A photo of just {name}, with their face near the top, looks best.", { name })}</small>
           </div>
         </div>
         {problem && <p role="alert" className="error">{problem}</p>}

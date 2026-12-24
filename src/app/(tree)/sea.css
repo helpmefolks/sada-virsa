@@ -56,6 +56,7 @@
 .menu summary::-webkit-details-marker { display: none; }
 .menu .link { text-align: left; }
 .menu nav { justify-items: start; position: absolute; right: 0; top: calc(100% + 10px); display: grid; gap: 14px; padding: 20px 24px 16px; white-space: nowrap; background: var(--paper); border-radius: 14px; box-shadow: 0 8px 26px rgba(34, 48, 74, .25); }
+.ocean > .maker { position: absolute; left: 16px; bottom: 24px; margin: 0; padding: 6px 12px 4px; border-radius: 16px; background: rgba(255, 255, 255, .6); color: var(--ink); pointer-events: none; }
 .calm { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); text-align: center; font-size: 19px; }
 
 @media (max-width: 760px) {

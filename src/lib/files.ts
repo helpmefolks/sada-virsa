@@ -29,7 +29,7 @@ export async function storePhoto(form: FormData) {
   return key;
 }
 
-// Only for a photo that could not be saved after all
+// For a photo that could not be saved after all, or one that was deleted or replaced
 export async function dropPhoto(key: string) {
   await s3.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects: [{ Key: key }, { Key: smallKey(key) }] } }));
 }

@@ -10,7 +10,7 @@ import { vignette } from "@/lib/draw-land";
 import { relation, spouseWord } from "@/lib/kin";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { type Key, listOf, type T } from "@/lib/language";
-import { type Family, familyName, type Graph, type Marriage, nameOf, type Person, type Place, wholePlace } from "@/lib/world";
+import { type Family, familyName, type Graph, type Marriage, nameOf, onlyPortrait, type Person, type Place, wholePlace } from "@/lib/world";
 import { addFirstPerson, deleteFamily, updateFamily } from "@/app/family/actions";
 import { deleteMarriage, updateMarriage } from "@/app/family/marriage-actions";
 import { addRelative, erasePerson, removePerson, unlinkParent, updatePerson } from "@/app/family/person-actions";
@@ -93,7 +93,7 @@ export function Panel(props: Props) {
       {target.kind === "person" && (mode === "face" || mode === "young") && (
         <>
           <h2 tabIndex={-1}>{t(mode === "young" ? "{name} when young" : "Photo of {names}", { name: nameOf(target.person), names: nameOf(target.person) })}</h2>
-          <ProfileForm young={mode === "young"} person={target.person} name={nameOf(target.person).split(" ")[0]} photos={graph.photosOf(target.person.id)} done={() => setMode("read")} />
+          <ProfileForm young={mode === "young"} person={target.person} name={nameOf(target.person).split(" ")[0]} photos={graph.photosOf(target.person.id)} old={!!onlyPortrait(graph, target.person.id, mode === "young" ? target.person.youngId : target.person.photoId)} done={() => setMode("read")} />
           <Back setMode={setMode} />
         </>
       )}

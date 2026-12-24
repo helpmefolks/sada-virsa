@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { signOut } from "@/app/actions";
 import { LanguageSwitch, useT } from "@/components/language";
 import { Logo } from "@/components/logo";
+import { Maker } from "@/components/maker";
 import { yearOf } from "@/lib/dates";
 import { chart, FACES, type Island } from "@/lib/chart";
 import { island } from "@/lib/draw-land";
@@ -133,6 +134,7 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
           <LanguageSwitch />
         </div>
       </header>
+      <Maker t={t} />
     </div>
   );
 }

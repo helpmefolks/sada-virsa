@@ -126,7 +126,7 @@ export function PhotoForm({ about, photo, graph, people = [], can, done, removed
           </fieldset>
         )}
       </ActionForm>
-      {photo && <ActionForm action={deletePhoto.bind(null, photo.id)} button={t("Delete photo")} ask={t("Delete this photo?")} done={removed} quiet />}
+      {photo && <ActionForm action={deletePhoto.bind(null, photo.id)} button={t("Delete photo")} ask={t("Delete this photo? This can’t be undone.")} done={removed} quiet />}
     </>
   );
 }

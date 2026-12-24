@@ -126,6 +126,14 @@ export function connect(world: World) {
 }
 export type Graph = ReturnType<typeof connect>;
 
+// Their photo, if it is nothing more than their portrait: nobody else is in it or uses it, and nobody wrote anything about it.
+// Only such a photo is deleted when a new one takes its place.
+export function onlyPortrait(graph: Graph, personId: string, photoId: string | null) {
+  const photo = graph.photosOf(personId).find((p) => p.id === photoId);
+  const uses = graph.people.flatMap((p) => [p.photoId, p.youngId]).filter((id) => id === photoId).length;
+  return photo && photo.people.length === 1 && uses === 1 && !photo.caption && !photo.date && !photo.place ? photo : null;
+}
+
 // The last place in their life's events, leaving out where they were born, passed away or live now
 export function placeBetween(p: Person, graph: Graph) {
   const when = (e: Happening) => (e.until ? `${e.until}-12-31` : (e.date?.date ?? ""));
