@@ -1,6 +1,6 @@
-.frame { width: 92px; height: 103px; display: block; margin: 0 auto; flex: none; overflow: visible; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.frame { width: 92px; height: 103px; display: block; margin: 0 auto; flex: none; overflow: visible; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
 /* A thin line in their colour, a little white, then the face */
-.edge { fill: #fff; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 3px 4px rgba(34, 48, 74, .24)); }
+.edge { fill: #fff; stroke: #8089a0; stroke-width: 9; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(34, 48, 74, .18)) drop-shadow(0 5px 7px rgba(34, 48, 74, .2)); }
 .mount { fill: none; stroke: #fff; stroke-width: 5.6; stroke-linejoin: round; }
 .pane { fill: #e8ebf1; }
 .gone .pic { filter: grayscale(.7) sepia(.4) brightness(1.05); }

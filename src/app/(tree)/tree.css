@@ -18,13 +18,25 @@
 @keyframes appear { from { opacity: 0; } }
 
 .wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.wires path { fill: none; stroke: var(--deep); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.wires path { fill: none; stroke: var(--deep); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .25s, opacity .3s; }
 /* A pale path under the lines keeps them clear of the scenery */
 .wires .trail { stroke: #fff; stroke-width: 8; opacity: .42; }
 .wires .wed { stroke-width: 1.8; }
 .wires .apart { stroke-width: 2; stroke-dasharray: 2 7; }
 .wires .thread { stroke-dasharray: .1 7; stroke-width: 3.2; }
-.spot { position: absolute; left: 0; top: 0; }
+.wires .bead { stroke-width: 8; }
+/* Resting on someone brings out the lines to their nearest */
+.wires .line.warm { stroke-width: 4; }
+.wires .wed.warm { stroke-width: 2.8; }
+.spot { position: absolute; left: 0; top: 0; transition: opacity .3s; }
+/* The first time, the tree grows once from the oldest down. It waits until the view is ready. */
+.stage[data-ready] .arriving .node { animation: arrive .5s var(--d) ease-out backwards; }
+.stage[data-ready] .arriving .line { stroke-dasharray: 1; animation: draw .45s calc(var(--d) + 80ms) ease-in-out backwards; }
+.stage[data-ready] .arriving :is(.wed, .apart) { animation: appear .4s calc(var(--d) + 120ms) backwards; }
+.stage[data-ready] .arriving .bead { animation: appear .3s calc(var(--d) + 400ms) backwards; }
+.stage[data-ready] .arriving :is(.trail, .thread), .stage[data-ready] .arriving > div:not(.spot) { animation: appear .5s .65s backwards; }
+@keyframes arrive { from { opacity: 0; translate: 0 12px; } }
+@keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } }
 .fresh { animation: appear .4s; }
 .late { animation: appear .25s .3s backwards; }
 .gone-away { opacity: 0; pointer-events: none; animation: vanish .25s; }
@@ -35,7 +47,12 @@
 
 .node > .who { position: absolute; left: -67px; width: 134px; text-align: center; }
 .who > a { display: block; }
-.who > a:hover .frame { transform: translateY(-3px) scale(1.05); }
+.who > a:hover .frame { transform: translateY(-4px) scale(1.03); }
+.who > a:active .frame { transform: scale(.98); }
+.node .edge { transition: stroke-width .25s; }
+.node.warm .edge { stroke-width: 11.5; }
+/* A pale glow keeps the words clear of the lines and the scenery */
+.who > a :is(b, i, .hint) { text-shadow: 0 0 3px rgba(255, 255, 255, .75), 0 0 6px rgba(255, 255, 255, .55); }
 .node b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; padding-top: 2px; font-weight: 700; font-size: calc(17px * var(--k)); line-height: 1; overflow-wrap: anywhere; }
 .node i { display: block; margin: 0 -20px; font-style: normal; font-weight: 500; font-size: calc(13.5px * var(--k)); line-height: 1.2; white-space: nowrap; color: #3a4863; }
 .hint { display: none; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; font-weight: 500; font-size: calc(13px * var(--k)); line-height: 1.12; color: var(--deep); }
@@ -55,7 +72,7 @@
 .cake button::before { content: ""; position: absolute; inset: -11px -12px -11px -5px; }
 .cake button:hover { background: rgba(255, 255, 255, .45); }
 .cake button svg { width: 8px; height: 8px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.node.open .edge { stroke-width: 13; }
+.node.open .edge { stroke-width: 13; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--deep) 60%, transparent)); }
 .node.open b { color: var(--deep); }
 .you { position: absolute; top: 101px; transform: translate(-50%, -100%); padding: 4px 9px 2px; font-weight: 600; font-size: calc(12.5px * var(--k)); line-height: 1.1; color: #fff; background: var(--deep); border-radius: 10px; pointer-events: none; }
 
@@ -85,7 +102,7 @@
 
 .rings { display: block; fill: none; stroke: var(--deep); stroke-width: 2.6; }
 .wed-tag a { position: absolute; display: grid; place-items: center; width: 42px; height: 42px; transform: translate(-50%, -50%); }
-.wed-tag a > svg { grid-area: 1 / 1; position: relative; transition: transform .2s; }
+.wed-tag a > svg { grid-area: 1 / 1; position: relative; transition: transform .45s ease-out; }
 .wed-tag .rings { width: 23px; stroke-width: 3; }
 /* A marigold holds the rings of a couple */
 .bloom { width: 42px; height: 42px; fill: #f3a52c; filter: drop-shadow(0 2px 2px rgba(34, 48, 74, .2)); }
@@ -93,11 +110,13 @@
 .bloom.plain { fill: none; }
 .bloom + .rings { stroke: #b06a08; }
 .bloom.plain + .rings { stroke: var(--deep); }
-.wed-tag a:hover > svg { transform: scale(1.15); }
+/* The marigold turns by one petal */
+.wed-tag a:hover > .bloom { transform: scale(1.1) rotate(30deg); }
+.wed-tag a:hover > .rings { transform: scale(1.1); }
 .wed-tag span { position: absolute; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); text-align: center; font-weight: 600; font-size: calc(12.5px * var(--k)); line-height: 1.05; white-space: nowrap; }
 .kid span { position: absolute; left: 9px; transform: translateY(-50%); font-weight: 500; font-size: calc(12.5px * var(--k)); line-height: 1; color: var(--deep); }
 
-.knot button { position: absolute; transform: translate(-50%, -50%); min-width: 18px; height: 18px; padding: 0; border: 0; border-radius: 20px; font-weight: 600; font-size: calc(14px * var(--k)); line-height: 1; white-space: nowrap; color: var(--deep); background: #fff; box-shadow: 0 0 0 1.600px var(--deep), 0 0 0 4.500px rgba(255, 255, 255, .55); }
+.knot button { transition: color .2s, background .2s; position: absolute; transform: translate(-50%, -50%); min-width: 18px; height: 18px; padding: 0; border: 0; border-radius: 20px; font-weight: 600; font-size: calc(14px * var(--k)); line-height: 1; white-space: nowrap; color: var(--deep); background: #fff; box-shadow: 0 0 0 1.600px var(--deep), 0 0 0 4.500px rgba(255, 255, 255, .55); }
 .knot button::before { content: ""; position: absolute; inset: -13px; }
 .knot button::after { content: ""; display: block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translate(6px, 2px) rotate(225deg); }
 .knot .shut { height: auto; padding: 8px 28px 6px 13px; }
@@ -429,7 +448,7 @@
 }
 @keyframes slide-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .tree * { transition: none; animation: none; }
+  .tree, .tree *, .tree *::before, .tree *::after { transition: none !important; animation: none !important; }
 }
 
 /* When someone joins the tree. Not made when less motion is asked for. */

@@ -336,6 +336,20 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
   const hidden = useHidden(today);
   const slid = useSlide(tree.at, hub, move ? 450 : 300);
   const at: Record<string, Spot> = useMemo(() => Object.fromEntries(Object.keys(tree.at).map((id) => [id, slid[id] ?? tree.at[id]])), [tree, slid]);
+  // The first time, the tree grows from the oldest down
+  const [arriving, setArriving] = useState(!paper);
+  useEffect(() => {
+    const timer = setTimeout(() => setArriving(false), 1900);
+    return () => clearTimeout(timer);
+  }, []);
+  const later = (y: number) => {
+    const rows = tree.hills.map((h) => h.y - FEET);
+    return { "--d": `${Math.round(rows.filter((r) => r < y).length * Math.min(170, 680 / rows.length))}ms` } as React.CSSProperties;
+  };
+  // Resting on someone brings out the lines to their nearest, and a little of their faces
+  const [rest, setRest] = useState<string | null>(null);
+  const near = useMemo(() => new Set(rest ? [rest, ...[...graph.parents(rest), ...graph.children(rest)].map((p) => p.id), ...graph.partners(rest)] : []), [graph, rest]);
+  const warm = (...ids: (string | null)[]) => (rest && ids.includes(rest) ? " warm" : "");
   const wires: React.ReactElement<{ d: string }>[] = [];
   const marks: React.ReactNode[] = [];
   const on = (...ids: (string | null)[]) => (!lit || ids.every((id) => !id || lit.has(id)) ? " lit" : "");
@@ -365,14 +379,14 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
         const s = Math.sign(b.x - a.x) || 1;
         const [ax, bx, ay, by] = [a.x + 26 * s, b.x - 26 * s, a.y + 6, b.y + 6];
         const high = Math.min(a.y, b.y) - 74;
-        wires.push(<path key={`${key}w`} className={`${u.marriage ? "wed" : "apart"}${pair}`} d={`M${ax} ${ay}C${ax} ${high} ${bx} ${high} ${bx} ${by}`} />);
+        wires.push(<path key={`${key}w`} className={`${u.marriage ? "wed" : "apart"}${pair}${warm(u.a, u.b)}`} style={later(a.y)} d={`M${ax} ${ay}C${ax} ${high} ${bx} ${high} ${bx} ${by}`} />);
         tag = { x: (ax + bx) / 2, y: (ay + by) / 8 + high * 0.75 };
       } else {
         if (u.shape === "over") tag.y += 24; // passes behind whoever stands between them
         from = tag.y + (u.marriage ? 12 : 0);
         const line = (y: number) => `M${l} ${y}H${r}`;
         wires.push(
-          <path key={`${key}w`} className={`${u.marriage?.status === "divorced" || !u.marriage ? "apart" : "wed"}${pair}`} d={u.marriage ? line(tag.y - 3) + line(tag.y + 3) : line(tag.y)} />,
+          <path key={`${key}w`} className={`${u.marriage?.status === "divorced" || !u.marriage ? "apart" : "wed"}${pair}${warm(u.a, u.b)}`} style={later(a.y)} d={u.marriage ? line(tag.y - 3) + line(tag.y + 3) : line(tag.y)} />,
         );
       }
       if (u.marriage) {
@@ -404,18 +418,20 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
     const beside = u.folded ? [] : doors.filter((d) => d.place === "child");
     if (!u.count && !beside.length) continue;
 
-    wires.push(<path key={`${key}s`} className={pair} style={color} d={`M${x} ${from}V${bar}`} />);
+    wires.push(<path key={`${key}s`} className={`line${pair}${warm(u.a, u.b, ...u.kids)}`} pathLength={1} style={{ ...color, ...later(a.y + 1) }} d={`M${x} ${from}V${bar}`} />);
     const drop = (id: string, cls: string) => {
       const c = at[id];
       const turn = Math.min(30, Math.abs(c.x - x) / 2);
       const across = c.x === x ? "" : `H${c.x - Math.sign(c.x - x) * turn}Q${c.x} ${bar} ${c.x} ${bar + turn}`;
-      wires.push(<path key={`${key}${id}`} className={cls} style={tint(id)} d={`M${x} ${bar}${across}V${c.y + 2}`} />);
+      wires.push(<path key={`${key}${id}`} className={cls} pathLength={cls.startsWith("line") ? 1 : undefined} style={{ ...tint(id), ...later(a.y + 1) }} d={`M${x} ${bar}${across}V${c.y + 2}`} />);
     };
     for (const id of u.kids) {
-      const near = on(u.a, u.b, id);
-      drop(id, near);
+      const bright = on(u.a, u.b, id);
+      drop(id, `line${bright}${warm(u.a, u.b, id)}`);
+      // A bead where the line reaches them
+      wires.push(<path key={`${key}${id}b`} className={`bead${bright}`} style={{ ...tint(id), ...later(at[id].y) }} d={`M${at[id].x} ${at[id].y - 5}h0`} />);
       marks.push(
-        <div key={`${id}r`} className={`spot kid${near}`} style={{ ...tint(id), ...shift(at[id].x, at[id].y - 50) }}>
+        <div key={`${id}r`} className={`spot kid${bright}`} style={{ ...tint(id), ...shift(at[id].x, at[id].y - 50) }}>
           <span>{t(words(graph.person(id)!.gender, "Son", "Daughter", "Child"))}</span>
         </div>,
       );
@@ -448,7 +464,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
     .flatMap((id) => graph.person(id) ?? [])
     .sort((p, q) => tree.at[p.id].y - tree.at[q.id].y || tree.at[p.id].x - tree.at[q.id].x);
   return (
-    <div className="world">
+    <div className={arriving ? "world arriving" : "world"}>
       <svg key={`${familyId}w`} className={move ? "wires late" : "wires"} width="10" height="10" aria-hidden="true">
         {!lit && <path className="trail" d={wires.map((w) => w.props.d).join("")} />}
         {wires}
@@ -458,8 +474,14 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
         const hint = hintOf(p, name, graph, hidden.has(p.id) ? "" : today, t);
         const face = paper && !paper.photos ? { ...p, photo: null } : p;
         return (
-          <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}`} style={shift(at[p.id].x, at[p.id].y)}>
-            <div className="who">
+          <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}${near.has(p.id) ? " warm" : ""}`} style={{ ...shift(at[p.id].x, at[p.id].y), ...later(tree.at[p.id].y) }}>
+            <div
+              className="who"
+              onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && setRest(p.id)}
+              onPointerLeave={() => setRest(null)}
+              onFocus={(e) => e.target.matches(":focus-visible") && setRest(p.id)}
+              onBlur={() => setRest(null)}
+            >
               <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p, t), hint.text].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
                 <Frame person={face} />
                 <b>{name}</b>

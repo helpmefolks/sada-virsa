@@ -18,6 +18,7 @@
 .paper a { cursor: default; }
 .paper .here, .paper .book, .no-years .node i, .no-places .node .hint, .paper .hint:not(.at, .now) { display: none; }
 .paper .hint { font-size: 13px; }
+.paper .who > a > * { text-shadow: none !important; }
 .no-land .edge { filter: none; }
 @media screen and (max-width: 760px) {
   .printer { display: flex; flex-direction: column; overflow: auto; }
