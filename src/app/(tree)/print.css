@@ -16,7 +16,7 @@
 .heading { position: absolute; font-family: var(--font-display), var(--font-display-pa), serif; line-height: 1.05; color: var(--deep); overflow-wrap: anywhere; }
 .heading small { display: block; padding-left: .06em; font: 500 .33em/1.3 var(--font-body), var(--font-body-pa), serif; color: inherit; }
 .paper a { cursor: default; }
-.paper .here, .paper .book, .no-years .node i, .no-places .hint, .paper .hint:not(.at, .now) { display: none; }
+.paper .here, .paper .book, .no-years .node i, .no-places .node .hint, .paper .hint:not(.at, .now) { display: none; }
 .paper .hint { font-size: 13px; }
 .no-land .edge { filter: none; }
 @media screen and (max-width: 760px) {

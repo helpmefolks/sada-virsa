@@ -50,7 +50,7 @@ export const words = {
   "Family added": ["ਪਰਿਵਾਰ ਜੋੜਿਆ ਗਿਆ", "परिवार जोड़ा गया"],
   "Add your first family": ["ਆਪਣਾ ਪਹਿਲਾ ਪਰਿਵਾਰ ਜੋੜੋ", "अपना पहला परिवार जोड़ें"],
   "Every family you add becomes an island here.": ["ਤੁਹਾਡਾ ਜੋੜਿਆ ਹਰ ਪਰਿਵਾਰ ਇੱਥੇ ਇੱਕ ਟਾਪੂ ਬਣ ਜਾਂਦਾ ਹੈ।", "आपका जोड़ा हर परिवार यहाँ एक द्वीप बन जाता है।"],
-  "No families have been added yet.": ["ਹਾਲੇ ਕੋਈ ਪਰਿਵਾਰ ਨਹੀਂ ਜੋੜਿਆ ਗਿਆ।", "अभी कोई परिवार नहीं जोड़ा गया है।"],
+  "There are no families to show you yet. Ask the person who runs this site to connect your account to your place in the tree.": ["ਤੁਹਾਨੂੰ ਦਿਖਾਉਣ ਲਈ ਹਾਲੇ ਕੋਈ ਪਰਿਵਾਰ ਨਹੀਂ। ਇਸ ਸਾਈਟ ਨੂੰ ਚਲਾਉਣ ਵਾਲੇ ਨੂੰ ਕਹੋ ਕਿ ਤੁਹਾਡੇ ਖਾਤੇ ਨੂੰ ਰੁੱਖ ਵਿੱਚ ਤੁਹਾਡੀ ਥਾਂ ਨਾਲ ਜੋੜ ਦੇਣ।", "आपको दिखाने के लिए अभी कोई परिवार नहीं है। इस साइट को चलाने वाले से कहें कि आपके खाते को वृक्ष में आपकी जगह से जोड़ दें।"],
   "Accounts": ["ਖਾਤੇ", "खाते"],
   "Download all data": ["ਸਾਰੀ ਜਾਣਕਾਰੀ ਡਾਊਨਲੋਡ ਕਰੋ", "सारी जानकारी डाउनलोड करें"],
   "Change password": ["ਪਾਸਵਰਡ ਬਦਲੋ", "पासवर्ड बदलें"],
@@ -170,7 +170,6 @@ export const words = {
   "Once married": ["ਪਹਿਲਾਂ ਵਿਆਹੇ ਸਨ", "पहले विवाहित थे"],
   "Separated": ["ਵੱਖਰੇ", "अलग"],
   "Joined by this marriage": ["ਇਸ ਵਿਆਹ ਨਾਲ ਜੁੜੇ", "इस विवाह से जुड़े"],
-  "Joined by marriage": ["ਵਿਆਹ ਨਾਲ ਜੁੜੇ ਪਰਿਵਾਰ", "विवाह से जुड़े परिवार"],
   "Edit marriage": ["ਵਿਆਹ ਦੀ ਜਾਣਕਾਰੀ ਬਦਲੋ", "विवाह की जानकारी बदलें"],
   "Delete marriage": ["ਵਿਆਹ ਮਿਟਾਓ", "विवाह मिटाएँ"],
   "Delete this marriage? Both people stay on the site.": ["ਇਹ ਵਿਆਹ ਮਿਟਾਉਣਾ ਹੈ? ਦੋਵੇਂ ਵਿਅਕਤੀ ਸਾਈਟ ’ਤੇ ਰਹਿਣਗੇ।", "यह विवाह मिटाना है? दोनों व्यक्ति साइट पर रहेंगे।"],
@@ -233,6 +232,8 @@ export const words = {
   "Her name at birth, if you know it": ["ਉਨ੍ਹਾਂ ਦਾ ਜਨਮ ਦਾ ਨਾਮ, ਜੇ ਪਤਾ ਹੋਵੇ", "उनका जन्म का नाम, अगर पता हो"],
   "A family not listed here": ["ਪਰਿਵਾਰ ਜੋ ਇੱਥੇ ਨਹੀਂ ਹੈ", "परिवार जो यहाँ नहीं है"],
   "Name of that family": ["ਉਸ ਪਰਿਵਾਰ ਦਾ ਨਾਮ", "उस परिवार का नाम"],
+  "It may already be on this site. If you’re not sure, ask the person who runs it.": ["ਹੋ ਸਕਦਾ ਹੈ ਇਹ ਪਹਿਲਾਂ ਹੀ ਇਸ ਸਾਈਟ ’ਤੇ ਹੋਵੇ। ਪੱਕਾ ਨਾ ਹੋਵੇ ਤਾਂ ਸਾਈਟ ਚਲਾਉਣ ਵਾਲੇ ਨੂੰ ਪੁੱਛੋ।", "हो सकता है यह पहले से इस साइट पर हो। पक्का न हो तो साइट चलाने वाले से पूछें।"],
+  "Can’t find them? They may be in a family you can’t see. Ask the person who runs this site.": ["ਨਹੀਂ ਮਿਲ ਰਹੇ? ਹੋ ਸਕਦਾ ਹੈ ਉਹ ਅਜਿਹੇ ਪਰਿਵਾਰ ਵਿੱਚ ਹੋਣ ਜੋ ਤੁਹਾਨੂੰ ਨਹੀਂ ਦਿਖਦਾ। ਸਾਈਟ ਚਲਾਉਣ ਵਾਲੇ ਨੂੰ ਪੁੱਛੋ।", "नहीं मिल रहे? हो सकता है वे ऐसे परिवार में हों जो आपको नहीं दिखता। साइट चलाने वाले से पूछें।"],
   "Who is the other parent?": ["ਦੂਜੇ ਮਾਤਾ ਜਾਂ ਪਿਤਾ ਕੌਣ ਹਨ?", "दूसरे माता या पिता कौन हैं?"],
   "Also the father of": ["ਇਨ੍ਹਾਂ ਦੇ ਵੀ ਪਿਤਾ", "इनके भी पिता"],
   "Also the mother of": ["ਇਨ੍ਹਾਂ ਦੀ ਵੀ ਮਾਤਾ", "इनकी भी माता"],
@@ -375,7 +376,7 @@ export const words = {
   "Your current password is not right.": ["ਤੁਹਾਡਾ ਮੌਜੂਦਾ ਪਾਸਵਰਡ ਠੀਕ ਨਹੀਂ ਹੈ।", "आपका मौजूदा पासवर्ड सही नहीं है।"],
 
   // Accounts
-  "Everyone here can see all the families. Choosing their person in the tree also lets them edit that person’s family.": ["ਇੱਥੇ ਸਾਰੇ ਲੋਕ ਸਾਰੇ ਪਰਿਵਾਰ ਦੇਖ ਸਕਦੇ ਹਨ। ਰੁੱਖ ਵਿੱਚ ਉਨ੍ਹਾਂ ਦਾ ਵਿਅਕਤੀ ਚੁਣਨ ਨਾਲ ਉਹ ਉਸ ਪਰਿਵਾਰ ਦੀ ਜਾਣਕਾਰੀ ਵੀ ਬਦਲ ਸਕਦੇ ਹਨ।", "यहाँ सभी लोग सभी परिवार देख सकते हैं। वृक्ष में उनका व्यक्ति चुनने से वे उस परिवार की जानकारी भी बदल सकते हैं।"],
+  "Each person sees their own family, the families joined to it by marriage, and those joined to these. Choose their person in the tree, or they won’t see any family. It also lets them edit that person’s family.": ["ਹਰ ਕੋਈ ਆਪਣਾ ਪਰਿਵਾਰ, ਵਿਆਹ ਨਾਲ ਉਸ ਨਾਲ ਜੁੜੇ ਪਰਿਵਾਰ, ਅਤੇ ਅੱਗੇ ਉਨ੍ਹਾਂ ਨਾਲ ਜੁੜੇ ਪਰਿਵਾਰ ਦੇਖਦਾ ਹੈ। ਰੁੱਖ ਵਿੱਚ ਉਨ੍ਹਾਂ ਦਾ ਵਿਅਕਤੀ ਚੁਣੋ, ਨਹੀਂ ਤਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਕੋਈ ਪਰਿਵਾਰ ਨਹੀਂ ਦਿਖੇਗਾ। ਇਸ ਨਾਲ ਉਹ ਉਸ ਵਿਅਕਤੀ ਦਾ ਪਰਿਵਾਰ ਬਦਲ ਵੀ ਸਕਦੇ ਹਨ।", "हर कोई अपना परिवार, विवाह से उससे जुड़े परिवार, और आगे उनसे जुड़े परिवार देखता है। वृक्ष में उनका व्यक्ति चुनें, नहीं तो उन्हें कोई परिवार नहीं दिखेगा। इससे वे उस व्यक्ति के परिवार में बदलाव भी कर सकते हैं।"],
   "Temporary password for {name}. It is shown only now, so pass it on before you leave this page.": ["{name} ਲਈ ਅਸਥਾਈ ਪਾਸਵਰਡ। ਇਹ ਸਿਰਫ਼ ਹੁਣੇ ਦਿਖਦਾ ਹੈ, ਇਸ ਲਈ ਪੰਨਾ ਛੱਡਣ ਤੋਂ ਪਹਿਲਾਂ ਦੱਸ ਦਿਓ।", "{name} के लिए अस्थायी पासवर्ड। यह केवल अभी दिखता है, इसलिए पन्ना छोड़ने से पहले बता दें।"],
   "Copy": ["ਕਾਪੀ ਕਰੋ", "कॉपी करें"],
   "Copied": ["ਕਾਪੀ ਹੋ ਗਿਆ", "कॉपी हो गया"],
@@ -499,16 +500,9 @@ export const words = {
   "Add a young photo, to see then and now": ["ਉਦੋਂ ਅਤੇ ਹੁਣ ਦੇਖਣ ਲਈ ਛੋਟੀ ਉਮਰ ਦੀ ਫੋਟੋ ਜੋੜੋ", "तब और अब देखने के लिए छोटी उम्र की फ़ोटो जोड़ें"],
   "Don’t show then and now": ["ਉਦੋਂ ਅਤੇ ਹੁਣ ਨਾ ਦਿਖਾਓ", "तब और अब न दिखाएँ"],
 
-  // Play our story
-  "Play our story": ["ਸਾਡੀ ਕਹਾਣੀ ਚਲਾਓ", "हमारी कहानी चलाएँ"],
-  "Play": ["ਚਲਾਓ", "चलाएँ"],
-  "Pause": ["ਰੋਕੋ", "रोकें"],
-  "{names} marry": ["{names} ਦਾ ਵਿਆਹ", "{names} का विवाह"],
-  "{names} is born": ["{names} ਦਾ ਜਨਮ", "{names} का जन्म"],
-  "{names} are born": ["{names} ਦਾ ਜਨਮ", "{names} का जन्म"],
-
   // Printing
   "Print the tree": ["ਰੁੱਖ ਛਾਪੋ", "वृक्ष छापें"],
+  "Language": ["ਭਾਸ਼ਾ", "भाषा"],
   "Paper": ["ਕਾਗਜ਼", "काग़ज़"],
   "Direction": ["ਦਿਸ਼ਾ", "दिशा"],
   "Sideways": ["ਲੇਟਵਾਂ", "आड़ा"],

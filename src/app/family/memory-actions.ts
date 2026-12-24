@@ -33,7 +33,9 @@ function homeFor({ graph, world, editFamily, editPerson, editMarriage }: Rights,
   return home;
 }
 
-const chosen = ({ graph }: Rights, form: FormData, name: string) => [...new Set(form.getAll(name).map(String))].filter((id) => graph.person(id));
+const chosen = ({ seen }: Rights, form: FormData, name: string) => [...new Set(form.getAll(name).map(String))].filter((id) => seen.person(id));
+// Those already on a photo or story whom this user can't see. The form doesn't show them, so they stay.
+const unseen = ({ seen }: Rights, tagged: { people: string[] } | undefined) => tagged?.people.filter((id) => !seen.person(id)) ?? [];
 
 /* ---------- Events ---------- */
 
@@ -109,27 +111,28 @@ export async function deleteEvent(id: string) {
 function eventIn(rights: Rights, form: FormData, now?: string | null) {
   if (!form.has("event")) return undefined;
   const id = text(form, "event");
-  if (!id) return null;
+  if (!id) return now && !rights.view.events.some((e) => e.id === now) ? undefined : null; // one they can’t see is kept
   return id === now ? rights.world.events.find((e) => e.id === id) : theirEvent(rights, id);
 }
 
 async function savePhotoDetails(tx: Tx, rights: Rights, id: string, form: FormData) {
-  const its = eventIn(rights, form, rights.world.photos.find((p) => p.id === id)?.eventId);
+  const before = rights.world.photos.find((p) => p.id === id);
+  const its = eventIn(rights, form, before?.eventId);
   // Added together with an event, it was taken then and there
   const plain = its && !form.has("date-year");
   const date = plain ? its.date : readDate(form, "date");
   const placeId = plain ? (its.place?.id ?? null) : await savePlace(tx, rights, form, "place");
-  const people = chosen(rights, form, "people");
+  const people = [...chosen(rights, form, "people"), ...unseen(rights, before)];
 
   // Someone's profile photo changes only if this user may edit that person
   const faces = chosen(rights, form, "profile").filter((p) => people.includes(p) && rights.editPerson(p));
-  const before = rights.world.people.filter((p) => p.photoId === id && !faces.includes(p.id) && rights.editPerson(p.id)).map((p) => p.id);
+  const cleared = rights.world.people.filter((p) => p.photoId === id && !faces.includes(p.id) && rights.editPerson(p.id)).map((p) => p.id);
   await together([
     tx.update(media).set({ caption: text(form, "caption") || null, date: date?.date ?? null, datePrecision: date?.precision ?? null, placeId, eventId: its === undefined ? undefined : (its?.id ?? null) }).where(eq(media.id, id)),
     tx.delete(mediaPerson).where(and(eq(mediaPerson.mediaId, id), notInArray(mediaPerson.personId, people))),
     ...(people.length ? [tx.insert(mediaPerson).values(people.map((personId) => ({ mediaId: id, personId }))).onConflictDoNothing()] : []),
     ...(faces.length ? [tx.update(person).set({ profilePhotoId: id }).where(inArray(person.id, faces))] : []),
-    ...(before.length ? [tx.update(person).set({ profilePhotoId: null }).where(and(inArray(person.id, before), eq(person.profilePhotoId, id)))] : []),
+    ...(cleared.length ? [tx.update(person).set({ profilePhotoId: null }).where(and(inArray(person.id, cleared), eq(person.profilePhotoId, id)))] : []),
   ]);
 }
 
@@ -210,9 +213,9 @@ export async function setYoungPhoto(personId: string, photoId: string | null) {
 
 function choosePhoto(personId: string, photoId: string | null, which: "profilePhotoId" | "youngPhotoId") {
   return attempt(async () => {
-    const { editPerson, world } = await requireRights();
+    const { editPerson, view } = await requireRights();
     if (!editPerson(personId)) throw new Refused("You can’t edit this person.");
-    if (photoId !== null && !world.photos.some((p) => p.id === photoId && p.people.includes(personId))) throw new Refused("Choose a photo they are in.");
+    if (photoId !== null && !view.photos.some((p) => p.id === photoId && p.people.includes(personId))) throw new Refused("Choose a photo they are in.");
     await db.update(person).set({ [which]: photoId }).where(eq(person.id, personId));
     refresh();
   });
@@ -228,7 +231,7 @@ function storyValues(form: FormData) {
 }
 
 async function tagStory(tx: Tx, rights: Rights, storyId: string, form: FormData) {
-  const people = chosen(rights, form, "people");
+  const people = [...chosen(rights, form, "people"), ...unseen(rights, rights.world.stories.find((s) => s.id === storyId))];
   await together([
     tx.delete(storyPerson).where(and(eq(storyPerson.storyId, storyId), notInArray(storyPerson.personId, people))),
     ...(people.length ? [tx.insert(storyPerson).values(people.map((personId) => ({ storyId, personId }))).onConflictDoNothing()] : []),

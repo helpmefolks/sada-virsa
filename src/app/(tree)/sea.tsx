@@ -120,7 +120,7 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
           ))}
           {!map.islands.length && (
             <div className="calm">
-              <p>{t(admin ? "Every family you add becomes an island here." : "No families have been added yet.")}</p>
+              <p>{t(admin ? "Every family you add becomes an island here." : "There are no families to show you yet. Ask the person who runs this site to connect your account to your place in the tree.")}</p>
               {admin && <Link href="/family/new" className="button">{t("Add your first family")}</Link>}
             </div>
           )}

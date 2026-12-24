@@ -18,6 +18,9 @@ export function Language({ start, children }: { start: Lang; children: React.Rea
   return <Chosen value={{ lang, choose }}>{children}</Chosen>;
 }
 
+// A part of the page in a language of its own, such as the printed tree
+export const Speak = ({ lang, children }: { lang: Lang; children: React.ReactNode }) => <Chosen value={{ lang, choose: () => {} }}>{children}</Chosen>;
+
 export const useT = () => translator(use(Chosen).lang);
 
 export function LanguageSwitch() {

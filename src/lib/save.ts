@@ -37,7 +37,7 @@ export async function addPerson(tx: Tx | typeof db, userId: string, form: FormDa
 
 export function checkFamily(rights: Rights, familyId: string | null) {
   if (!familyId) return null;
-  const found = rights.graph.family(familyId);
+  const found = rights.seen.family(familyId);
   if (!found) throw new Refused("That family no longer exists.");
   if (!rights.addTo(familyId)) throw new Refused("Only owners of the {surname} family can add people born into it.", { surname: found.surname });
   return familyId;

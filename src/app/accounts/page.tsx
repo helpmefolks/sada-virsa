@@ -19,7 +19,7 @@ export default async function Accounts() {
     <Sheet wide>
       <h1>{t("Accounts")}</h1>
       <FrameDefs />
-      <p>{t("Everyone here can see all the families. Choosing their person in the tree also lets them edit that person’s family.")}</p>
+      <p>{t("Each person sees their own family, the families joined to it by marriage, and those joined to these. Choose their person in the tree, or they won’t see any family. It also lets them edit that person’s family.")}</p>
       <NewAccount people={free()} />
       <ul className="accounts">
         {accounts.map((a) => (

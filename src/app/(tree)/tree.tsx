@@ -1,13 +1,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LanguageSwitch, useT } from "@/components/language";
 import { birthdaySoon, lifespan, shortLife, yearOf } from "@/lib/dates";
 import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { listOf, type T } from "@/lib/language";
-import { taleOf } from "@/lib/tale";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
 import { familyName, type Graph, nameOf, type Person, type Place, placeBetween, shortPlace } from "@/lib/world";
 import { Finder } from "./finder";
@@ -15,7 +14,6 @@ import { Bloom, Frame, Rings } from "./frame";
 import { type Camera, createCamera, useSlide, viewOf } from "./motion";
 import { FirstPerson, Panel, type Target } from "./panel";
 import { Pin } from "./pin";
-import { Play, type Playing } from "./play";
 import { Print } from "./print";
 import { AlbumView, PhotoView } from "./photos";
 import { go, plain } from "./shell";
@@ -81,13 +79,6 @@ export function Tree({ familyId, graph, you, can }: Props) {
   const [line, trace] = useState<string[] | null>(null); // a line of people between two who are related
   const [printing, setPrinting] = useState(false);
 
-  // The story grows the whole tree again, year by year
-  const tale = useMemo(() => taleOf(graph, Object.keys(whole.at), [familyId, ...also]), [graph, whole, familyId, also]);
-  const [played, setPlaying] = useState<(Playing & { tale: typeof tale }) | null>(null);
-  const playing = played?.tale === tale && !target ? played : null;
-  if (played && !playing) setPlaying(null);
-  const play = useCallback((p: Playing | null) => setPlaying(p && { ...p, tale }), [tale]);
-  const scene = playing && tale.scenes[playing.at];
   const hrefOf = (id: string) => `/family/${whole.at[id] ? familyId : (graph.familyOf(id) ?? familyId)}?person=${id}`;
   const close = () => go(`/family/${familyId}`);
 
@@ -180,20 +171,6 @@ export function Tree({ familyId, graph, you, can }: Props) {
     const joins = theirs.find((id) => id === near) ?? theirs.find((id) => graph.partners(id).includes(near)) ?? near;
     camera.current!.around([joins, ...theirs, near].flatMap((id) => l[id] ?? []));
   }, [also]); // eslint-disable-line react-hooks/exhaustive-deps
-  const story = !!playing;
-  const began = useRef(false);
-  useEffect(() => {
-    if (story === began.current) return;
-    began.current = story;
-    camera.current!.room(story ? 130 : 0);
-  }, [story]);
-  // A tree too big to see at once is followed to wherever something happens
-  useEffect(() => {
-    if (!scene || camera.current!.fits()) return;
-    const l = latest.current.at;
-    const near = scene.who.flatMap((id) => [id, ...graph.parents(id).map((p) => p.id)]);
-    camera.current!.around(near.flatMap((id) => l[id] ?? []));
-  }, [scene, graph]);
   const shown = useRef(false);
   useEffect(() => {
     if (!targetId) return void (shown.current = false);
@@ -205,7 +182,6 @@ export function Tree({ familyId, graph, you, can }: Props) {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && playing) return setPlaying(null);
       if (e.key !== "Escape" || !targetId || photo || full) return;
       if ((e.target as Element).closest?.("select")) return; // closes only the open list
       close();
@@ -238,9 +214,9 @@ export function Tree({ familyId, graph, you, can }: Props) {
   const style = { "--deep": landscapes[family.landscape].deep } as React.CSSProperties;
   return (
     <div className="tree" style={{ ...style, background: sky(family.landscape) }} onClickCapture={note}>
-      <main ref={stage} className={`stage${lit ? " reading" : ""}${story ? " telling" : ""}`} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
-        <Ground {...{ tree, graph, familyId, move }} until={scene?.year} name={family.landscape} />
-        <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move, also, openHere, canOpen }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} play={scene ? { year: scene.year, ...tale } : undefined} />
+      <main ref={stage} className={`stage${lit ? " reading" : ""}`} onClick={(e) => target && !(e.target as Element).closest("a, button") && close()}>
+        <Ground {...{ tree, graph, familyId, move }} name={family.landscape} />
+        <Drawing {...{ tree, graph, you, lit, fold, hrefOf, move, also, openHere, canOpen }} openId={targetId} familyId={familyId} before={state.before} hub={state.hub} />
       </main>
       <h1 key={familyId} className="title">
         <a href={`/family/${familyId}?about`} data-id="family" onClick={(e) => plain(e) && go(`/family/${familyId}?about`)}>
@@ -248,22 +224,13 @@ export function Tree({ familyId, graph, you, can }: Props) {
           {(family.origin || family.from) && <small>{family.origin || t("From {place}", { place: [family.from!.name, family.from!.state].filter(Boolean).join(", ") })}</small>}
         </a>
       </h1>
-      <div className="corner" hidden={story}>
+      <div className="corner">
         <a href="/" className="pill" onClick={(e) => plain(e) && go("/")}>{t("All families")}</a>
         <Finder graph={graph} hrefOf={hrefOf} />
         <LanguageSwitch />
       </div>
       {!empty && (
-        <div className="zoom" hidden={story}>
-          {tale.scenes.length > 1 && (
-            <button className="pill" aria-label={t("Play our story")} data-tip={t("Play our story")} onClick={() => {
-              if (target) close();
-              if (state.folded.size) rebuild(nothing);
-              play({ at: 0, on: true });
-            }}>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.500L17 10 5 17.500z" /></svg>
-            </button>
-          )}
+        <div className="zoom">
           <button className="pill" aria-label={t("Print the tree")} data-tip={t("Print the tree")} onClick={() => setPrinting(true)}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 1h10v5H5zM2 7h16v8h-3v-3H5v3H2zM6.500 13.500h7V19h-7z" /></svg>
           </button>
@@ -282,7 +249,6 @@ export function Tree({ familyId, graph, you, can }: Props) {
           ))}
         </ul>
       )}
-      {playing && <Play scenes={tale.scenes} graph={graph} playing={playing} set={play} />}
       {printing && <Print family={family} graph={graph} also={also} folded={state.folded} close={() => setPrinting(false)} />}
       {empty && !target && <FirstPerson family={family} allowed={can.families.includes(familyId)} />}
       {target && (
@@ -300,8 +266,8 @@ export function Tree({ familyId, graph, you, can }: Props) {
 }
 
 // Family events are written on the hill of the generation that was grown up at the time, one on each
-export function withHistory(tree: Layout, graph: Graph, familyId: string, t: T, until?: number) {
-  const rows: (Layout["hills"][0] & { line?: string; later?: boolean; prime?: number })[] = tree.hills.map((hill) => {
+export function withHistory(tree: Layout, graph: Graph, familyId: string, t: T) {
+  const rows: (Layout["hills"][0] & { line?: string; prime?: number })[] = tree.hills.map((hill) => {
     const born = Object.keys(tree.at).flatMap((id) => {
       const p = tree.at[id].y === hill.y - FEET ? graph.person(id) : undefined;
       return p?.birth && p.homeFamilyId === familyId ? [Number(p.birth.date.slice(0, 4))] : [];
@@ -314,7 +280,6 @@ export function withHistory(tree: Layout, graph: Graph, familyId: string, t: T, 
     const row = rows.filter((r) => r.prime && !r.line && far(r) < 26).sort((a, b) => far(a) - far(b))[0];
     if (!row) continue;
     row.line = `${yearOf(e.date, t)}: ${e.title}`;
-    row.later = !!until && Number(e.date.date.slice(0, 4)) > until;
   }
   return rows;
 }
@@ -322,9 +287,9 @@ export function withHistory(tree: Layout, graph: Graph, familyId: string, t: T, 
 type Layer = { html: string; name: Landscape; view?: string | null; from?: Point };
 
 // The land under the tree. A changed land fades in over the old one, and another family's land opens out of its window.
-function Ground({ tree, graph, familyId, name, move, until }: { tree: Layout; graph: Graph; familyId: string; name: Landscape; move: Move | null; until?: number }) {
+function Ground({ tree, graph, familyId, name, move }: { tree: Layout; graph: Graph; familyId: string; name: Landscape; move: Move | null }) {
   const t = useT();
-  const html = useMemo(() => landscape(name, tree.centre, withHistory(tree, graph, familyId, t, until), tree.x0, tree.x1), [tree, graph, familyId, name, t, until]);
+  const html = useMemo(() => landscape(name, tree.centre, withHistory(tree, graph, familyId, t), tree.x0, tree.x1), [tree, graph, familyId, name, t]);
   const [state, setState] = useState<{ layers: Layer[]; move: Move | null }>({ layers: [{ html, name }], move });
   const top = state.layers.at(-1)!;
   if (top.html !== html || top.name !== name) {
@@ -358,18 +323,16 @@ type DrawingProps = {
   openHere: (id: string, near?: string) => void;
   canOpen: (id: string) => boolean;
   hrefOf: (id: string) => string;
-  play?: { year: number; from: Map<string, number>; wed: Map<string, number> }; // the year the story has reached
   paper?: { photos: boolean }; // for printing: nothing that will soon be out of date, such as an age
 };
 
-export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move, also, openHere, canOpen, play, paper }: DrawingProps) {
+export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move, also, openHere, canOpen, paper }: DrawingProps) {
   const t = useT();
   const slid = useSlide(tree.at, hub, move ? 450 : 300);
   const at: Record<string, Spot> = useMemo(() => Object.fromEntries(Object.keys(tree.at).map((id) => [id, slid[id] ?? tree.at[id]])), [tree, slid]);
   const wires: React.ReactElement<{ d: string }>[] = [];
   const marks: React.ReactNode[] = [];
-  const on = (...ids: (string | null)[]) =>
-    (!lit || ids.every((id) => !id || lit.has(id)) ? " lit" : "") + (play && ids.some((id) => id && (play.from.get(id) ?? 0) > play.year) ? " later" : "");
+  const on = (...ids: (string | null)[]) => (!lit || ids.every((id) => !id || lit.has(id)) ? " lit" : "");
 
   // The lines of a family opened here are in its own colour
   const tint = (id: string | null) => {
@@ -383,7 +346,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
     const color = tint(u.kids[0] ?? (u.b && u.a && !also.includes(graph.person(u.a)?.homeFamilyId ?? "") ? null : u.a));
     const a = at[u.a];
     const b = u.b ? at[u.b] : null;
-    const pair = on(u.a, u.b) + (play && u.marriage && play.wed.get(u.marriage.id)! > play.year ? " later" : "");
+    const pair = on(u.a, u.b);
     const x = knotX(u, at);
     const bar = a.y + BAR + u.level * 19;
     let from = a.y + 182; // where the line down to the children starts
@@ -473,7 +436,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
     }
 
   const now = useSyncExternalStore(never, localDay, noDay);
-  const today = paper || play ? "" : now;
+  const today = paper ? "" : now;
   // The first story about each person
   const tales = useMemo(() => new Map(graph.people.flatMap((p) => graph.storiesOf(p.id).slice(0, 1).map((s) => [p.id, s.id] as const))), [graph]);
   // Oldest first, then left to right, so the keyboard moves through the tree in reading order
@@ -483,19 +446,19 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
   return (
     <div className="world">
       <svg key={`${familyId}w`} className={move ? "wires late" : "wires"} width="10" height="10" aria-hidden="true">
-        {!lit && !play && <path className="trail" d={wires.map((w) => w.props.d).join("")} />}
+        {!lit && <path className="trail" d={wires.map((w) => w.props.d).join("")} />}
         {wires}
       </svg>
       {people.map((p) => {
         const name = shorten(nameOf(p), graph.family(familyId)!.surname);
-        const hint = play ? {} : hintOf(p, name, graph, today, t);
-        const face = play ? inYear(p, play.year) : paper && !paper.photos ? { ...p, photo: null } : p;
+        const hint = hintOf(p, name, graph, today, t);
+        const face = paper && !paper.photos ? { ...p, photo: null } : p;
         return (
           <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}`} style={shift(at[p.id].x, at[p.id].y)}>
             <a href={hrefOf(p.id)} data-id={p.id} aria-label={[nameOf(p), lifespan(p, t), hint.text].filter(Boolean).join(", ")} onClick={(e) => plain(e) && go(hrefOf(p.id))}>
               <Frame person={face} />
               <b>{name}</b>
-              <i>{play ? p.birth && yearOf(p.birth, t) : shortLife(p, today, t)}</i>
+              <i>{shortLife(p, today, t)}</i>
               <Hint {...hint} />
             </a>
             {p.id === you && <span className="you">{t("You")}</span>}
@@ -518,12 +481,6 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
       ))}
     </div>
   );
-}
-
-// Someone as they were in a year of the story, so drawn faces grow up. The end date only tells the face how old they are.
-function inYear(p: Person, year: number): Person {
-  const gone = p.lifeStatus === "deceased" && !!p.death && Number(p.death.date.slice(0, 4)) <= year;
-  return gone ? p : { ...p, lifeStatus: "living", death: { date: `${year}-12-31`, precision: "year" } };
 }
 
 // Today by the clock of whoever is looking, so only known in the browser

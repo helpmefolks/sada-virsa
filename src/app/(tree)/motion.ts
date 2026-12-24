@@ -89,8 +89,7 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   let now: View = { x: 0, y: 0, s: 1 };
   let stop = () => {};
   let words = ""; // how much larger the names are
-  let low = 0; // room kept free at the bottom
-  const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 + low } : { l: 26, r: 26, t: 34, b: 26 + low });
+  const pads = () => (isPhone() ? { l: 10, r: 10, t: 104, b: 30 } : { l: 26, r: 26, t: 34, b: 26 });
   const set = (v: View) => {
     now = v;
     const view = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
@@ -242,12 +241,6 @@ export function createCamera(stage: HTMLElement, tree: () => Layout, out: () => 
   }, on);
   addEventListener("resize", () => set(held(now)), on);
 
-  // The whole tree above whatever covers the bottom, and whether it is large enough to see that way
-  const room = (px: number) => {
-    low = px;
-    glide(start(), 400);
-  };
-  const fits = () => whole() >= (isPhone() ? 0.5 : 0.42);
-  return { home, room, fits, settle, show, around, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };
+  return { home, settle, show, around, zoomBy, view: () => now, end: () => { stop(); off.abort(); } };
 }
 export type Camera = ReturnType<typeof createCamera>;

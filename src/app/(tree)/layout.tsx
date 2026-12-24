@@ -3,9 +3,9 @@ import { Shell } from "./shell";
 import "./sea.css";
 import "./tree.css";
 
-// Loads every family once. Moving between trees and the sea only changes the address, so nothing has to load again.
+// Loads every family this person may see, once. Moving between trees and the sea only changes the address, so nothing has to load again.
 export default async function TreeLayout({ children }: { children: React.ReactNode }) {
-  const { user, admin, world, linked, owners, accounts, editFamily, editPerson, editMarriage, addTo } = await requireRights();
+  const { user, admin, view: world, seen, linked, owners, accounts, editFamily, editPerson, editMarriage, addTo } = await requireRights();
   const ids = (list: { id: string }[], allowed: (id: string) => boolean) => list.map((x) => x.id).filter(allowed);
   // An email is only needed to tell apart two accounts with the same name
   const label = (a: { name: string; email: string }) => (accounts.filter((x) => x.name === a.name).length > 1 ? `${a.name} (${a.email})` : a.name);
@@ -15,7 +15,7 @@ export default async function TreeLayout({ children }: { children: React.ReactNo
   return (
     <Shell
       world={world}
-      you={linked.get(user.id) ?? null}
+      you={seen.person(linked.get(user.id) ?? "")?.id ?? null}
       admin={admin}
       can={{
         families: mine,

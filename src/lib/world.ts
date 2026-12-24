@@ -144,6 +144,44 @@ export function placeBetween(p: Person, graph: Graph) {
   return graph.eventsOf(p.id).filter((e) => e.place).sort((a, b) => when(a).localeCompare(when(b))).at(-1)?.place;
 }
 
+// What someone may see: their own families, those joined to them by a couple, and those joined to these.
+// Whoever married in from further away is still shown beside their husband or wife, but not where they come from.
+export function nearby(world: World, own: string[], steps = 2): World {
+  const all = connect(world);
+  const home = (id: string) => all.person(id)?.homeFamilyId ?? null;
+  const joined = new Map<string, Set<string>>();
+  // Children too, for parents whose marriage isn't recorded
+  for (const [p, q] of [...world.marriages.map((m) => [m.a, m.b]), ...world.links.map((l) => [l.parentId, l.childId])]) {
+    const [a, b] = [home(p), home(q)];
+    if (!a || !b || a === b) continue;
+    joined.set(a, (joined.get(a) ?? new Set()).add(b));
+    joined.set(b, (joined.get(b) ?? new Set()).add(a));
+  }
+  const families = new Set(own);
+  for (let i = 0; i < steps; i++) for (const id of [...families]) joined.get(id)?.forEach((f) => families.add(f));
+
+  const inside = world.people.filter((p) => families.has(p.homeFamilyId ?? "")).map((p) => p.id);
+  const people = new Set(inside);
+  // Those whose birth family isn't known belong with their relatives. The set grows while it is walked.
+  for (const id of people) for (const r of [...all.partners(id), ...[...all.parents(id), ...all.children(id)].map((p) => p.id)]) if (!home(r)) people.add(r);
+  const guests = new Set(inside.flatMap((id) => [...all.partners(id), ...all.parents(id).map((p) => p.id)]).filter((id) => !people.has(id)));
+  const shown = (id: string | null) => !!id && (people.has(id) || guests.has(id));
+
+  const events = world.events.filter((e) => shown(e.personId) || families.has(e.familyId ?? ""));
+  return {
+    families: world.families.filter((f) => families.has(f.id)),
+    people: world.people.filter((p) => shown(p.id)).map((p) => (guests.has(p.id) ? { ...p, homeFamilyId: null } : p)),
+    marriages: world.marriages.filter((m) => shown(m.a) && shown(m.b) && !(guests.has(m.a) && guests.has(m.b))),
+    links: world.links.filter((l) => shown(l.parentId) && people.has(l.childId)),
+    events,
+    photos: world.photos
+      .filter((p) => families.has(p.familyId))
+      .map((p) => ({ ...p, people: p.people.filter(shown), eventId: events.some((e) => e.id === p.eventId) ? p.eventId : null })),
+    stories: world.stories.filter((s) => families.has(s.familyId)).map((s) => ({ ...s, people: s.people.filter(shown) })),
+    places: world.places, // only names, so nobody adds the same village twice
+  };
+}
+
 // People a change would leave outside every tree, where nobody could find them again
 export function leftOut(before: World, after: World) {
   const [was, now] = [connect(before), connect(after)];

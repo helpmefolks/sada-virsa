@@ -13,9 +13,9 @@ import { HomeField } from "./home-field";
 
 const labels: Record<string, Key> = { father: "Father", mother: "Mother", husband: "Husband", wife: "Wife", son: "Son", daughter: "Daughter", brother: "Brother", sister: "Sister" };
 
-type Props = { action: (form: FormData) => Promise<Result>; done: () => void; graph: Graph; person: Person; addTo: string[] };
+type Props = { action: (form: FormData) => Promise<Result>; done: () => void; graph: Graph; person: Person; addTo: string[]; admin: boolean };
 
-export function RelativeForm({ action, done, graph, person, addTo }: Props) {
+export function RelativeForm({ action, done, graph, person, addTo, admin }: Props) {
   const t = useT();
   const [relationship, setRelationship] = useState("");
   const [existing, setExisting] = useState(false);
@@ -75,7 +75,10 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
       )}
 
       {pick ? (
-        <Picker key={gender} name="existing" label={t("Person")} items={peopleItems(graph, t, graph.people.filter((p) => p.id !== person.id && (!p.gender || p.gender === gender)))} required />
+        <>
+          <Picker key={gender} name="existing" label={t("Person")} items={peopleItems(graph, t, graph.people.filter((p) => p.id !== person.id && (!p.gender || p.gender === gender)))} required />
+          {!admin && <small>{t("Can’t find them? They may be in a family you can’t see. Ask the person who runs this site.")}</small>}
+        </>
       ) : (
         <>
           <label>
@@ -87,7 +90,7 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
         </>
       )}
 
-      {!pick && (spouse || relationship === "mother") && <HomeField families={graph.families.filter((f) => addTo.includes(f.id))} />}
+      {!pick && (spouse || relationship === "mother") && <HomeField admin={admin} families={graph.families.filter((f) => addTo.includes(f.id))} />}
 
       {child && partners.length > 1 && (
         <Choices

@@ -30,7 +30,7 @@ export async function addRelative(personId: string, form: FormData) {
 
     // Someone already on the site, for a parent, husband or wife
     const canPick = ["father", "mother", "husband", "wife"].includes(relationship);
-    const picked = canPick && form.get("who") === "existing" ? graph.person(text(form, "existing")) : undefined;
+    const picked = canPick && form.get("who") === "existing" ? rights.seen.person(text(form, "existing")) : undefined;
     if (canPick && form.get("who") === "existing") {
       if (!picked) throw new Refused("Choose a person.");
       if (picked.id === from.id) throw new Refused("Choose someone else.");

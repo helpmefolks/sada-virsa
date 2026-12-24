@@ -123,6 +123,7 @@ export function Panel(props: Props) {
             graph={graph}
             person={target.person}
             addTo={props.can.addTo}
+            admin={props.can.care.admin}
           />
           <Back setMode={setMode} />
         </>
@@ -438,7 +439,7 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
             <PlaceField name="death-place" label={t("Where they passed away")} value={person.deathPlace} places={graph.places} admin={can.care.admin} />
           </>
         )}
-        <HomeField families={families} start={person.homeFamilyId ?? ""} />
+        <HomeField admin={can.care.admin} families={families} start={person.homeFamilyId ?? ""} />
         <label>
           {t("Order among brothers and sisters")}
           <input name="order" inputMode="numeric" maxLength={2} defaultValue={person.birthOrder ?? ""} />
@@ -497,7 +498,7 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
             options={[{ value: "current", label: t("Married|status") }, { value: "divorced", label: t("Separated") }, { value: "unknown", label: t("Not known") }]}
           />
           {pair.filter((p) => !p.homeFamilyId && can.edit.includes(p.id)).map((p) => (
-            <HomeField key={p.id} id={`-${p.id}`} label={t("Family {name} was born into", { name: nameOf(p) })} families={graph.families.filter((f) => can.addTo.includes(f.id))} />
+            <HomeField key={p.id} admin={can.care.admin} id={`-${p.id}`} label={t("Family {name} was born into", { name: nameOf(p) })} families={graph.families.filter((f) => can.addTo.includes(f.id))} />
           ))}
         </ActionForm>
         <Back setMode={setMode} />
@@ -556,7 +557,7 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
   );
 }
 
-function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMode, full, openHere, canOpen }: Parts & { family: Family; mode: Mode }) {
+function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMode, full }: Parts & { family: Family; mode: Mode }) {
   const t = useT();
   const born = graph.people.filter((p) => p.homeFamilyId === family.id);
   const { tree, rows } = useGenerations(graph, family.id);
@@ -583,14 +584,6 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
       </>
     );
   const mayEdit = can.families.includes(family.id);
-  const joined = graph.allMarriages.flatMap((m) => {
-    const pair = [graph.person(m.a)!, graph.person(m.b)!];
-    const other = pair.find((p) => p.homeFamilyId !== family.id);
-    const theirs = graph.family(other?.homeFamilyId ?? null);
-    return theirs && pair.some((p) => p.homeFamilyId === family.id) ? [{ theirs, near: pair.find((p) => p.homeFamilyId === family.id)!.id, note: listOf(pair.map(nameOf), t) }] : [];
-  });
-  // A family joined more than once is shown once, with every couple
-  const doors = [...new Set(joined.map((j) => j.theirs.id))].map((id) => joined.filter((j) => j.theirs.id === id));
   const photos = graph.familyPhotos(family.id);
   const stories = graph.familyStories(family.id);
   const events = graph.eventsOf(family.id);
@@ -610,14 +603,6 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
       <LookedAfter family={family} can={can} />
     </>
   );
-  const windows = doors.length > 0 && (
-    <>
-      <h3>{t("Joined by marriage")}</h3>
-      <div className="doors">
-        {doors.map((d) => <Into key={d[0].theirs.id} family={d[0].theirs} note={d.map((j) => j.note).join(", ")} here={!full && canOpen(d[0].theirs.id) ? () => openHere(d[0].theirs.id, d[0].near) : undefined} />)}
-      </div>
-    </>
-  );
   const deeds = mayEdit && (
     <footer>
       <button className="button light" onClick={() => setMode("edit")}>{t("Edit family")}</button>
@@ -634,7 +619,6 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
         {words}
         <Glance photos={photos} />
         <More href={`/family/${family.id}?about&full`} about={t("the family")} photos={photos.length} stories={stories.length} events={events.length} />
-        {windows}
         {deeds}
       </>
     );
@@ -658,7 +642,6 @@ function FamilyPanel({ family, addPhotos, mode, graph, can, hrefOf, land, setMod
           <Homes people={rows.flat()} hrefOf={hrefOf} />
         </div>
       </div>
-      {windows}
       <Stories {...{ stories, graph, can, hrefOf }} edit={(id) => setMode(`story:${id}`)} />
       <Remember about={t("this family")} empty={!photos.length && !stories.length && !events.length} mayEdit={mayEdit} setMode={setMode} />
     </>
