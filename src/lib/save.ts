@@ -1,7 +1,8 @@
 // The writes shared by the family, person and marriage actions. Call them inside a transaction.
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { db } from "@/db";
-import { event, marriage, parentChild, person, place } from "@/db/schema";
+import { event, family, familyOwner, marriage, parentChild, person, place } from "@/db/schema";
+import type { Rights } from "./access";
 import { Refused } from "./attempt";
 import type { LooseDate } from "./dates";
 import { leftOut, nameOf, placeParts, type World } from "./world";
@@ -23,6 +24,25 @@ export async function addPerson(tx: Tx, userId: string, form: FormData, gender: 
   if (!birthName) throw new Refused("Add a name.");
   if (!lifeStatus) throw new Refused("Choose living or no longer with us.");
   const [made] = await tx.insert(person).values({ birthName, lifeStatus, gender, homeFamilyId, createdBy: userId }).returning({ id: person.id });
+  return made.id;
+}
+
+export function checkFamily(rights: Rights, familyId: string | null) {
+  if (!familyId) return null;
+  const found = rights.graph.family(familyId);
+  if (!found) throw new Refused("That family no longer exists.");
+  if (!rights.addTo(familyId)) throw new Refused("Only owners of the {surname} family can add people born into it.", { surname: found.surname });
+  return familyId;
+}
+
+// The birth family chosen on the form: not known, an existing one, or a new one. The id is for a form about two people.
+export async function chosenFamily(tx: Tx, rights: Rights, form: FormData, id = "") {
+  const value = text(form, `family${id}`);
+  if (value !== "new") return checkFamily(rights, value || null);
+  const surname = text(form, `surname${id}`);
+  if (!surname) throw new Refused("Add the name of the new family.");
+  const [made] = await tx.insert(family).values({ surname, createdBy: rights.user.id }).returning({ id: family.id });
+  if (!rights.admin) await tx.insert(familyOwner).values({ familyId: made.id, userId: rights.user.id });
   return made.id;
 }
 
@@ -104,12 +124,12 @@ export async function savePlace(tx: Tx, user: { id: string; role?: string | null
   return old.id;
 }
 
-// When and where someone was born, died or married live only in events. With neither, the event goes.
+// When and where someone was born, died or married live only in events, and so does where they live now. With neither, the event goes.
 export async function saveMoment(
   tx: Tx,
   userId: string,
   owner: { personId: string } | { marriageId: string },
-  type: "birth" | "death" | "marriage",
+  type: "birth" | "death" | "marriage" | "home",
   date: LooseDate | null,
   placeId: string | null,
 ) {

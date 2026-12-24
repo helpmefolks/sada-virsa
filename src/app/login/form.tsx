@@ -41,7 +41,7 @@ export function LoginForm() {
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
       {error && <p role="alert" className="error">{error}</p>}
-      <button className="button" disabled={busy}>{t(busy ? "Signing in" : "Sign in")}</button>
+      <button className="button" disabled={busy} aria-busy={busy}>{t(busy ? "Signing in" : "Sign in")}</button>
     </form>
   );
 }

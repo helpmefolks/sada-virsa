@@ -6,9 +6,10 @@ import { useT } from "@/components/language";
 import { Choices, living } from "@/components/fields";
 import { Picker } from "@/components/picker";
 import type { Result } from "@/lib/attempt";
-import { familyItem, peopleItems } from "@/lib/find";
+import { peopleItems } from "@/lib/find";
 import type { Key } from "@/lib/language";
 import { type Graph, nameOf, type Person } from "@/lib/world";
+import { HomeField } from "./home-field";
 
 const labels: Record<string, Key> = { father: "Father", mother: "Mother", husband: "Husband", wife: "Wife", son: "Son", daughter: "Daughter", brother: "Brother", sister: "Sister" };
 
@@ -18,7 +19,6 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
   const t = useT();
   const [relationship, setRelationship] = useState("");
   const [existing, setExisting] = useState(false);
-  const [family, setFamily] = useState("");
 
   const name = nameOf(person);
   const parents = graph.parents(person.id);
@@ -40,7 +40,7 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
   ];
 
   return (
-    <ActionForm action={action} button={t("Add to the tree")} done={done}>
+    <ActionForm action={action} button={t("Add to the tree")} said={(form) => (form.has("name") ? t("{name} is now in the tree", { name: String(form.get("name")) }) : t("Saved"))} done={done}>
       <fieldset>
         <legend>{t("Who are they to {name}?", { name })}</legend>
         <div className="choices">
@@ -87,26 +87,7 @@ export function RelativeForm({ action, done, graph, person, addTo }: Props) {
         </>
       )}
 
-      {!pick && (spouse || relationship === "mother") && (
-        <Picker
-          name="family"
-          label={t("Family they were born into")}
-          hint={t("Type a surname")}
-          start={family}
-          pick={setFamily}
-          items={[
-            { id: "", label: t("Not known"), always: true },
-            ...graph.families.filter((f) => addTo.includes(f.id)).map((f) => familyItem(f, t)),
-            { id: "new", label: t("A family not listed here"), always: true },
-          ]}
-        />
-      )}
-      {!pick && (spouse || relationship === "mother") && family === "new" && (
-        <label>
-          {t("Name of that family")}
-          <input name="surname" autoComplete="off" required />
-        </label>
-      )}
+      {!pick && (spouse || relationship === "mother") && <HomeField families={graph.families.filter((f) => addTo.includes(f.id))} />}
 
       {child && partners.length > 1 && (
         <Choices

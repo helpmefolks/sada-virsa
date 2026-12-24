@@ -28,7 +28,7 @@ export function ManageOwners({ family, can }: { family: Family; can: Can }) {
           <li key={o.id}>
             <span>{o.label}{o.off && <small> {t("Account turned off")}</small>}</span>
             {can.care.admin && (
-              <ActionForm action={() => removeOwner(family.id, o.id)} button={t("Remove")} ask={t("Remove {name}? They will no longer be able to edit the {surname} family.", { name: o.label, surname: family.surname })} quiet />
+              <ActionForm action={() => removeOwner(family.id, o.id)} button={t("Remove")} said={t("Removed")} ask={t("Remove {name}? They will no longer be able to edit the {surname} family.", { name: o.label, surname: family.surname })} quiet />
             )}
           </li>
         ))}

@@ -13,7 +13,7 @@ export default async function NewFamily() {
   return (
     <Sheet>
       <h1>{t("Add a family")}</h1>
-      <ActionForm action={createFamily} button={t("Add family")}>
+      <ActionForm action={createFamily} button={t("Add family")} said={t("Family added")}>
         <FamilyFields places={graph.places} admin />
       </ActionForm>
       <Link href="/">{t("Cancel")}</Link>

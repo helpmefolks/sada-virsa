@@ -24,6 +24,7 @@ export type Person = {
   birthPlace: Place | null;
   death: LooseDate | null;
   deathPlace: Place | null;
+  livesIn: Place | null; // only for the living
   photo: string | null; // a link to their profile photo
   photoId: string | null;
 };
@@ -31,7 +32,7 @@ export type Marriage = { id: string; a: string; b: string; status: "current" | "
 // Something that happened to a person or a family. Births, deaths and weddings are kept with the people themselves.
 export type Happening = { id: string; personId: string | null; familyId: string | null; title: string; text: string | null; date: LooseDate | null; until: string | null; place: Place | null };
 export type Photo = { id: string; familyId: string; caption: string | null; date: LooseDate | null; place: Place | null; people: string[]; large: string; small: string };
-export type Story = { id: string; familyId: string; title: string; text: string; author: string; people: string[] };
+export type Story = { id: string; familyId: string; title: string; text: string; source: string | null; author: string; people: string[] };
 export type World = {
   families: Family[];
   people: Person[];
@@ -119,6 +120,14 @@ export function connect(world: World) {
   return graph;
 }
 export type Graph = ReturnType<typeof connect>;
+
+// Where they live now if that is known, else the last place known: from their events, else where they were born
+export function lastPlace(p: Person, graph: Graph) {
+  if (p.livesIn ?? p.deathPlace) return p.livesIn ?? p.deathPlace;
+  const when = (e: Happening) => (e.until ? `${e.until}-12-31` : (e.date?.date ?? ""));
+  const been = graph.eventsOf(p.id).filter((e) => e.place).sort((a, b) => when(a).localeCompare(when(b)));
+  return been.at(-1)?.place ?? p.birthPlace;
+}
 
 // People a change would leave outside every tree, where nobody could find them again
 export function leftOut(before: World, after: World) {

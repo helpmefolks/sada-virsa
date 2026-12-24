@@ -24,7 +24,7 @@ export function PasswordForm() {
       </label>
       {result?.error && <p role="alert" className="error">{result.error}</p>}
       {result?.done && <p role="status" className="done">{t("Password changed. Your other devices have been signed out.")}</p>}
-      <button className="button" disabled={busy}>{t("Change password")}</button>
+      <button className="button" disabled={busy} aria-busy={busy}>{t("Change password")}</button>
     </form>
   );
 }

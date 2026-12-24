@@ -8,7 +8,7 @@ import { landscape, sky } from "@/lib/draw-land";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import type { T } from "@/lib/language";
 import { BAR, FEET, knotX, type Layout, layout, MID, type Spot, type Union } from "@/lib/layout";
-import { familyName, type Graph, nameOf, type Person } from "@/lib/world";
+import { familyName, type Graph, lastPlace, nameOf, type Person } from "@/lib/world";
 import { Finder } from "./finder";
 import { Frame, Rings } from "./frame";
 import { type Camera, createCamera, useSlide } from "./motion";
@@ -178,6 +178,7 @@ export function Tree({ familyId, graph, you, can }: Props) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !targetId || photo || full) return;
+      if ((e.target as Element).closest?.("select")) return; // closes only the open list
       close();
       stage.current!.querySelector<HTMLElement>(`[data-id="${targetId}"]`)?.focus({ preventScroll: true });
     };
@@ -436,7 +437,7 @@ function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before
             </a>
             {p.id === you && <span className="you">{t("You")}</span>}
             {tales.has(p.id) && (
-              <a className="book" href={`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`} aria-label={t("Read a story about {name}", { name: nameOf(p) })} title={t("Read a story")} onClick={(e) => plain(e) && go(`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`)}>
+              <a className="book" href={`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`} aria-label={t("Read a story about {name}", { name: nameOf(p) })} data-tip={t("Read a story")} onClick={(e) => plain(e) && go(`${hrefOf(p.id)}&full&story=${tales.get(p.id)}`)}>
                 <svg viewBox="0 0 18 14" aria-hidden="true"><path d="M9 3C7 1 4 1 1 1.5V12C4 11.5 7 11.5 9 13C11 11.5 14 11.5 17 12V1.5C14 1 11 1 9 3ZV13" /></svg>
               </a>
             )}
@@ -464,26 +465,26 @@ const localDay = () => {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 };
 
-type HintProps = { kind?: "cake" | "pin"; text?: string };
+type HintProps = { kind?: "cake" | "at" | "now"; text?: string };
 
-// The one most useful thing to know at a glance: a birthday soon, what they did, what they are called at home, or where they were born
+// The one most useful thing to know at a glance: a birthday soon, where they are or were last, what they did, or what they are called at home
 function hintOf(p: Person, name: string, graph: Graph, today: string, t: T): HintProps {
   const room = name.length > 11 ? 12 : 26; // a long name leaves room for one line
   const birthday = birthdaySoon(p, today, t);
   if (birthday) return { kind: "cake", text: birthday };
+  const place = lastPlace(p, graph);
+  if (place) return p.livesIn ? { kind: "now", text: t("Now in {place}", { place: place.name }) } : { kind: "at", text: place.name };
   const event = graph.eventsOf(p.id).find((e) => e.title.length <= room);
   if (event) return { text: event.title };
-  if (p.nickname) return { text: `“${p.nickname}”` };
-  // Not when it only repeats where a parent was born
-  return p.birthPlace && !graph.parents(p.id).some((x) => x.birthPlace?.id === p.birthPlace!.id) ? { kind: "pin", text: p.birthPlace.name } : {};
+  return p.nickname ? { text: `“${p.nickname}”` } : {};
 }
 
 function Hint({ kind, text }: HintProps) {
   const t = useT();
   if (!text) return null;
   return (
-    <span className={kind === "cake" ? "hint cake" : "hint"}>
-      {kind === "pin" && <svg viewBox="0 0 12 16" role="img" aria-label={t("Born in")}><path d="M6 15.5C3 11 1 9 1 6a5 5 0 0 1 10 0C11 9 9 11 6 15.5ZM6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg>}
+    <span className={kind ? `hint ${kind}` : "hint"}>
+      {kind === "at" && <svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 15.5C3 11 1 9 1 6a5 5 0 0 1 10 0C11 9 9 11 6 15.5ZM6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg>}
       {kind === "cake" && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C9.5 2 9.5 4 8 4S6.5 2 8 0ZM7.3 5H8.7V7H13Q15 7 15 9V15H1V9Q1 7 3 7H7.3Z" /></svg>}
       <span>{text}</span>
     </span>
@@ -505,7 +506,7 @@ function Door({ graph, familyId, here, x, y, down, up, lit, note }: { graph: Gra
           {!up && <i>{note}</i>}
         </span>
       </a>
-      {here && <button className="here" aria-label={t("Open the {surname} family in this tree", { surname: family.surname })} title={t("Open in this tree")} onClick={here}>+</button>}
+      {here && <button className="here" aria-label={t("Open the {surname} family in this tree", { surname: family.surname })} data-tip={t("Open in this tree")} onClick={here}>+</button>}
     </div>
   );
 }

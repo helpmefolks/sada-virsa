@@ -3,18 +3,19 @@ import { and, asc, eq, getTableColumns, isNull, notInArray, sql } from "drizzle-
 import { alias, type PgTable } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db } from "@/db";
-import { event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, story, storyPerson, user } from "@/db/schema";
+import { event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, source, story, storyPerson, user } from "@/db/schema";
 import type { LooseDate, Precision } from "./dates";
 import { photoLinks } from "./files";
 import { connect, type World } from "./world";
 
 const birth = alias(event, "birth");
 const death = alias(event, "death");
+const itsSource = and(eq(source.recordType, "story"), eq(source.recordId, story.id), isNull(source.deletedAt));
 const loose = (date: string | null, precision: Precision | null): LooseDate | null =>
   date && precision ? { date, precision } : null;
 
 export const load = cache(async () => {
-  const [families, rows, marriages, links, owners, places, events, pictures, inPhotos, stories, inStories] = await Promise.all([
+  const [families, rows, marriages, links, owners, places, moments, pictures, inPhotos, stories, inStories] = await Promise.all([
     db
       .select({ id: family.id, surname: family.surname, origin: family.origin, fromId: family.ancestralPlaceId, landscape: family.landscape })
       .from(family)
@@ -47,12 +48,14 @@ export const load = cache(async () => {
       .orderBy(sql`${event.startDate} nulls last`, asc(event.createdAt)),
     db.select().from(media).where(and(eq(media.type, "photo"), isNull(media.deletedAt))).orderBy(sql`${media.date} nulls last`, asc(media.createdAt)),
     db.select().from(mediaPerson),
-    db.select({ story, author: user.name }).from(story).innerJoin(user, eq(user.id, story.authorId)).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt)),
+    db.select({ story, author: user.name, source: source.description }).from(story).innerJoin(user, eq(user.id, story.authorId)).leftJoin(source, itsSource).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt)),
     db.select().from(storyPerson),
   ]);
+  const events = moments.filter((e) => e.type !== "home");
+  const homes = new Map(moments.filter((e) => e.type === "home").map((e) => [e.personId, e.placeId]));
   const placesById = new Map(places.map((p) => [p.id, p]));
   const placeOf = (id: string | null) => (id ? (placesById.get(id) ?? null) : null);
-  const used = new Set([...families.map((f) => f.fromId), ...rows.flatMap((r) => [r.bl, r.dl]), ...[...marriages, ...events, ...pictures].map((x) => x.placeId)]);
+  const used = new Set([...families.map((f) => f.fromId), ...rows.flatMap((r) => [r.bl, r.dl]), ...[...marriages, ...moments, ...pictures].map((x) => x.placeId)]);
   const photos = await Promise.all(pictures.map(async (m) => ({ ...m, ...(await photoLinks(m.fileKey)) })));
   const smallOf = new Map(photos.map((p) => [p.id, p.small]));
   const here = new Set(rows.map((r) => r.person.id));
@@ -73,6 +76,7 @@ export const load = cache(async () => {
       birthPlace: placeOf(bl),
       death: loose(dd, dp),
       deathPlace: placeOf(dl),
+      livesIn: p.lifeStatus === "living" ? placeOf(homes.get(p.id) ?? null) : null,
       photo: smallOf.get(p.profilePhotoId ?? "") ?? null,
       photoId: smallOf.has(p.profilePhotoId ?? "") ? p.profilePhotoId : null,
     })),
@@ -100,11 +104,12 @@ export const load = cache(async () => {
       large,
       small,
     })),
-    stories: stories.map(({ story: s, author }) => ({
+    stories: stories.map(({ story: s, author, source }) => ({
       id: s.id,
       familyId: s.familyId,
       title: s.title,
       text: s.text,
+      source,
       author,
       people: inStories.filter((t) => t.storyId === s.id && here.has(t.personId)).map((t) => t.personId),
     })),
@@ -128,6 +133,7 @@ export async function loadEverything() {
       const inPhotos = await tx.select().from(mediaPerson);
       const stories = await tx.select().from(story).where(isNull(story.deletedAt)).orderBy(asc(story.createdAt));
       const inStories = await tx.select().from(storyPerson);
+      const sources = await tx.select({ id: story.id, text: source.description }).from(story).innerJoin(source, itsSource);
       const owners = await tx.select().from(familyOwner);
       const accounts = await tx.select({ id: user.id, name: user.name, email: user.email }).from(user).orderBy(asc(user.name));
 
@@ -160,9 +166,10 @@ export async function loadEverything() {
           place: look(placeName, e.placeId),
         })),
         places: sheet(place, places, [], () => ({})),
-        stories: sheet(story, stories, ["family", "told_by", "people", "people_ids"], (s) => ({
+        stories: sheet(story, stories, ["family", "source", "added_by", "people", "people_ids"], (s) => ({
           family: look(familyName, s.familyId),
-          told_by: account.get(s.authorId)?.name,
+          source: sources.find((x) => x.id === s.id)?.text,
+          added_by: account.get(s.authorId)?.name,
           ...tagged(inStories.filter((t) => t.storyId === s.id).map((t) => t.personId)),
         })),
         photos: sheet(media, photos, ["family", "place", "people", "people_ids"], (m) => ({

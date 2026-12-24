@@ -3,11 +3,11 @@
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { event, family, familyOwner, marriage, media, parentChild, person, source } from "@/db/schema";
-import { requireRights, type Rights } from "@/lib/access";
+import { event, marriage, media, parentChild, person, source } from "@/db/schema";
+import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { isBefore, readDate } from "@/lib/dates";
-import { addPerson, choice, type Gender, keepInTrees, linkParent, marry, removeMarriages, saveMoment, savePlace, text, type Tx } from "@/lib/save";
+import { addPerson, checkFamily, choice, chosenFamily, type Gender, keepInTrees, linkParent, marry, removeMarriages, saveMoment, savePlace, text, type Tx } from "@/lib/save";
 import { nameOf } from "@/lib/world";
 
 const relationships = ["father", "mother", "husband", "wife", "son", "daughter", "brother", "sister"] as const;
@@ -18,25 +18,6 @@ async function allowed(personId: string) {
   const person = rights.graph.person(personId);
   if (!person || !rights.editPerson(personId)) throw new Refused("You can’t edit this person.");
   return { ...rights, rights, person };
-}
-
-function checkFamily(rights: Rights, familyId: string | null) {
-  if (!familyId) return null;
-  const found = rights.graph.family(familyId);
-  if (!found) throw new Refused("That family no longer exists.");
-  if (!rights.addTo(familyId)) throw new Refused("Only owners of the {surname} family can add people born into it.", { surname: found.surname });
-  return familyId;
-}
-
-// The birth family chosen on the form: not known, an existing one, or a new one
-async function chosenFamily(tx: Tx, rights: Rights, form: FormData) {
-  const value = text(form, "family");
-  if (value !== "new") return checkFamily(rights, value || null);
-  const surname = text(form, "surname");
-  if (!surname) throw new Refused("Add the name of the new family.");
-  const [made] = await tx.insert(family).values({ surname, createdBy: rights.user.id }).returning({ id: family.id });
-  if (!rights.admin) await tx.insert(familyOwner).values({ familyId: made.id, userId: rights.user.id });
-  return made.id;
 }
 
 export async function addRelative(personId: string, form: FormData) {
@@ -113,11 +94,11 @@ export async function updatePerson(personId: string, form: FormData) {
     const gender = choice(form, "gender", ["male", "female", "other"]);
     const avatar = text(form, "avatar");
     if (avatar && !/^\d{1,2}$/.test(avatar)) throw new Refused("Choose one of the faces.");
-    const homeFamilyId = text(form, "family") || null;
-    if (homeFamilyId !== before.homeFamilyId) {
-      checkFamily(rights, homeFamilyId);
-      keepInTrees(world, { ...world, people: world.people.map((p) => (p.id === personId ? { ...p, homeFamilyId } : p)) });
-    }
+    const home = text(form, "family") || null;
+    const moves = home !== before.homeFamilyId;
+    if (moves) keepInTrees(world, { ...world, people: world.people.map((p) => (p.id === personId ? { ...p, homeFamilyId: home } : p)) });
+
+    const lifeStatus = death || text(form, "death-place") ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus);
 
     await db.transaction(async (tx) => {
       await tx
@@ -128,14 +109,16 @@ export async function updatePerson(personId: string, form: FormData) {
           nickname: text(form, "nickname") || null,
           gender,
           avatar: avatar && (gender === "male" || gender === "female") ? Number(avatar) : null,
-          lifeStatus: death || text(form, "death-place") ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus),
+          lifeStatus,
           birthOrder: order ? Number(order) : null,
           bio: text(form, "bio") || null,
-          homeFamilyId,
+          homeFamilyId: moves ? await chosenFamily(tx, rights, form) : home,
         })
         .where(eq(person.id, personId));
       await saveMoment(tx, user.id, { personId }, "birth", birth, await savePlace(tx, user, form, "birth-place"));
       await saveMoment(tx, user.id, { personId }, "death", death, await savePlace(tx, user, form, "death-place"));
+      // Only asked for the living. Otherwise it is kept, but not shown.
+      if (lifeStatus === "living") await saveMoment(tx, user.id, { personId }, "home", null, await savePlace(tx, user, form, "home-place"));
     });
     revalidatePath("/", "layout");
   });

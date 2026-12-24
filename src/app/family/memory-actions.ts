@@ -1,10 +1,10 @@
 "use server";
 
 // Events, photos and stories
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { event, media, mediaPerson, person, story, storyPerson } from "@/db/schema";
+import { event, media, mediaPerson, person, source, story, storyPerson } from "@/db/schema";
 import { requireRights, type Rights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { readDate } from "@/lib/dates";
@@ -179,6 +179,15 @@ async function tagStory(tx: Tx, rights: Rights, storyId: string, form: FormData)
   if (people.length) await tx.insert(storyPerson).values(people.map((personId) => ({ storyId, personId })));
 }
 
+// Where the story comes from, which is optional
+async function saveSource(tx: Tx, rights: Rights, storyId: string, form: FormData) {
+  const description = text(form, "source");
+  const its = and(eq(source.recordType, "story"), eq(source.recordId, storyId), isNull(source.deletedAt));
+  const kept = await tx.update(source).set(description ? { description } : gone()).where(its).returning({ id: source.id });
+  // The table needs a certainty, but the form doesn't ask for one
+  if (description && !kept.length) await tx.insert(source).values({ recordType: "story", recordId: storyId, description, certainty: "certain", createdBy: rights.user.id });
+}
+
 export async function addStory(about: About, form: FormData) {
   return attempt(async () => {
     const rights = await requireRights();
@@ -187,6 +196,7 @@ export async function addStory(about: About, form: FormData) {
     await db.transaction(async (tx) => {
       const [made] = await tx.insert(story).values({ ...values, familyId, authorId: rights.user.id, createdBy: rights.user.id }).returning({ id: story.id });
       await tagStory(tx, rights, made.id, form);
+      await saveSource(tx, rights, made.id, form);
     });
     refresh();
   });
@@ -206,6 +216,7 @@ export async function updateStory(id: string, form: FormData) {
     await db.transaction(async (tx) => {
       await tx.update(story).set(values).where(eq(story.id, id));
       await tagStory(tx, rights, id, form);
+      await saveSource(tx, rights, id, form);
     });
     refresh();
   });

@@ -5,10 +5,8 @@ import { ActionForm } from "@/components/action-form";
 import { FamilyFields } from "@/components/family-form";
 import { useT } from "@/components/language";
 import { Choices, DateFields, living, PlaceField } from "@/components/fields";
-import { Picker } from "@/components/picker";
 import { lifespan, type LooseDate, showDate, yearOf } from "@/lib/dates";
 import { vignette } from "@/lib/draw-land";
-import { familyItem } from "@/lib/find";
 import { relation, spouseWord } from "@/lib/kin";
 import { type Landscape, landscapes } from "@/lib/landscapes";
 import { type Key, listOf, type T } from "@/lib/language";
@@ -19,6 +17,7 @@ import { addRelative, erasePerson, removePerson, unlinkParent, updatePerson } fr
 import { Chip } from "./chip";
 import { Face, styleCount, styleOf } from "./face";
 import { Frame, Rings } from "./frame";
+import { HomeField } from "./home-field";
 import { FamilyHistory, PersonLife } from "./life";
 import { type About, EventForm, PhotoForm, StoryForm } from "./memory-forms";
 import { Gallery } from "./photos";
@@ -218,6 +217,7 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, 
   const facts = [
     (person.birth || person.birthPlace) && t("Born {when}.", { when: whenWhere(t, person.birth, person.birthPlace) }),
     person.death ? t("Lived until {when}{age}.", { when: whenWhere(t, person.death, person.deathPlace), age: age(person, t) }) : person.deathPlace ? t("Passed away in {place}.", { place: wholePlace(person.deathPlace) }) : person.lifeStatus === "deceased" && t("Remembered with love."),
+    person.livesIn && t("Currently in {place}.", { place: wholePlace(person.livesIn) }),
   ].filter(Boolean);
   const other = person.homeFamilyId !== familyId ? graph.family(person.homeFamilyId) : undefined;
   const mayEdit = can.edit.includes(person.id);
@@ -368,19 +368,14 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
         <Choices legend={t("They are")} name="life" value={life} change={(v) => setLife(v as Person["lifeStatus"])} options={[...living(t), { value: "unknown", label: t("Not known") }]} />
         <DateFields legend={t("Born")} name="birth" value={person.birth} />
         <PlaceField name="birth-place" label={t("Where they were born")} value={person.birthPlace} places={graph.places} admin={can.care.admin} />
+        {life === "living" && <PlaceField name="home-place" label={t("Where they live now")} value={person.livesIn} places={graph.places} admin={can.care.admin} />}
         {life === "deceased" && (
           <>
             <DateFields legend={t("Lived until")} name="death" value={person.death} />
             <PlaceField name="death-place" label={t("Where they passed away")} value={person.deathPlace} places={graph.places} admin={can.care.admin} />
           </>
         )}
-        <Picker
-          name="family"
-          label={t("Family they were born into")}
-          hint={t("Type a surname")}
-          start={person.homeFamilyId ?? ""}
-          items={[{ id: "", label: t("Not known"), always: true }, ...families.map((f) => familyItem(f, t))]}
-        />
+        <HomeField families={families} start={person.homeFamilyId ?? ""} />
         <label>
           {t("Order among brothers and sisters")}
           <input name="order" inputMode="numeric" maxLength={2} defaultValue={person.birthOrder ?? ""} />
@@ -398,15 +393,16 @@ function EditPerson({ person, graph, can, close, setMode }: Parts & { person: Pe
             key={p.id}
             action={unlinkParent.bind(null, person.id, p.id)}
             button={t("{name} is not their parent", { name: nameOf(p) })}
+            said={t("Removed")}
             ask={t("Remove {parent} as a parent of {name}? Both people stay on the site.", { parent: nameOf(p), name })}
             quiet
           />
         ))}
-        <ActionForm action={removePerson.bind(null, person.id)} button={t("Remove from the tree")} ask={t("Remove {name} from the tree? Their record stays in the database.", { name })} done={close} quiet />
+        <ActionForm action={removePerson.bind(null, person.id)} button={t("Remove from the tree")} said={t("Removed")} ask={t("Remove {name} from the tree? Their record stays in the database.", { name })} done={close} quiet />
         {can.care.admin && (
           <details className="erase">
             <summary>{t("Delete permanently")}</summary>
-            <ActionForm action={erasePerson.bind(null, person.id)} button={t("Delete permanently")} done={close}>
+            <ActionForm action={erasePerson.bind(null, person.id)} button={t("Delete permanently")} said={t("Deleted")} done={close}>
               <p>{t("This erases {name}, their dates and events, their marriages and their links to parents. Photos and stories stay, without their name. It can’t be undone.", { name })}</p>
               <label>
                 {t("Type {name} to confirm", { name })}
@@ -437,6 +433,9 @@ function MarriagePanel({ marriage: m, mode, graph, familyId, can, hrefOf, weddin
             value={m.status}
             options={[{ value: "current", label: t("Married|status") }, { value: "divorced", label: t("Separated") }, { value: "unknown", label: t("Not known") }]}
           />
+          {pair.filter((p) => !p.homeFamilyId && can.edit.includes(p.id)).map((p) => (
+            <HomeField key={p.id} id={`-${p.id}`} label={t("Family {name} was born into", { name: nameOf(p) })} families={graph.families.filter((f) => can.addTo.includes(f.id))} />
+          ))}
         </ActionForm>
         <Back setMode={setMode} />
         <footer>
@@ -574,7 +573,7 @@ export function FirstPerson({ family, allowed }: { family: Family; allowed: bool
       {allowed && (
         <>
           <p>{t("Start with anyone born into the {surname} family. You can add their parents and children next.", { surname: family.surname })}</p>
-          <ActionForm action={addFirstPerson.bind(null, family.id)} button={t("Add person")}>
+          <ActionForm action={addFirstPerson.bind(null, family.id)} button={t("Add person")} said={(form) => t("{name} is now in the tree", { name: String(form.get("name")) })}>
             <label>
               {t("Name")}
               <input name="name" autoComplete="off" required />
@@ -582,6 +581,7 @@ export function FirstPerson({ family, allowed }: { family: Family; allowed: bool
             <Choices legend={t("They are a")} name="gender" options={[{ value: "male", label: t("Man") }, { value: "female", label: t("Woman") }]} />
             <Choices legend={t("They are")} name="life" options={living(t)} />
           </ActionForm>
+          <ActionForm action={deleteFamily.bind(null, family.id)} button={t("Delete family")} ask={t("Delete the {surname} family?", { surname: family.surname })} quiet />
         </>
       )}
     </div>

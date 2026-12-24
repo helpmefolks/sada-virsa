@@ -30,13 +30,16 @@ export function Stories({ stories, graph, can, hrefOf, edit, except }: Props) {
           <details key={s.id} className="tale" data-story={s.id}>
             <summary>
               <b>{s.title}</b>
-              <small>{t("Told by {name}", { name: s.author })}</small>
+              {s.source && <span>{t("Source: {source}", { source: s.source })}</span>}
             </summary>
             <p>{s.text}</p>
             <div className="chips">
               {s.people.filter((id) => id !== except).map((id) => <Chip key={id} person={graph.person(id)!} hrefOf={hrefOf} />)}
             </div>
-            {can.families.includes(s.familyId) && <button className="link little" onClick={() => edit(s.id)}>{t("Edit story")}</button>}
+            <footer>
+              <small>{t("Added by {name}", { name: s.author })}</small>
+              {can.families.includes(s.familyId) && <button className="link little" onClick={() => edit(s.id)}>{t("Edit story")}</button>}
+            </footer>
           </details>
         ))}
       </div>

@@ -33,6 +33,9 @@
 [data-near] .hint { display: flex; }
 .hint > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; max-width: 122px; overflow: hidden; text-wrap: balance; }
 .hint svg { flex: none; width: 9px; height: 12px; margin-top: -3px; fill: currentColor; fill-rule: evenodd; }
+.hint:is(.at, .now) { margin-inline: -20px; }
+.hint:is(.at, .now) > span { display: block; max-width: 118px; white-space: nowrap; text-overflow: ellipsis; }
+.hint.now > span { max-width: 134px; }
 .cake { position: relative; left: 50%; width: max-content; transform: translateX(-50%); padding: 4px 9px 2px; white-space: nowrap; color: #fff; background: var(--deep); border-radius: 12px; }
 .cake > span { display: block; max-width: none; text-wrap: nowrap; }
 .cake svg { width: 12px; }
@@ -71,6 +74,9 @@
 .way a:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .here { position: absolute; left: -36px; top: 5px; width: 24px; height: 24px; padding: 0 0 1px; border: 0; border-radius: 50%; font-size: 19px; line-height: 1; color: #fff; background: var(--ink); box-shadow: 0 0 0 3px #fff; }
 .here::before { content: ""; position: absolute; inset: -9px; }
+@media (hover: hover) {
+  [data-tip]:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; z-index: 9; left: 50%; bottom: calc(100% + 9px); padding: 6px 11px 4px; font: 600 calc(14px * var(--k))/1.3 var(--font-body), var(--font-body-pa), serif; white-space: nowrap; color: #fff; background: var(--ink); border-radius: 8px; translate: -50%; pointer-events: none; animation: appear .15s .35s backwards; }
+}
 .here:hover { background: var(--deep); transform: scale(1.12); }
 .way.down .here { left: -49px; top: 12px; }
 .also { position: absolute; left: 24px; bottom: 20px; display: flex; flex-wrap: wrap; gap: 9px; margin: 0; padding: 0; max-width: calc(100% - 110px); list-style: none; }
@@ -119,9 +125,6 @@
 .try { display: flex; align-items: center; gap: 26px; padding: 6px 0 0 6px; }
 .try .frame { width: 132px; height: 148px; margin: 0; }
 .try small { display: block; margin-top: 12px; line-height: 1.3; }
-.pick { position: relative; cursor: pointer; }
-.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
 .known { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
 .known label { position: relative; }
 .known input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -145,8 +148,6 @@
 .chip span a { font-weight: 500; }
 .into { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin: 18px 0 0; }
 .into a { display: flex; align-items: center; gap: 16px; padding-left: 4px; text-decoration: none; }
-.panel .light { color: var(--deep); background: none; box-shadow: inset 0 0 0 1.5px var(--deep); }
-.panel .light:hover { color: #fff; background: var(--deep); }
 .into .light { padding: 8px 14px 5px; font-size: 15.5px; }
 .into img { border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 3px 9px 4px rgba(34, 48, 74, .22); }
 .into b { display: block; line-height: 1.15; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
@@ -217,7 +218,9 @@
 .tale summary b { display: block; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .tale summary:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .tale p { margin: 2px 0 14px; font-size: 18.5px; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; }
-.tale > .little { margin: 0 0 14px; }
+.tale summary span { display: block; margin-top: 3px; font-size: 17px; font-weight: 500; line-height: 1.25; color: var(--deep); overflow-wrap: anywhere; }
+.tale footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 14px; }
+.tale footer small { font-size: 14px; }
 .tree .chips { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; }
 .owners { list-style: none; margin: 0 0 20px; padding: 0; }
 .owners li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 11px 0 9px; border-bottom: 1.5px solid var(--line); }
@@ -259,6 +262,7 @@
   .find svg { margin: 0; }
   .find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .finder { margin-top: 14px; }
+  .begin { top: 59%; max-height: 76%; }
   .zoom { display: none; }
   .panel { top: auto; left: 0; width: auto; height: 64vh; height: 64dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
   .panel header { margin: 0 -20px 16px; padding: 58px 20px 0; gap: 14px; }

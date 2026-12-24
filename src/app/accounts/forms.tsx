@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import { ActionForm } from "@/components/action-form";
 import { useT } from "@/components/language";
+import { useAsk, useSay } from "@/components/notices";
 import { Picker } from "@/components/picker";
 import type { Item } from "@/lib/find";
 import { createAccount, deleteAccount, linkAccount, resetPassword, setAccountOn } from "./actions";
@@ -39,7 +40,7 @@ export function NewAccount({ people }: { people: Item[] }) {
         <input name="email" type="email" autoComplete="off" required />
       </label>
       <Picker key={result?.password} name="person" label={t("This person in the tree")} hint={t("Type a name, or leave empty")} items={people} />
-      <button className="button" disabled={busy}>{t("Create account")}</button>
+      <button className="button" disabled={busy} aria-busy={busy}>{t("Create account")}</button>
       {result?.error && <p role="alert" className="error">{result.error}</p>}
       {result?.password && <Password key={result.password} value={result.password} name={result.email!} />}
     </form>
@@ -51,8 +52,15 @@ type Account = { id: string; name: string; email: string; off: boolean | null; p
 // Lets the tree say "Your grandfather", and lets them edit that person's family
 function PersonChoice({ account, people }: { account: Account; people: Item[] }) {
   const t = useT();
+  const say = useSay();
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
+  const choose = (id: string) =>
+    start(async () => {
+      const { error } = await linkAccount(account.id, id);
+      setError(error ?? "");
+      if (!error) say(t("Saved"));
+    });
   return (
     <div className="who">
       <Picker
@@ -60,7 +68,7 @@ function PersonChoice({ account, people }: { account: Account; people: Item[] })
         items={[{ id: "", label: t("Not chosen"), always: true }, ...people]}
         start={account.personId}
         disabled={busy}
-        pick={(id) => start(async () => setError((await linkAccount(account.id, id)).error ?? ""))}
+        pick={choose}
       />
       {error && <p role="alert" className="error">{error}</p>}
     </div>
@@ -82,9 +90,10 @@ function DeleteAccount({ account }: { account: Account }) {
 export function AccountRow({ account, mine, people }: { account: Account; mine: boolean; people: Item[] }) {
   const t = useT();
   const [result, reset, busy] = useActionState(resetPassword.bind(null, account.id), null);
-  const ask = (question: string) => (e: React.FormEvent) => {
-    if (!confirm(question)) e.preventDefault();
-  };
+  const [window, ask] = useAsk();
+  async function askReset() {
+    if (await ask(t("Reset the password for {name}? They will be signed out.", { name: account.name }), t("Reset password"), false)) startTransition(reset);
+  }
   return (
     <li className={account.off ? "off" : undefined}>
       <div>
@@ -96,15 +105,15 @@ export function AccountRow({ account, mine, people }: { account: Account; mine: 
         <span>{t("You")}</span>
       ) : (
         <>
-          <form action={reset} onSubmit={ask(t("Reset the password for {name}? They will be signed out.", { name: account.name }))}>
-            <button className="link" disabled={busy}>{t("Reset password")}</button>
-          </form>
-          <form
-            action={setAccountOn.bind(null, account.id, !!account.off)}
-            onSubmit={account.off ? undefined : ask(t("Turn off the account of {name}? They will be signed out.", { name: account.name }))}
-          >
-            <button className="link">{t(account.off ? "Turn on" : "Turn off")}</button>
-          </form>
+          <button type="button" className="link" disabled={busy} aria-busy={busy} onClick={askReset}>{t("Reset password")}</button>
+          {window}
+          <ActionForm
+            action={() => setAccountOn(account.id, !!account.off)}
+            button={t(account.off ? "Turn on" : "Turn off")}
+            ask={account.off ? undefined : t("Turn off the account of {name}? They will be signed out.", { name: account.name })}
+            said={t(account.off ? "Account turned on" : "Account turned off")}
+            quiet
+          />
           <DeleteAccount account={account} />
         </>
       )}

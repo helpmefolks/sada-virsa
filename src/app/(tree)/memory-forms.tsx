@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type About, addEvent, addPhoto, addStory, deleteEvent, deletePhoto, deleteStory, updateEvent, updatePhoto, updateStory } from "@/app/family/memory-actions";
 import { ActionForm } from "@/components/action-form";
 import { useT } from "@/components/language";
@@ -55,6 +55,10 @@ export function StoryForm({ about, story, graph, people, done }: Common & { abou
           {t("The story")}
           <textarea name="text" rows={10} defaultValue={story?.text} required />
         </label>
+        <div className="where">
+          <Picker free name="source" label={t("Source")} hint={t("Type a name, or leave empty")} items={peopleItems(graph, t)} start={story?.source ?? ""} />
+          <small>{t("Choose who told it, or write anything, such as “An old letter”")}</small>
+        </div>
         <PeoplePicker legend={t("Who is it about?")} graph={graph} value={tagged} change={setTagged} />
       </ActionForm>
       {story && <ActionForm action={deleteStory.bind(null, story.id)} button={t("Delete story")} ask={t("Delete “{title}”?", { title: story.title })} done={done} quiet />}
@@ -67,6 +71,10 @@ type PhotoProps = Common & { can: Can; removed?: () => void } & ({ photo: Photo;
 export function PhotoForm({ about, photo, graph, people = [], can, done, removed }: PhotoProps) {
   const t = useT();
   const [tagged, setTagged] = useState(photo?.people ?? people);
+  const [chosen, setChosen] = useState<{ url: string; name: string } | null>(null);
+  useEffect(() => () => {
+    if (chosen) URL.revokeObjectURL(chosen.url);
+  }, [chosen]);
   async function add(form: FormData) {
     const file = form.get("file") as File;
     form.delete("file");
@@ -79,13 +87,25 @@ export function PhotoForm({ about, photo, graph, people = [], can, done, removed
   const faces = tagged.filter((id) => can.edit.includes(id)).map((id) => graph.person(id)!);
   return (
     <>
-      <ActionForm action={photo ? updatePhoto.bind(null, photo.id) : add} button={t(photo ? "Save" : "Add photo")} wait={photo ? undefined : t("Adding photo…")} done={done}>
+      <ActionForm action={photo ? updatePhoto.bind(null, photo.id) : add} button={t(photo ? "Save" : "Add photo")} wait={photo ? undefined : t("Adding photo…")} said={photo ? undefined : t("Photo added")} done={done}>
         {!photo && (
-          <label>
-            {t("Photo")}
-            <input type="file" name="file" accept="image/*" required />
+          <div className="new-photo">
+            {chosen && <img src={chosen.url} alt={chosen.name} />}
+            <label className="button light pick">
+              {t(chosen ? "Choose another photo" : "Choose a photo")}
+              <input
+                type="file"
+                name="file"
+                accept="image/*"
+                required
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  setChosen(file ? { url: URL.createObjectURL(file), name: file.name } : null);
+                }}
+              />
+            </label>
             <small>{t("Photos of old letters and papers are welcome too")}</small>
-          </label>
+          </div>
         )}
         <label>
           {t("Caption")}

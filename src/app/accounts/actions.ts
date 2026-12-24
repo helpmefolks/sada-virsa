@@ -55,11 +55,13 @@ export async function resetPassword(userId: string, _: Result): Promise<Result> 
 
 // Turning an account off also signs it out everywhere
 export async function setAccountOn(userId: string, on: boolean) {
-  const me = await requireAdmin();
-  if (userId === me.id) return;
-  const request = { headers: await headers(), body: { userId } };
-  await (on ? auth.api.unbanUser(request) : auth.api.banUser(request));
-  revalidatePath("/accounts");
+  return attempt(async () => {
+    const me = await requireAdmin();
+    if (userId === me.id) return;
+    const request = { headers: await headers(), body: { userId } };
+    await (on ? auth.api.unbanUser(request) : auth.api.banUser(request));
+    revalidatePath("/accounts");
+  });
 }
 
 type Found = Awaited<ReturnType<typeof load>>;
@@ -101,9 +103,9 @@ export async function deleteAccount(userId: string) {
     const me = await requireAdmin();
     if (userId === me.id) throw new Refused("You can’t delete your own account.");
     await db.transaction(async (tx) => {
-      // A story says who told it, so its teller can't disappear
+      // A story says who added it, so they can't disappear
       const told = await tx.$count(story, and(eq(story.authorId, userId), isNull(story.deletedAt)));
-      if (told) throw new Refused(told === 1 ? "They told a story on this site. Turn the account off instead, so their name stays on it." : "They told {n} stories on this site. Turn the account off instead, so their name stays on them.", { n: told });
+      if (told) throw new Refused(told === 1 ? "They added a story on this site. Turn the account off instead, so their name stays on it." : "They added {n} stories on this site. Turn the account off instead, so their name stays on them.", { n: told });
       await tx.update(story).set({ authorId: me.id, updatedAt: sql`${story.updatedAt}` }).where(eq(story.authorId, userId));
       for (const table of [family, person, marriage, parentChild, event, place, media, story, source])
         await tx.update(table).set({ createdBy: me.id, updatedAt: sql`${table.updatedAt}` }).where(eq(table.createdBy, userId));

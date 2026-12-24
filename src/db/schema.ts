@@ -141,7 +141,7 @@ export const event = pgTable(
     personId: uuid("person_id").references(() => person.id),
     marriageId: uuid("marriage_id").references(() => marriage.id),
     familyId: uuid("family_id").references(() => family.id),
-    // Always `birth`, `death` or `marriage` for those three. Anything else is free text.
+    // Always `birth`, `death` or `marriage` for those three, and `home` for where someone lives now. Anything else is free text.
     type: text("type").notNull(),
     title: text("title"),
     description: text("description"),

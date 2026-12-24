@@ -40,14 +40,37 @@ form { display: grid; gap: 16px; }
 label { display: grid; gap: 5px; font-weight: 600; }
 small { font-weight: 400; }
 input, select, textarea { width: 100%; padding: 11px 12px 9px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1.5px solid #8b97ab; border-radius: 8px; }
+input:hover, select:hover, textarea:hover { border-color: var(--ink); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--deep); outline: 3px solid color-mix(in srgb, var(--deep) 28%, transparent); outline-offset: 0; border-radius: 8px; }
+textarea { resize: vertical; }
+select { appearance: none; padding-right: 34px; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%2322304a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 12px center / 12px no-repeat; }
+/* Where the browser can, the open list matches the other lists. Elsewhere it is the browser's own. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { align-items: center; }
+  select::picker-icon { display: none; }
+  ::picker(select) { max-height: 304px; margin-top: 5px; padding: 6px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1.5px var(--line), 0 10px 28px rgba(34, 48, 74, .25); }
+  option { min-height: 42px; padding: 9px 12px 7px; border-radius: 7px; color: var(--ink); }
+  option:hover, option:focus-visible { background: #e6edf5; outline: none; }
+  option:checked { font-weight: 700; color: var(--deep); }
+  option::checkmark { display: none; }
+}
 button { font: inherit; font-weight: 600; cursor: pointer; }
 .button { display: inline-block; text-decoration: none; font-weight: 600; padding: 12px 20px 9px; color: #fff; background: var(--deep); border: 0; border-radius: 24px; }
 .button:hover { background: var(--ink); }
-button:disabled { opacity: .6; cursor: default; }
+.light { color: var(--deep); background: none; box-shadow: inset 0 0 0 1.5px var(--deep); }
+.light:hover { color: #fff; background: var(--deep); }
+.button, .link, .pill, .choices span { transition: background-color .15s, color .15s; }
+button:disabled { opacity: .7; cursor: default; }
+/* Only for something slow, so a quick save doesn't flicker */
+button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13px; height: 13px; margin: 0 0 -1px 10px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: turn .8s linear infinite, appear-late .2s .3s backwards; }
+@keyframes turn { to { rotate: 1turn; } }
+@keyframes appear-late { from { opacity: 0; } }
 .link { padding: 0; background: none; border: 0; }
 .error, .done { margin: 0; font-weight: 600; }
-.error { color: #b3261e; }
-.done { color: #0f5f52; }
+.error, .done { padding: 11px 14px 8px; line-height: 1.35; border-radius: 9px; }
+.error { color: #8f1d17; background: #fbe9e7; }
+.done { color: #0f5f52; background: #e2f3ec; }
 
 .new-account { grid-template-columns: 1fr 1fr; align-items: end; }
 .new-account > p, .new-account > .password { grid-column: 1 / -1; }
@@ -78,6 +101,11 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .choices label:hover span { border-color: var(--deep); }
 .choices input:checked + span { color: #fff; background: var(--deep); border-color: var(--deep); }
 .choices input:focus-visible + span, .landscapes input:focus-visible + img { outline: 3px solid var(--ink); outline-offset: 3px; }
+.pick { position: relative; cursor: pointer; }
+.pick input { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.new-photo { display: grid; gap: 10px; justify-items: start; }
+.new-photo img { max-width: 100%; max-height: 240px; border: 6px solid #fff; border-radius: 4px; box-shadow: 0 2px 12px rgba(34, 48, 74, .3); }
 .where { display: grid; gap: 5px; justify-items: start; }
 .where > .field { width: 100%; }
 .where .link { font-size: 15.5px; }
@@ -86,7 +114,9 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .date { display: grid; grid-template-columns: 68px 1fr 84px; gap: 8px; }
 .date .tick { grid-column: 1 / -1; }
 .tick { display: flex; align-items: center; gap: 9px; font-weight: 500; }
-.tick input { width: 19px; height: 19px; }
+.tick { cursor: pointer; }
+.tick input { flex: none; appearance: none; width: 23px; height: 23px; padding: 0; border-radius: 6px; cursor: pointer; }
+.tick input:checked { border-color: var(--deep); background: var(--deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l4 4 7.5-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
 .faces { display: flex; flex-wrap: wrap; gap: 12px 11px; padding: 4px; }
 .faces label { position: relative; justify-items: center; }
 .faces input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -108,3 +138,4 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .accounts .field > label { font-weight: 400; color: var(--quiet); }
 .accounts .who input { padding: 7px 10px 5px; }
 .accounts form > .error { font-size: 15.5px; }
+@media (prefers-reduced-motion: reduce) { .button, .link, .pill, .choices span { transition: none; } }

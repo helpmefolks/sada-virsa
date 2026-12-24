@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Baloo_Paaji_2, Laila, Mukta_Mahee, Yatra_One } from "next/font/google";
 import { Language } from "@/components/language";
+import { Notices } from "@/components/notices";
 import { getT } from "@/lib/server-language";
 import "./globals.css";
 
@@ -17,7 +18,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html lang={lang} className={[body, display, bodyPa, displayPa].map((f) => f.variable).join(" ")}>
       <body>
-        <Language start={lang}>{children}</Language>
+        <Language start={lang}>
+          <Notices>{children}</Notices>
+        </Language>
       </body>
     </html>
   );

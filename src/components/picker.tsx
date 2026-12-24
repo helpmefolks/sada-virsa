@@ -20,11 +20,12 @@ type Props = {
   hideLabel?: boolean;
   open?: boolean; // the list always shows, for the search window
   disabled?: boolean;
+  free?: boolean; // the list only suggests: anything typed is kept, and text is sent, not an id
   left?: (typed: string) => string; // the id to choose when something was typed but nothing was chosen
 };
 
 // Type part of a name and choose from the list
-export function Picker({ label, items, name, start, pick, clears, required, hint, hideLabel, open: always, disabled, left }: Props) {
+export function Picker({ label, items, name, start, pick, clears, required, hint, hideLabel, open: always, disabled, free, left }: Props) {
   const t = useT();
   const id = useId();
   const [chosen, setChosen] = useState(start);
@@ -35,8 +36,8 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
   const list = useRef<HTMLUListElement>(null);
 
   const current = items.find((i) => i.id === chosen);
-  const shown = always || open;
-  const found = shown ? search(items, typed ?? "") : [];
+  const found = always || open ? search(items, typed ?? "") : [];
+  const shown = always || (open && (!free || found.length > 0));
   const options = found.slice(0, MOST);
 
   useEffect(() => {
@@ -58,11 +59,12 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
     setAt(-1);
   }
   function choose(item: Item) {
-    if (!clears) setChosen(item.id);
+    if (!clears) setChosen(free ? item.label : item.id);
     close();
     pick?.(item.id, typed ?? "");
   }
   function leave() {
+    if (free && typed !== null) setChosen(typed.trim());
     if (left && typed !== null) setChosen(left(typed.trim()));
     close();
   }
@@ -75,11 +77,13 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
     } else if (e.key === "Enter" && shown && (options[at] || typed)) {
       e.preventDefault();
       if (options[at]) choose(options[at]);
+      else if (free) leave();
     } else if (e.key === "Escape" && open && !always) {
       // Closes only the list, not the panel around it
       e.preventDefault();
       e.stopPropagation();
-      close();
+      if (free) leave();
+      else close();
     }
   }
 
@@ -100,18 +104,19 @@ export function Picker({ label, items, name, start, pick, clears, required, hint
           spellCheck={false}
           placeholder={hint ?? t("Type a name")}
           disabled={disabled}
-          value={typed ?? (clears ? "" : (current?.label ?? ""))}
+          maxLength={free ? 300 : undefined}
+          value={typed ?? (clears ? "" : ((free ? chosen : current?.label) ?? ""))}
           onChange={(e) => {
             setTyped(e.target.value);
             setOpen(true);
-            setAt(e.target.value.trim() ? 0 : -1);
+            setAt(e.target.value.trim() && !free ? 0 : -1);
           }}
-          onFocus={(e) => e.target.select()}
+          onFocus={(e) => !free && e.target.select()}
           onClick={() => setOpen(true)}
           onBlur={leave}
           onKeyDown={key}
         />
-        {name && <input type="hidden" name={name} value={chosen ?? ""} />}
+        {name && <input type="hidden" name={name} value={(free ? typed : null) ?? chosen ?? ""} />}
         {shown && (
           <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} onPointerDown={(e) => e.pointerType === "mouse" && e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
             {options.map((item, n) => (
