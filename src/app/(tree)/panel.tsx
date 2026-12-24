@@ -25,7 +25,10 @@ import { LookedAfter, ManageOwners } from "./owners";
 import { RelativeForm } from "./relative-form";
 import { go, plain } from "./shell";
 import { ProfileForm } from "./profile-form";
+import { type Ask, Question } from "./question";
+import { Related } from "./related";
 import { Stories } from "./stories";
+import { bothPhotos, ThenNow } from "./then-now";
 import type { Can } from "./tree";
 
 export type Target = { kind: "person"; person: Person } | { kind: "marriage"; marriage: Marriage } | { kind: "family"; family: Family };
@@ -41,15 +44,17 @@ type Props = {
   openHere: (familyId: string, near?: string) => void;
   canOpen: (familyId: string) => boolean;
   unfold: (id: string) => void;
+  trace: (ids: string[] | null) => void; // lights up a line of people in the tree
 };
 // Reading, or the form that is open: "event", "photo" and "story" add one, "event:id" and "story:id" change it
-type Mode = "read" | "edit" | "add" | "face" | "owners" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
+type Mode = "read" | "edit" | "add" | "face" | "young" | "kin" | "owners" | "photo" | "event" | "story" | `event:${string}` | `story:${string}`;
 
 export function Panel(props: Props) {
   const { target, graph, familyId, full, close } = props;
   const t = useT();
   const [mode, setMode] = useState<Mode>("read");
   const box = useRef<HTMLElement>(null);
+  const start = useRef<string>(undefined); // the box a question leads to
   useEffect(() => {
     if (!full) return;
     const window = box.current as HTMLDialogElement;
@@ -59,15 +64,25 @@ export function Panel(props: Props) {
   useEffect(() => {
     if (box.current!.querySelector(".tale[open]")) return; // a story was opened from the tree
     box.current!.scrollTop = 0;
-    box.current!.querySelector("h2")!.focus({ preventScroll: true });
+    const field = start.current && box.current!.querySelector(`[name="${start.current}"]`);
+    start.current = undefined;
+    // A place is sent by a hidden box beside the one people type in
+    const input = field && (field.matches("[type=hidden]") ? field.closest(".where")! : field.parentElement!).querySelector<HTMLElement>("input:not([type=hidden]), textarea");
+    if (input) input.scrollIntoView({ block: "center" });
+    (input || box.current!.querySelector("h2")!).focus({ preventScroll: true });
   }, [mode]);
+  function answer(ask: Ask) {
+    if ("wedding" in ask) return go(parts.wedding(ask.wedding));
+    start.current = ask.field;
+    setMode(ask.mode);
+  }
 
   const home = target.kind === "person" ? target.person.homeFamilyId : target.kind === "marriage" ? graph.person(target.marriage.a)!.homeFamilyId : target.family.id;
   const land = graph.family(home ?? familyId)!.landscape;
   // From the big window, people and marriages open in the big window too
   const more = full ? "&full" : "";
-  const parts = { ...props, land, setMode, hrefOf: (id: string) => props.hrefOf(id) + more, wedding: (id: string) => `/family/${familyId}?marriage=${id}${more}` };
-  const memory = !["read", "edit", "add", "face", "owners"].includes(mode);
+  const parts = { ...props, land, setMode, answer, hrefOf: (id: string) => props.hrefOf(id) + more, wedding: (id: string) => `/family/${familyId}?marriage=${id}${more}` };
+  const memory = !["read", "edit", "add", "face", "young", "kin", "owners"].includes(mode);
   const style = { "--deep": landscapes[land].deep } as React.CSSProperties;
   const inside = (
     <>
@@ -75,11 +90,18 @@ export function Panel(props: Props) {
       {memory && <MemoryForm {...parts} mode={mode} />}
       {target.kind === "person" && mode === "read" && <ReadPerson {...parts} person={target.person} />}
       {target.kind === "person" && mode === "edit" && <EditPerson {...parts} person={target.person} />}
-      {target.kind === "person" && mode === "face" && (
+      {target.kind === "person" && (mode === "face" || mode === "young") && (
         <>
-          <h2 tabIndex={-1}>{t("Photo of {names}", { names: nameOf(target.person) })}</h2>
-          <ProfileForm person={target.person} name={nameOf(target.person).split(" ")[0]} photos={graph.photosOf(target.person.id)} done={() => setMode("read")} />
+          <h2 tabIndex={-1}>{t(mode === "young" ? "{name} when young" : "Photo of {names}", { name: nameOf(target.person), names: nameOf(target.person) })}</h2>
+          <ProfileForm young={mode === "young"} person={target.person} name={nameOf(target.person).split(" ")[0]} photos={graph.photosOf(target.person.id)} done={() => setMode("read")} />
           <Back setMode={setMode} />
+        </>
+      )}
+      {target.kind === "person" && mode === "kin" && (
+        <>
+          <h2 tabIndex={-1}>{t("How are we related?")}</h2>
+          <Related {...parts} person={target.person} />
+          <button type="button" className="link" onClick={() => setMode("read")}>{t("Back")}</button>
         </>
       )}
       {target.kind === "person" && mode === "add" && (
@@ -154,7 +176,7 @@ function MemoryForm({ target, graph, can, mode, setMode }: Parts & { mode: Mode 
   );
 }
 
-type Parts = Props & { land: Landscape; setMode: (m: Mode) => void; wedding: (id: string) => string };
+type Parts = Props & { land: Landscape; setMode: (m: Mode) => void; answer: (ask: Ask) => void; wedding: (id: string) => string };
 
 function Back({ setMode }: { setMode: (m: Mode) => void }) {
   const t = useT();
@@ -168,9 +190,9 @@ const Scene = ({ land, full }: { land: Landscape; full: boolean }) => (
 const some = (t: T, n: number, one: Key, many: Key) => (n ? [t(n === 1 ? one : many, { n })] : []);
 
 // Opens the big window, and says what is waiting there
-function More({ href, about, photos, stories, events }: { href: string; about: string; photos: number; stories: number; events: number }) {
+function More({ href, about, photos, stories, events, also }: { href: string; about: string; photos: number; stories: number; events: number; also?: string | null }) {
   const t = useT();
-  const waiting = [...some(t, photos, "1 photo", "{n} photos"), ...some(t, stories, "1 story", "{n} stories"), ...some(t, events, "1 event", "{n} events")];
+  const waiting = [...some(t, photos, "1 photo", "{n} photos"), ...some(t, stories, "1 story", "{n} stories"), ...some(t, events, "1 event", "{n} events"), ...(also ? [also] : [])];
   return (
     <div className="more">
       <a href={href} className="button" onClick={(e) => plain(e) && go(href)}>{t("More about {about}", { about })}</a>
@@ -206,7 +228,7 @@ function age({ birth, death }: Person, t: T) {
   return years > 0 ? t(exact ? ", to the age of {years}" : ", to the age of about {years}", { years }) : "";
 }
 
-function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, setMode, full, openHere, canOpen }: Parts & { person: Person }) {
+function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, setMode, answer, full, openHere, canOpen }: Parts & { person: Person }) {
   const t = useT();
   const name = nameOf(person);
   const parents = graph.parents(person.id);
@@ -230,7 +252,15 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, 
     <>
       {facts.length > 0 && <p>{facts.join(" ")}</p>}
       {person.bio && <p className="bio">{person.bio}</p>}
-      {!full && <More href={`${hrefOf(person.id)}&full`} about={first} photos={photos.length} stories={stories.length} events={events.length} />}
+      {full && bothPhotos(person, graph) && (
+        <>
+          <h3>{t("Then and now")}</h3>
+          <ThenNow person={person} graph={graph} />
+          {mayEdit && <button className="link little" onClick={() => setMode("young")}>{t("Change the young photo")}</button>}
+        </>
+      )}
+      {full && mayEdit && person.photo && !bothPhotos(person, graph) && <button className="link" onClick={() => setMode("young")}>{t("Add a young photo, to see then and now")}</button>}
+      {!full && <More href={`${hrefOf(person.id)}&full`} about={first} photos={photos.length} stories={stories.length} events={events.length} also={bothPhotos(person, graph) && t("Then and now")} />}
       {parents.length + children.length + marriages.length > 0 && (
         <dl className="kin">
           {parents.length > 0 && <dt>{t("Parents")}</dt>}
@@ -250,6 +280,7 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, 
           {children.length > 0 && <dd>{children.map((p) => <Chip key={p.id} person={p} note={word(p, "Son", "Daughter", "Child")} hrefOf={hrefOf} />)}</dd>}
         </dl>
       )}
+      <button className="link kin-link" onClick={() => setMode("kin")}>{t("How are we related?")}</button>
       {other && <Into family={other} note={t("Where {name} was born", { name: first })} here={canOpen(other.id) ? () => openHere(other.id, person.id) : undefined} />}
       {mayEdit && (
         <footer>
@@ -257,6 +288,7 @@ function ReadPerson({ person, graph, familyId, you, can, hrefOf, wedding, land, 
           <button className="link" onClick={() => setMode("edit")}>{t("Edit {name}", { name: first })}</button>
         </footer>
       )}
+      {mayEdit && <Question key={person.id} person={person} graph={graph} open={answer} />}
     </>
   );
   return (

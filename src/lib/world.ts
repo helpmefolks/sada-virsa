@@ -27,6 +27,7 @@ export type Person = {
   livesIn: Place | null; // only for the living
   photo: string | null; // a link to their profile photo
   photoId: string | null;
+  youngId: string | null; // a photo from when they were young
 };
 export type Marriage = { id: string; a: string; b: string; status: "current" | "divorced" | "unknown"; date: LooseDate | null; place: Place | null };
 // Something that happened to a person or a family. Births, deaths and weddings are kept with the people themselves.

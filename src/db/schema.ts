@@ -83,6 +83,8 @@ export const person = pgTable(
     avatar: integer("avatar"),
     bio: text("bio"),
     profilePhotoId: uuid("profile_photo_id").references((): AnyPgColumn => media.id),
+    // A photo from when they were young, shown beside the one they have now
+    youngPhotoId: uuid("young_photo_id").references((): AnyPgColumn => media.id),
     knownForPlaceId: uuid("known_for_place_id").references(() => place.id),
     ...tracked,
   },

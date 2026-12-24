@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addPhoto, setProfilePhoto } from "@/app/family/memory-actions";
+import { addPhoto, setProfilePhoto, setYoungPhoto } from "@/app/family/memory-actions";
 import { ActionForm } from "@/components/action-form";
 import { useT } from "@/components/language";
 import { shrink } from "@/lib/shrink";
@@ -10,11 +10,12 @@ import { Frame } from "./frame";
 
 type Pictures = NonNullable<Awaited<ReturnType<typeof shrink>>>;
 
-// The picture in someone's frame: a new photo, one they are already in, or back to the drawn face
-export function ProfileForm({ person, name, photos, done }: { person: Person; name: string; photos: Photo[]; done: () => void }) {
+// The picture in someone's frame: a new photo, one they are already in, or back to the drawn face.
+// young: the one from when they were young instead, for then and now
+export function ProfileForm({ person, name, photos, young, done }: { person: Person; name: string; photos: Photo[]; young?: boolean; done: () => void }) {
   const t = useT();
   const [fresh, setFresh] = useState<{ pictures: Pictures; url: string } | null>(null);
-  const [known, setKnown] = useState(person.photoId);
+  const [known, setKnown] = useState(young ? person.youngId : person.photoId);
   const [problem, setProblem] = useState("");
   const [opening, setOpening] = useState(false);
   useEffect(() => () => {
@@ -31,16 +32,16 @@ export function ProfileForm({ person, name, photos, done }: { person: Person; na
   }
 
   async function save() {
-    if (!fresh) return known ? setProfilePhoto(person.id, known) : { error: t("Choose a photo first.") };
+    if (!fresh) return known ? (young ? setYoungPhoto : setProfilePhoto)(person.id, known) : { error: t("Choose a photo first.") };
     const form = new FormData();
     form.set("large", fresh.pictures.large, "large.jpg");
     form.set("small", fresh.pictures.small, "small.jpg");
     form.set("people", person.id);
-    form.set("profile", person.id);
+    form.set(young ? "young" : "profile", person.id);
     return addPhoto({ kind: "person", id: person.id }, form);
   }
 
-  const shown = fresh?.url ?? photos.find((p) => p.id === known)?.small ?? person.photo;
+  const shown = fresh?.url ?? photos.find((p) => p.id === known)?.small ?? (young ? null : person.photo);
   return (
     <>
       <ActionForm action={save} button={t("Save photo")} wait={t("Saving photo…")} done={done}>
@@ -85,7 +86,8 @@ export function ProfileForm({ person, name, photos, done }: { person: Person; na
           </fieldset>
         )}
       </ActionForm>
-      {person.photo && <ActionForm action={() => setProfilePhoto(person.id, null)} button={t("Use the drawn face instead")} done={done} quiet />}
+      {young && person.youngId && <ActionForm action={() => setYoungPhoto(person.id, null)} button={t("Don’t show then and now")} done={done} quiet />}
+      {!young && person.photo && <ActionForm action={() => setProfilePhoto(person.id, null)} button={t("Use the drawn face instead")} done={done} quiet />}
     </>
   );
 }

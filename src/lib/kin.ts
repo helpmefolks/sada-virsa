@@ -1,5 +1,5 @@
-// How someone is related to you. Worked out, never stored.
-import { spouseOfKin, yourKin, yourSpouse } from "./kin-words";
+// How people are related. Worked out, never stored.
+import { climb, spouseOfKin, yourKin, yourSpouse } from "./kin-words";
 import type { T } from "./language";
 import { type Graph, nameOf } from "./world";
 
@@ -46,27 +46,43 @@ function kin(graph: Graph, you: string, id: string): string {
   return "distant cousin";
 }
 
-export function relation(graph: Graph, you: string | null, id: string, t: T) {
+// Everyone from one person to another, both included: through the ancestor they share, else the shortest way through marriages
+export function connection(graph: Graph, from: string, to: string): string[] | null {
+  const shared = sharedBy(graph, from, to);
+  if (shared) return [...climb(graph, from, shared), ...climb(graph, to, shared).reverse().slice(1)].map((p) => p.id);
+  const before = new Map<string, string | null>([[from, null]]);
+  for (const at of before.keys()) {
+    if (at === to) break;
+    for (const next of [...graph.parents(at), ...graph.children(at)].map((p) => p.id).concat(graph.partners(at))) if (!before.has(next)) before.set(next, at);
+  }
+  if (!before.has(to)) return null;
+  const way: string[] = [];
+  for (let at: string | null = to; at; at = before.get(at)!) way.unshift(at);
+  return way;
+}
+
+// "Your uncle", or "Asha’s uncle" with the name of someone else
+export function relation(graph: Graph, you: string | null, id: string, t: T, whose?: string) {
   if (!you) return "";
   if (you === id) return t("This is you");
   if (t.lang !== "en") {
     const shared = sharedBy(graph, you, id);
-    if (shared) return yourKin(graph, you, id, shared, t.lang);
+    if (shared) return yourKin(graph, you, id, shared, t.lang, whose);
     for (const m of graph.marriages(id)) {
       const spouse = graph.partner(m, id);
-      if (spouse.id === you) return yourSpouse(graph.person(id), t.lang);
+      if (spouse.id === you) return yourSpouse(graph.person(id), t.lang, whose);
       const through = sharedBy(graph, you, spouse.id);
-      if (through) return spouseOfKin(graph, you, spouse.id, nameOf(spouse).split(" ")[0], graph.person(id), through, t.lang);
+      if (through) return spouseOfKin(graph, you, spouse.id, nameOf(spouse).split(" ")[0], graph.person(id), through, t.lang, whose);
     }
     return "";
   }
   const direct = kin(graph, you, id);
-  if (direct) return `Your ${direct}`;
+  if (direct) return `${whose ? `${whose}’s` : "Your"} ${direct}`;
   for (const m of graph.marriages(id)) {
     const spouse = graph.partner(m, id);
-    if (spouse.id === you) return `Your ${spouseWord(graph.person(id)?.gender).toLowerCase()}`;
+    if (spouse.id === you) return `${whose ? `${whose}’s` : "Your"} ${spouseWord(graph.person(id)?.gender).toLowerCase()}`;
     const through = kin(graph, you, spouse.id);
-    if (through) return `${spouseWord(graph.person(id)?.gender)} of your ${through} ${nameOf(spouse).split(" ")[0]}`;
+    if (through) return `${spouseWord(graph.person(id)?.gender)} of ${whose ? `${whose}’s` : "your"} ${through} ${nameOf(spouse).split(" ")[0]}`;
   }
   return "";
 }

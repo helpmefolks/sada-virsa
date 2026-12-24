@@ -34,7 +34,7 @@ export const words = {
   "this family": ["ਇਸ ਪਰਿਵਾਰ", "इस परिवार"],
 
   // Families and the sea
-  "Family tree": ["ਵੰਸ਼ ਰੁੱਖ", "वंश वृक्ष"],
+  "Sada Virsa": ["ਸਾਡਾ ਵਿਰਸਾ", "साडा विरसा"],
   "{surname}’s Family": ["{surname} ਪਰਿਵਾਰ", "{surname} परिवार"],
   "{surname}’ Family": ["{surname} ਪਰਿਵਾਰ", "{surname} परिवार"],
   "All families": ["ਸਾਰੇ ਪਰਿਵਾਰ", "सभी परिवार"],
@@ -450,4 +450,60 @@ export const words = {
   "You can’t edit this marriage.": ["ਤੁਸੀਂ ਇਸ ਵਿਆਹ ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਬਦਲ ਸਕਦੇ।", "आप इस विवाह की जानकारी नहीं बदल सकते।"],
   "You can’t edit this person.": ["ਤੁਸੀਂ ਇਸ ਵਿਅਕਤੀ ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਬਦਲ ਸਕਦੇ।", "आप इस व्यक्ति की जानकारी नहीं बदल सकते।"],
   "You can’t edit {name}.": ["ਤੁਸੀਂ {name} ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਬਦਲ ਸਕਦੇ।", "आप {name} की जानकारी नहीं बदल सकते।"],
+  // How two people are related
+  "How are we related?": ["ਸਾਡਾ ਕੀ ਰਿਸ਼ਤਾ ਹੈ?", "हमारा क्या रिश्ता है?"],
+  "Choose the other person": ["ਦੂਜਾ ਵਿਅਕਤੀ ਚੁਣੋ", "दूसरा व्यक्ति चुनें"],
+  "Joined through the families below": ["ਹੇਠਾਂ ਦਿੱਤੇ ਪਰਿਵਾਰਾਂ ਰਾਹੀਂ ਜੁੜੇ ਹੋਏ", "नीचे दिए परिवारों से जुड़े हुए"],
+  "Nothing joins these two yet. Adding more relatives may show how.": ["ਇਨ੍ਹਾਂ ਦੋਹਾਂ ਵਿਚਕਾਰ ਅਜੇ ਕੋਈ ਰਿਸ਼ਤਾ ਨਹੀਂ ਦਿਸਦਾ। ਹੋਰ ਰਿਸ਼ਤੇਦਾਰ ਜੋੜਨ ਨਾਲ ਪਤਾ ਲੱਗ ਸਕਦਾ ਹੈ।", "इन दोनों के बीच अभी कोई रिश्ता नहीं दिखता। और रिश्तेदार जोड़ने से पता चल सकता है।"],
+
+  // Help us remember
+  "Yes, add it": ["ਹਾਂ, ਜੋੜੋ", "हाँ, जोड़ें"],
+  "Another question": ["ਹੋਰ ਸਵਾਲ", "दूसरा सवाल"],
+  "Do you know where {name} was born?": ["ਕੀ ਤੁਹਾਨੂੰ ਪਤਾ ਹੈ {name} ਦਾ ਜਨਮ ਕਿੱਥੇ ਹੋਇਆ ਸੀ?", "क्या आपको पता है {name} का जन्म कहाँ हुआ था?"],
+  "Do you know which year {name} was born?": ["ਕੀ ਤੁਹਾਨੂੰ ਪਤਾ ਹੈ {name} ਦਾ ਜਨਮ ਕਿਸ ਸਾਲ ਹੋਇਆ ਸੀ?", "क्या आपको पता है {name} का जन्म किस साल हुआ था?"],
+  "Where does {name} live now?": ["{name} ਹੁਣ ਕਿੱਥੇ ਰਹਿੰਦੇ ਹਨ?", "{name} अब कहाँ रहते हैं?"],
+  "Do you have a photo of {name}?": ["ਕੀ ਤੁਹਾਡੇ ਕੋਲ {name} ਦੀ ਕੋਈ ਫੋਟੋ ਹੈ?", "क्या आपके पास {name} की कोई फ़ोटो है?"],
+  "Do you have a photo of {name} when young?": ["ਕੀ ਤੁਹਾਡੇ ਕੋਲ {name} ਦੀ ਛੋਟੀ ਉਮਰ ਦੀ ਕੋਈ ਫੋਟੋ ਹੈ?", "क्या आपके पास {name} की छोटी उम्र की कोई फ़ोटो है?"],
+  "What does everyone call {name} at home?": ["ਘਰ ਵਿੱਚ {name} ਨੂੰ ਸਾਰੇ ਕੀ ਕਹਿ ਕੇ ਬੁਲਾਉਂਦੇ ਹਨ?", "घर में सब {name} को क्या कहकर बुलाते हैं?"],
+  "What did everyone call {name} at home?": ["ਘਰ ਵਿੱਚ {name} ਨੂੰ ਸਾਰੇ ਕੀ ਕਹਿ ਕੇ ਬੁਲਾਉਂਦੇ ਸਨ?", "घर में सब {name} को क्या कहकर बुलाते थे?"],
+  "Is there a story about {name} the family loves to tell?": ["ਕੀ {name} ਬਾਰੇ ਕੋਈ ਕਹਾਣੀ ਹੈ ਜੋ ਪਰਿਵਾਰ ਵਿੱਚ ਸਾਰੇ ਸੁਣਾਉਂਦੇ ਹਨ?", "क्या {name} की कोई कहानी है जो परिवार में सब सुनाते हैं?"],
+  "Which year did {name} and {other} marry?": ["{name} ਅਤੇ {other} ਦਾ ਵਿਆਹ ਕਿਸ ਸਾਲ ਹੋਇਆ ਸੀ?", "{name} और {other} का विवाह किस साल हुआ था?"],
+  "What should the family always remember about {name}?": ["ਪਰਿਵਾਰ ਨੂੰ {name} ਬਾਰੇ ਹਮੇਸ਼ਾ ਕੀ ਯਾਦ ਰੱਖਣਾ ਚਾਹੀਦਾ ਹੈ?", "परिवार को {name} के बारे में हमेशा क्या याद रखना चाहिए?"],
+  "Do you know who the parents of {name} were?": ["ਕੀ ਤੁਹਾਨੂੰ ਪਤਾ ਹੈ {name} ਦੇ ਮਾਤਾ-ਪਿਤਾ ਕੌਣ ਸਨ?", "क्या आपको पता है {name} के माता-पिता कौन थे?"],
+
+  // Then and now
+  "Then and now": ["ਉਦੋਂ ਅਤੇ ਹੁਣ", "तब और अब"],
+  "Then": ["ਉਦੋਂ", "तब"],
+  "Now": ["ਹੁਣ", "अब"],
+  "Later": ["ਬਾਅਦ ਵਿੱਚ", "बाद में"],
+  "{name} when young": ["{name}, ਛੋਟੀ ਉਮਰ ਵਿੱਚ", "{name}, छोटी उम्र में"],
+  "Change the young photo": ["ਛੋਟੀ ਉਮਰ ਦੀ ਫੋਟੋ ਬਦਲੋ", "छोटी उम्र की फ़ोटो बदलें"],
+  "Add a young photo, to see then and now": ["ਉਦੋਂ ਅਤੇ ਹੁਣ ਦੇਖਣ ਲਈ ਛੋਟੀ ਉਮਰ ਦੀ ਫੋਟੋ ਜੋੜੋ", "तब और अब देखने के लिए छोटी उम्र की फ़ोटो जोड़ें"],
+  "Don’t show then and now": ["ਉਦੋਂ ਅਤੇ ਹੁਣ ਨਾ ਦਿਖਾਓ", "तब और अब न दिखाएँ"],
+
+  // Play our story
+  "Play our story": ["ਸਾਡੀ ਕਹਾਣੀ ਚਲਾਓ", "हमारी कहानी चलाएँ"],
+  "Play": ["ਚਲਾਓ", "चलाएँ"],
+  "Pause": ["ਰੋਕੋ", "रोकें"],
+  "{names} marry": ["{names} ਦਾ ਵਿਆਹ", "{names} का विवाह"],
+  "{names} is born": ["{names} ਦਾ ਜਨਮ", "{names} का जन्म"],
+  "{names} are born": ["{names} ਦਾ ਜਨਮ", "{names} का जन्म"],
+
+  // Printing
+  "Print the tree": ["ਰੁੱਖ ਛਾਪੋ", "वृक्ष छापें"],
+  "Paper": ["ਕਾਗਜ਼", "काग़ज़"],
+  "Direction": ["ਦਿਸ਼ਾ", "दिशा"],
+  "Sideways": ["ਲੇਟਵਾਂ", "आड़ा"],
+  "Upright": ["ਖੜ੍ਹਵਾਂ", "खड़ा"],
+  "Sheets side by side": ["ਨਾਲ-ਨਾਲ ਕਿੰਨੇ ਕਾਗਜ਼", "साथ-साथ कितने काग़ज़"],
+  "Everything on one sheet": ["ਸਭ ਕੁਝ ਇੱਕੋ ਕਾਗਜ਼ ਉੱਤੇ", "सब कुछ एक ही काग़ज़ पर"],
+  "{n} sheets in all. Trim the white borders and join them into a poster.": ["ਕੁੱਲ {n} ਕਾਗਜ਼। ਚਿੱਟੇ ਕਿਨਾਰੇ ਕੱਟ ਕੇ ਇਨ੍ਹਾਂ ਨੂੰ ਜੋੜੋ ਅਤੇ ਪੋਸਟਰ ਬਣਾਓ।", "कुल {n} काग़ज़। सफ़ेद किनारे काटकर इन्हें जोड़ें और पोस्टर बनाएँ।"],
+  "The names will be very small. Choose A3 or more sheets, or fold a few branches.": ["ਨਾਮ ਬਹੁਤ ਛੋਟੇ ਆਉਣਗੇ। A3 ਜਾਂ ਵੱਧ ਕਾਗਜ਼ ਚੁਣੋ, ਜਾਂ ਕੁਝ ਸ਼ਾਖਾਵਾਂ ਸਮੇਟੋ।", "नाम बहुत छोटे आएँगे। A3 या ज़्यादा काग़ज़ चुनें, या कुछ शाखाएँ समेटें।"],
+  "Show": ["ਦਿਖਾਓ", "दिखाएँ"],
+  "Years": ["ਸਾਲ", "साल"],
+  "Landscape": ["ਨਜ਼ਾਰਾ", "नज़ारा"],
+  "Press a round button on the tree to fold a branch away, or to open it again.": ["ਕਿਸੇ ਸ਼ਾਖਾ ਨੂੰ ਸਮੇਟਣ ਜਾਂ ਖੋਲ੍ਹਣ ਲਈ ਰੁੱਖ ਉੱਤੇ ਗੋਲ ਬਟਨ ਦਬਾਓ।", "किसी शाखा को समेटने या खोलने के लिए वृक्ष पर गोल बटन दबाएँ।"],
+  "Print or save as PDF": ["ਛਾਪੋ ਜਾਂ PDF ਸੰਭਾਲੋ", "छापें या PDF सहेजें"],
+  "For a PDF, choose “Save as PDF” as the printer in the next window.": ["PDF ਲਈ ਅਗਲੀ ਵਿੰਡੋ ਵਿੱਚ ਪ੍ਰਿੰਟਰ ਵਜੋਂ “Save as PDF” ਚੁਣੋ।", "PDF के लिए अगली विंडो में प्रिंटर की जगह “Save as PDF” चुनें।"],
+  "Row {row}, sheet {n}": ["ਕਤਾਰ {row}, ਕਾਗਜ਼ {n}", "पंक्ति {row}, काग़ज़ {n}"],
 } as const satisfies Record<string, readonly [pa: string, hi: string]>;

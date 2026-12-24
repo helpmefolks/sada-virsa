@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { signOut } from "@/app/actions";
 import { LanguageSwitch, useT } from "@/components/language";
+import { Logo } from "@/components/logo";
 import { yearOf } from "@/lib/dates";
 import { chart, FACES, type Island } from "@/lib/chart";
 import { island } from "@/lib/draw-land";
@@ -12,6 +13,7 @@ import { listOf } from "@/lib/language";
 import { familyName, type Graph, nameOf } from "@/lib/world";
 import { Finder } from "./finder";
 import { Frame } from "./frame";
+import { Pin } from "./pin";
 import { dragging, isPhone, tween } from "./motion";
 import { go, plain } from "./shell";
 
@@ -124,7 +126,7 @@ export function Sea({ graph, admin, own, familyId, phase, done }: Props) {
         </main>
       </div>
       <header>
-        <h1>{t("All families")}</h1>
+        <h1><Logo /><small>{t("All families")}</small></h1>
         <div className="corner">
           <Menu admin={admin} />
           <Finder graph={graph} />
@@ -148,14 +150,22 @@ function Isle({ isle, flip, here, own, lit, point }: IsleProps) {
       data-id={family.id}
       className={`isle${small ? " small" : ""}${own ? " own" : ""}${lit}`}
       style={{ left: x, top: y, width: size, "--deep": landscapes[family.landscape].deep, "--fit": `${Math.max(14, Math.min(27, (size * 1.45) / familyName(family, t).length))}px` } as React.CSSProperties}
-      aria-label={[`${familyName(family, t)}, ${count}`, own && t("Your family"), here && t("You are here")].filter(Boolean).join(". ")}
+      aria-label={[`${familyName(family, t)}, ${count}`, family.from && t("They come from {place}.", { place: family.from.name }).replace(/[.।]$/, ""), own && t("Your family"), here && t("You are here")].filter(Boolean).join(". ")}
       onClick={(e) => plain(e) && go(href)}
       {...point}
     >
       <span className="land-mass" dangerouslySetInnerHTML={{ __html: island(family.landscape, flip) }} />
       {own && <em>{t("Your family")}</em>}
       <b>{familyName(family, t)}</b>
-      <small>{count}</small>
+      <small>
+        {count}
+        {family.from && (
+          <span className="from">
+            <Pin />
+            <span>{family.from.name}</span>
+          </span>
+        )}
+      </small>
     </a>
   );
 }

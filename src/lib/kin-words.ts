@@ -79,7 +79,7 @@ function word(up: Person[], down: Person[]): Word {
 }
 
 // The shortest way up from someone to an ancestor, starting with themselves
-function climb(graph: Graph, from: string, to: string): Person[] {
+export function climb(graph: Graph, from: string, to: string): Person[] {
   let ways = [[graph.person(from)!]];
   for (;;) {
     const found = ways.find((w) => w.at(-1)!.id === to);
@@ -91,19 +91,22 @@ function climb(graph: Graph, from: string, to: string): Person[] {
 const wordFor = (graph: Graph, you: string, id: string, shared: string) => word(climb(graph, you, shared), climb(graph, id, shared));
 const at = (lang: "pa" | "hi") => (lang === "pa" ? 0 : 1);
 
-export function yourKin(graph: Graph, you: string, id: string, shared: string, lang: "pa" | "hi") {
+// "Your", or "Asha’s" when the words are about someone else
+const belongs = (whose: string | undefined, form: Form, l: 0 | 1) => (whose ? `${whose} ${joins[form][l]}` : yours[form][l]);
+
+export function yourKin(graph: Graph, you: string, id: string, shared: string, lang: "pa" | "hi", whose?: string) {
   const w = wordFor(graph, you, id, shared);
-  return `${yours[w.your ?? w.form][at(lang)]} ${w.say[at(lang)]}`;
+  return `${belongs(whose, w.your ?? w.form, at(lang))} ${w.say[at(lang)]}`;
 }
 
 const spouse = (p: Person | undefined) => by(p, husband, wife, partner);
-export const yourSpouse = (p: Person | undefined, lang: "pa" | "hi") => `${yours[spouse(p).form][at(lang)]} ${spouse(p).say[at(lang)]}`;
+export const yourSpouse = (p: Person | undefined, lang: "pa" | "hi", whose?: string) => `${belongs(whose, spouse(p).form, at(lang))} ${spouse(p).say[at(lang)]}`;
 
 // Someone married to a relative of yours: चाची, or "the wife of" when there is no word for it
-export function spouseOfKin(graph: Graph, you: string, relativeId: string, name: string, p: Person | undefined, shared: string, lang: "pa" | "hi") {
+export function spouseOfKin(graph: Graph, you: string, relativeId: string, name: string, p: Person | undefined, shared: string, lang: "pa" | "hi", whose?: string) {
   const l = at(lang);
   const w = wordFor(graph, you, relativeId, shared);
-  if (w.wed && (w.wed.form === "her") === isHer(p)) return `${yours[w.wed.form][l]} ${w.wed.say[l]}`;
+  if (w.wed && (w.wed.form === "her") === isHer(p)) return `${belongs(whose, w.wed.form, l)} ${w.wed.say[l]}`;
   const s = spouse(p);
-  return `${yours[w.your ?? (w.form === "young" ? "elder" : w.form)][l]} ${bent(w, l)} ${name} ${joins[s.form][l]} ${s.say[l]}`;
+  return `${belongs(whose, w.your ?? (w.form === "young" ? "elder" : w.form), l)} ${bent(w, l)} ${name} ${joins[s.form][l]} ${s.say[l]}`;
 }

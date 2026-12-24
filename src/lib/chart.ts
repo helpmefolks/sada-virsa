@@ -60,9 +60,10 @@ function seatAll(graph: Graph, screen: number, height: number, own: string | nul
     const people = count.get(family.id) ?? 0;
     const small = people <= 2 && big > 0;
     const size = small ? (phone ? 66 : 96) : full * (0.82 + (0.18 * people) / most);
-    // Room for the land, with its name ("’s Family" is 9 letters) and count below, and "Your family" above
+    // Room for the land, with its name ("’s Family" is 9 letters) count and place below, and "Your family" above
     const name = (family.surname.length + 9) * (small ? 4.4 : 0) + 6;
-    isles.set(family.id, { family, people, small, size, x: 0, y: 0, w: Math.max(size / 2, name), h: size * 0.36 + (small ? 22 : 14) + (family.id === own ? 24 : 0) });
+    const from = family.from ? Math.min(66, family.from.name.length * 3.6 + 14) : 0;
+    isles.set(family.id, { family, people, small, size, x: 0, y: 0, w: Math.max(size / 2, name, from), h: size * 0.36 + (small ? (phone ? 30 : 36) : phone ? 15 : 19) + (from && 16) + (family.id === own ? 24 : 0) });
   }
   const seat = (id: string) => isles.get(id)!;
   const faces = (r: { marriages: Marriage[] }): Omit<Box, keyof Point> => {

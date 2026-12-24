@@ -11,7 +11,7 @@ const display = Yatra_One({ subsets: ["latin"], weight: "400", variable: "--font
 const bodyPa = Mukta_Mahee({ subsets: ["gurmukhi"], weight: ["400", "500", "600", "700"], variable: "--font-body-pa", preload: false });
 const displayPa = Baloo_Paaji_2({ subsets: ["gurmukhi"], weight: "600", variable: "--font-display-pa", preload: false });
 
-export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("Family tree"), robots: { index: false, follow: false } });
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("Sada Virsa"), robots: { index: false, follow: false } });
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const { lang } = await getT();

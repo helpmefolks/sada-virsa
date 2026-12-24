@@ -79,6 +79,8 @@ export const load = cache(async () => {
       livesIn: p.lifeStatus === "living" ? placeOf(homes.get(p.id) ?? null) : null,
       photo: smallOf.get(p.profilePhotoId ?? "") ?? null,
       photoId: smallOf.has(p.profilePhotoId ?? "") ? p.profilePhotoId : null,
+      // Only while they are still marked as being in it
+      youngId: smallOf.has(p.youngPhotoId ?? "") && inPhotos.some((t) => t.mediaId === p.youngPhotoId && t.personId === p.id) ? p.youngPhotoId : null,
     })),
     marriages: marriages.flatMap(({ date, precision, placeId, b, ...m }) =>
       b && here.has(m.a) && here.has(b) ? [{ ...m, b, date: loose(date, precision), place: placeOf(placeId) }] : [],

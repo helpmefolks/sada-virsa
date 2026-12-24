@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Logo } from "@/components/logo";
 import { Sheet } from "@/components/sheet";
 import { getUser } from "@/lib/access";
 import { getT } from "@/lib/server-language";
@@ -9,7 +10,7 @@ export default async function Login() {
   const t = await getT();
   return (
     <Sheet>
-      <h1>{t("Family tree")}</h1>
+      <h1><Logo /></h1>
       <LoginForm />
       <p className="quiet">{t("Forgot your password? Ask the person who gave you this account to reset it.")}</p>
     </Sheet>

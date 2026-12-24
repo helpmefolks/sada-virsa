@@ -35,7 +35,7 @@ async function* pieces({ tables, photoKeys }: Awaited<ReturnType<typeof loadEver
   }
 
   const note = [
-    `Family tree, saved on ${new Date().toISOString().slice(0, 10)}`,
+    `Sada Virsa, saved on ${new Date().toISOString().slice(0, 10)}`,
     "",
     ...Object.entries(tables).map(([name, { rows }]) => `${name}.csv: ${rows.length}`),
     `photos: ${photoKeys.length - missing.length} of ${photoKeys.length}`,
@@ -64,7 +64,7 @@ export async function GET() {
   return new Response(body, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="family-tree-${new Date().toISOString().slice(0, 10)}.zip"`,
+      "Content-Disposition": `attachment; filename="sada-virsa-${new Date().toISOString().slice(0, 10)}.zip"`,
       "Cache-Control": "no-store",
     },
   });

@@ -47,7 +47,7 @@ export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {
   <path fill="${mid}" d="${ridge(h * .73, seed + 2, l.amp * k, 0, w + 26, h)}"/>${put(l.kit[2], w * .77, crest(w * .77, h * .73, seed + 2, l.amp * k) + 3, k * .72, blend(l.near, l.deep, .42))}<path fill="${l.near}" d="${ridge(h * .88, seed + 5, l.amp * k, 0, w + 26, h)}"/></svg>`;
 }
 // The full landscape behind a tree. rows: [{ y, busy: [[x0, x1]...] }], one per generation
-export function landscape(f: Landscape, cx: number, rows: { y: number; busy: number[][]; line?: string }[], x0: number, x1: number) {
+export function landscape(f: Landscape, cx: number, rows: { y: number; busy: number[][]; line?: string; later?: boolean }[], x0: number, x1: number) {
   const l = LAND[f], rnd = chance(f.length * 7 + f.charCodeAt(0)), X0 = x0 - 2600, X1 = x1 + 2600, n = Math.max(3, rows.length - 1), top = rows[0].y;
   let s = `<circle cx="${cx + 390}" cy="${top - 190}" r="120" fill="${l.sun}" filter="url(#glow)" opacity=".8"/><circle cx="${cx + 390}" cy="${top - 190}" r="56" fill="${l.sun}"/>`;
   if (l.peaks) s += peaks(cx, top + 40, 1.25, blend(l.sky[1], l.near, .42), '#ffffff');
@@ -71,7 +71,7 @@ export function landscape(f: Landscape, cx: number, rows: { y: number; busy: num
       if (at !== null) {
         let d = ''; for (let x = at; x <= at + len + 60; x += 20) d += `${d ? 'L' : 'M'}${x.toFixed(0)} ${(crest(x, r.y, i + 1, l.amp) + 32).toFixed(1)}`;
         const id = `hill-${f}-${i}-${at.toFixed(0)}-${r.y.toFixed(0)}`;
-        s += `<path id="${id}" d="${d}" fill="none"/><text class="hill" fill="${l.deep}"><textPath href="#${id}">${line.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</textPath></text>`;
+        s += `<path id="${id}" d="${d}" fill="none"/><text class="hill${r.later ? " later" : ""}" fill="${l.deep}"><textPath href="#${id}">${line.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</textPath></text>`;
         busy.push([at - 20, at + len + 20]);
       }
     }

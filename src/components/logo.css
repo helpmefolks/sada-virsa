@@ -1,0 +1,10 @@
+.logo { display: inline-grid; line-height: 1.25; white-space: nowrap; }
+.logo > span { grid-area: 1 / 1; animation: turn-name 11s infinite; }
+.logo > span + span { opacity: 0; animation-delay: -5.5s; }
+@keyframes turn-name {
+  0%, 44% { opacity: 1; transform: none; }
+  50% { opacity: 0; transform: translateY(-.28em); }
+  50.1%, 94% { opacity: 0; transform: translateY(.28em); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .logo > span { animation: none; } }

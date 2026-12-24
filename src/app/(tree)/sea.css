@@ -8,7 +8,8 @@
 .ocean > header::before { content: ""; position: absolute; inset: 0 14px 0 0; background: linear-gradient(#cbe8ea 45%, #cbe8ea00); }
 .ocean > header > .corner { pointer-events: auto; }
 .ocean[inert] > header { opacity: 0; transition: opacity .3s; }
-.ocean h1 { position: absolute; left: 34px; top: 22px; margin: 0; font-size: 44px; color: var(--ink); }
+.ocean h1 { position: absolute; left: 34px; top: 22px; margin: 0; font-size: 46px; line-height: 1; color: var(--deep); }
+.ocean h1 small { display: block; margin-top: -4px; padding-left: 3px; font: 600 17px/1.2 var(--font-body), var(--font-body-pa), serif; color: var(--ink); }
 .routes { position: absolute; left: 0; top: 0; fill: none; }
 .waves { stroke: #fff; stroke-opacity: .55; stroke-width: 2; stroke-linecap: round; }
 .route { stroke: #2c5a6c; stroke-opacity: .62; stroke-width: 3; stroke-dasharray: .1 9; stroke-linecap: round; transition: stroke-width .3s, opacity .3s; }
@@ -22,6 +23,10 @@
 .isle small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 500; line-height: 1.1; color: var(--ink); text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
 .small b { bottom: auto; top: calc(100% + 3px); font-size: 17px; text-shadow: 0 0 4px #b2dade, 0 0 4px #b2dade, 0 0 8px #b2dade; }
 .small small { top: calc(100% + 22px); font-size: 13.5px; }
+/* Where the family comes from */
+.from { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; font-size: .87em; opacity: .8; }
+.from svg { flex: none; width: 8px; height: 11px; margin-top: -3px; fill: currentColor; fill-rule: evenodd; }
+.from span { max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
 /* A little mist, so a route does not run through the words */
 .isle small, .small b { padding: 0 9px; background: radial-gradient(closest-side, #b5dce0 55%, transparent); }
 .isle:hover { z-index: 1; }
@@ -54,7 +59,7 @@
 
 @media (max-width: 760px) {
   .ocean > header { height: 122px; }
-  .ocean h1 { left: 16px; font-size: 31px; }
+  .ocean h1 { left: 16px; font-size: 33px; }
   .isle small { font-size: 13px; }
   .small b { font-size: 14px; }
   .small small { top: calc(100% + 18px); font-size: 12px; }

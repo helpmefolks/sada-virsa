@@ -121,6 +121,8 @@ export async function addPhoto(about: About, form: FormData) {
       await db.transaction(async (tx) => {
         const [made] = await tx.insert(media).values({ familyId, type: "photo", fileKey, createdBy: rights.user.id }).returning({ id: media.id });
         await savePhotoDetails(tx, rights, made.id, form);
+        const young = chosen(rights, form, "young").filter(rights.editPerson);
+        if (young.length) await tx.update(person).set({ youngPhotoId: made.id }).where(inArray(person.id, young));
       });
     } catch (e) {
       await dropPhoto(fileKey).catch(() => {});
@@ -155,11 +157,20 @@ export async function deletePhoto(id: string) {
 
 // A photo they are already in, or none to go back to the drawn face. The photo itself stays.
 export async function setProfilePhoto(personId: string, photoId: string | null) {
+  return choosePhoto(personId, photoId, "profilePhotoId");
+}
+
+// The one from when they were young, for then and now
+export async function setYoungPhoto(personId: string, photoId: string | null) {
+  return choosePhoto(personId, photoId, "youngPhotoId");
+}
+
+function choosePhoto(personId: string, photoId: string | null, which: "profilePhotoId" | "youngPhotoId") {
   return attempt(async () => {
     const { editPerson, world } = await requireRights();
     if (!editPerson(personId)) throw new Refused("You can’t edit this person.");
     if (photoId !== null && !world.photos.some((p) => p.id === photoId && p.people.includes(personId))) throw new Refused("Choose a photo they are in.");
-    await db.update(person).set({ profilePhotoId: photoId }).where(eq(person.id, personId));
+    await db.update(person).set({ [which]: photoId }).where(eq(person.id, personId));
     refresh();
   });
 }
