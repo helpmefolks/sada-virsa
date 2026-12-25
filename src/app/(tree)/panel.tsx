@@ -94,6 +94,8 @@ export function Panel(props: Props) {
   const parts = { ...props, land, setMode, answer, addPhotos, hrefOf: (id: string) => props.hrefOf(id) + more, wedding: (id: string) => `/family/${familyId}?marriage=${id}${more}` };
   const memory = !["read", "edit", "add", "face", "young", "kin", "owners"].includes(mode);
   const style = { "--deep": landscapes[land].deep } as React.CSSProperties;
+  // The strip with Back and Close is clear over the land, and paper over the words
+  const scrolled = (e: React.UIEvent<HTMLElement>) => e.target === e.currentTarget && e.currentTarget.toggleAttribute("data-low", e.currentTarget.scrollTop > 60);
   const inside = (
     <>
       <div className="bar">
@@ -138,11 +140,12 @@ export function Panel(props: Props) {
       {target.kind === "family" && !memory && <FamilyPanel {...parts} family={target.family} mode={mode} />}
     </>
   );
-  if (!full) return <aside ref={box} className="panel" aria-label={t("Details")} style={style}>{inside}</aside>;
+  if (!full) return <aside ref={box} className="panel" onScroll={scrolled} aria-label={t("Details")} style={style}>{inside}</aside>;
   return (
     <dialog
       ref={box as React.RefObject<HTMLDialogElement>}
       className="panel full"
+      onScroll={scrolled}
       aria-label={t("Details")}
       style={style}
       onCancel={(e) => {
@@ -197,7 +200,7 @@ function Back({ setMode }: { setMode: (m: Mode) => void }) {
 }
 
 const Scene = ({ land, full }: { land: Landscape; full: boolean }) => (
-  <div className="scene-strip" dangerouslySetInnerHTML={{ __html: full ? vignette(land, 1080, 190, 3) : vignette(land, 460, 150, 3) }} />
+  <div className="scene-strip" dangerouslySetInnerHTML={{ __html: full ? vignette(land, 1080, 248, 3) : vignette(land, 460, 208, 3) }} />
 );
 
 const some = (t: T, n: number, one: Key, many: Key) => (n ? [t(n === 1 ? one : many, { n })] : []);

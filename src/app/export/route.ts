@@ -1,5 +1,6 @@
 // One ZIP file to keep. For the admin everything, enough to build the site again. For everyone else the families they can see.
 import { requireRights, requireUser } from "@/lib/access";
+import { noteAccess } from "@/lib/access-log";
 import { readPhoto, smallKey } from "@/lib/files";
 import { keepsake } from "@/lib/keepsake";
 import { loadEverything } from "@/lib/load";
@@ -95,6 +96,7 @@ async function theirs(): Promise<Contents> {
 
 export async function GET() {
   const user = await requireUser();
+  await noteAccess({ by: user.id, did: "downloaded", about: user.role === "admin" ? "everything" : undefined });
   const parts = pieces(await (user.role === "admin" ? everything() : theirs()));
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {

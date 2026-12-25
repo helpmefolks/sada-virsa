@@ -2,12 +2,11 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
 import { marriage, person } from "@/db/schema";
 import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { readDate } from "@/lib/dates";
-import { choice, chosenFamily, keepInTrees, removeMarriages, saveMoment, savePlace, text, together } from "@/lib/save";
+import { choice, chosenFamily, keepInTrees, removeMarriages, saveMoment, savePlace, saving, text, together } from "@/lib/save";
 import { nameOf } from "@/lib/world";
 
 async function allowed(marriageId: string) {
@@ -25,7 +24,7 @@ export async function updateMarriage(marriageId: string, form: FormData) {
     // A birth family that was not known when they married
     const found = [a, b].filter((id) => !graph.person(id)!.homeFamilyId && text(form, `family-${id}`));
     for (const id of found) if (!rights.editPerson(id)) throw new Refused("You can’t edit {name}.", { name: nameOf(graph.person(id)!) });
-    await db.transaction(async (tx) => {
+    await saving(user.id, async (tx) => {
       const status = choice(form, "status", ["current", "divorced", "unknown"]) ?? undefined;
       const placeId = await savePlace(tx, rights, form, "place");
       await together([
@@ -40,9 +39,9 @@ export async function updateMarriage(marriageId: string, form: FormData) {
 
 export async function deleteMarriage(marriageId: string) {
   return attempt(async () => {
-    const { world } = await allowed(marriageId);
+    const { user, world } = await allowed(marriageId);
     keepInTrees(world, { ...world, marriages: world.marriages.filter((m) => m.id !== marriageId) });
-    await db.transaction((tx) => removeMarriages(tx, [marriageId]));
+    await saving(user.id, (tx) => removeMarriages(tx, [marriageId]));
     revalidatePath("/", "layout");
   });
 }

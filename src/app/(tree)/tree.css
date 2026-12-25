@@ -206,8 +206,11 @@
 .known label:hover img { box-shadow: 0 0 0 2.5px var(--deep); }
 .known input:checked + img { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--deep); }
 .known input:focus-visible + img { outline: 3px solid var(--ink); outline-offset: 6px; }
-.scene-strip { position: absolute; inset: 0 0 auto; height: 150px; }
-.scene-strip svg { display: block; width: 100%; height: 150px; }
+/* The land goes up behind Back and Close. Their strip turns to paper once the land is scrolled away. */
+.scene-strip { position: absolute; inset: -58px 0 auto; height: 208px; }
+.scene-strip svg { display: block; width: 100%; height: 208px; }
+.panel:has(.scene-strip) > .bar { background: none; transition: background-color .15s; }
+.panel[data-low]:has(.scene-strip) > .bar { background: var(--paper); }
 .panel .two { display: block; padding-top: 24px; text-align: center; }
 .pair { position: relative; display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 14px; }
 .pair .frame { width: 112px; height: 126px; margin: 0; }
@@ -272,7 +275,7 @@
 .full header > .frame, .full header .portrait .frame { width: 152px; height: 170px; }
 .full header > div:last-child { padding-top: 130px; }
 .full header h2 { font-size: 44px; }
-.full .scene-strip, .full .scene-strip svg { height: 190px; }
+.full .scene-strip, .full .scene-strip svg { height: 248px; }
 .full .two { padding-top: 70px; }
 .full .pair .frame { width: 136px; height: 152px; }
 .full .two h2 { font-size: 36px; }
@@ -289,7 +292,7 @@
 .ends .question { margin-top: 34px; }
 /* The family's own land */
 .full .homeland { align-items: flex-start; min-height: 220px; padding: 34px 48px 22px; }
-.full .homeland .scene-strip { height: 100%; overflow: hidden; }
+.full .homeland .scene-strip { height: calc(100% + 58px); overflow: hidden; }
 /* Wider than the window, which moves its big tree away from the name */
 .full .homeland .scene-strip svg { width: 122%; height: 100%; }
 .full .homeland > div:not(.scene-strip) { flex: none; position: relative; padding: 0; }
@@ -439,14 +442,14 @@
   .tree:has(> .panel:not(.full)) :is(.back, .title small, .title .pill, .zoom) { display: none; }
   .tree:has(> .panel:not(.full)) > .panel .back { display: grid; }
   .tree:has(> .panel:not(.full)) .title { left: 18px; }
-  .scene-strip, .scene-strip svg { height: 112px; }
+  .scene-strip, .scene-strip svg { height: 170px; }
   .panel > h2 { padding-top: 8px; }
   .panel.full { inset: 0; width: 100%; height: 100%; padding: 0 20px 40px; border-radius: 0; }
   .full header { margin: 0 -20px 18px; padding: 70px 20px 0; gap: 16px; }
   .full header > .frame, .full header .portrait .frame { width: 112px; height: 125px; }
   .full header > div:last-child { padding-top: 78px; }
   .full header h2, .full .two h2 { font-size: 30px; }
-  .full .scene-strip, .full .scene-strip svg { height: 140px; }
+  .full .scene-strip, .full .scene-strip svg { height: 198px; }
   .cols { grid-template-columns: minmax(0, 1fr); gap: 34px; }
   .lede { display: block; margin-bottom: 26px; font-size: 17.5px; }
   .lede .bio { font-size: 19px; }

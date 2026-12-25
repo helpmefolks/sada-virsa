@@ -2,29 +2,28 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
 import { familyOwner } from "@/db/schema";
 import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
-import { text } from "@/lib/save";
+import { saving, text } from "@/lib/save";
 
 // Any owner can bring in another. Only the admin can remove one, so nobody can lock someone out of their own family.
 export async function addOwner(familyId: string, form: FormData) {
   return attempt(async () => {
-    const { editFamily, accounts } = await requireRights();
+    const { user, editFamily, accounts } = await requireRights();
     if (!editFamily(familyId)) throw new Refused("You can’t change who looks after this family.");
     const account = accounts.find((a) => a.id === text(form, "account"));
     if (!account || account.off) throw new Refused("Choose an account that is turned on.");
-    await db.insert(familyOwner).values({ familyId, userId: account.id }).onConflictDoNothing();
+    await saving(user.id, async (tx) => tx.insert(familyOwner).values({ familyId, userId: account.id }).onConflictDoNothing());
     revalidatePath("/", "layout");
   });
 }
 
 export async function removeOwner(familyId: string, userId: string) {
   return attempt(async () => {
-    const { admin, graph } = await requireRights();
+    const { user, admin, graph } = await requireRights();
     if (!admin || !graph.family(familyId)) throw new Refused("Only the admin can remove an owner.");
-    await db.delete(familyOwner).where(and(eq(familyOwner.familyId, familyId), eq(familyOwner.userId, userId)));
+    await saving(user.id, async (tx) => tx.delete(familyOwner).where(and(eq(familyOwner.familyId, familyId), eq(familyOwner.userId, userId))));
     revalidatePath("/", "layout");
   });
 }

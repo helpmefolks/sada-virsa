@@ -33,7 +33,7 @@ const Face = ({ person, hrefOf }: { person: Person; hrefOf: HrefOf }) => {
 // The family's own land across the top of its window
 export const FamilyScene = ({ family, children }: { family: Family; children: React.ReactNode }) => (
   <header className="homeland">
-    <div className="scene-strip" dangerouslySetInnerHTML={{ __html: vignette(family.landscape, 1080, 260, 3) }} />
+    <div className="scene-strip" dangerouslySetInnerHTML={{ __html: vignette(family.landscape, 1080, 318, 3) }} />
     <div>{children}</div>
   </header>
 );

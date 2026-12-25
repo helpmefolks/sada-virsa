@@ -36,6 +36,13 @@
       "when": 1798090026550,
       "tag": "0004_punjab_lands",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798173969188,
+      "tag": "0005_change_log",
+      "breakpoints": true
     }
   ]
 }

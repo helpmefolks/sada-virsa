@@ -1,0 +1,31 @@
+.logs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 20px; padding: 5px; border-radius: 26px; background: #f3ecdc; }
+.logs a { display: grid; place-items: center; min-height: 48px; padding: 7px 10px 4px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; color: var(--deep); border-radius: 22px; }
+.logs a[aria-current] { color: #fff; background: var(--deep); }
+.seek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 18px; }
+.seek > label:first-child { grid-column: 1 / -1; }
+.seek + .choices { margin-bottom: 14px; }
+.nothing { margin: 26px 0; }
+.day h2 { margin: 30px 0 4px; font-size: 23px; }
+.day > ul { margin: 0; padding: 0; list-style: none; }
+.day > ul > li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 13px 0 11px; border-bottom: 1.5px solid var(--line); }
+.day b { display: block; line-height: 1.3; overflow-wrap: anywhere; }
+.day small { display: block; margin-top: 2px; line-height: 1.35; }
+.did { align-self: start; padding: 5px 4px 2px; font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; border-radius: 14px; }
+.added, .editing { color: #0f5f52; background: #e2f3ec; }
+.changed, .account { color: #6b4a00; background: #fbefcf; }
+.sign-in, .download { color: var(--deep); background: #f3ecdc; }
+.deleted, .erased { color: #8f1d17; background: #fbe9e7; }
+.day summary { width: fit-content; min-height: 34px; padding-top: 7px; font-size: 15px; font-weight: 600; color: var(--deep); cursor: pointer; }
+.day details ul { margin: 0; padding-left: 20px; font-size: 16px; }
+.day ~ .button { margin-top: 22px; }
+/* What it was, and what it is now */
+.day dl { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 4px 14px; margin: 7px 0 3px; font-size: 16px; line-height: 1.35; }
+.day dt { color: var(--quiet); }
+.day dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.day del { color: #7d6f60; }
+@media (max-width: 600px) {
+  /* The whole width for lists people type in */
+  .seek .field { grid-column: 1 / -1; }
+  .day > ul > li { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .did { justify-self: start; padding-inline: 13px; }
+}

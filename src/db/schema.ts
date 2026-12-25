@@ -7,6 +7,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -273,3 +274,43 @@ export const familyOwner = pgTable(
   },
   (t) => [primaryKey({ columns: [t.familyId, t.userId] }), index("family_owner_user_idx").on(t.userId)],
 );
+
+/* ---------- Logs, for the admin only ---------- */
+
+// Every save to the trees. The database writes these lines itself (note_change in drizzle/0005), so none can be missed.
+// Lines from before the log began were made from the dates on the rows, without old and new values.
+export const changeLog = pgTable(
+  "change_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).default(sql`clock_timestamp()`).notNull(),
+    // The same for everything saved in one go
+    savedAt: timestamp("saved_at", { withTimezone: true }).defaultNow().notNull(),
+    // Kept as text, so the line outlives the account
+    byId: text("by_id"),
+    byName: text("by_name"),
+    tableName: text("table_name").notNull(),
+    recordId: text("record_id").notNull(),
+    did: text("did", { enum: ["added", "changed", "deleted", "erased"] }).notNull(),
+    // The whole row, before and after
+    before: jsonb("before").$type<Record<string, unknown>>(),
+    after: jsonb("after").$type<Record<string, unknown>>(),
+  },
+  (t) => [index("change_log_record_idx").on(t.tableName, t.recordId)],
+);
+
+export const accessDid = ["signed-in", "created", "turned-off", "turned-on", "deleted", "password-changed", "password-reset", "linked", "unlinked", "owner-added", "owner-removed", "downloaded"] as const;
+
+// Sign-ins, accounts, who can edit, and downloads
+export const accessLog = pgTable("access_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).default(sql`clock_timestamp()`).notNull(),
+  byId: text("by_id"),
+  byName: text("by_name"),
+  did: text("did", { enum: accessDid }).notNull(),
+  // The account it was done to
+  whomId: text("whom_id"),
+  whomName: text("whom_name"),
+  // The family, the person they are, or what was downloaded
+  about: text("about"),
+});

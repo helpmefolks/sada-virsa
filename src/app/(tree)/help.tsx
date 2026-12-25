@@ -127,6 +127,12 @@ const admins: Guide[] = [
     ["Choose who they are in the tree, and press “{button}”.", { field: "This person in the tree", button: "Create account" }, { button: { word: "Create account" } }],
     ["Tell them their email and password yourself. The site sends nothing."],
   ] },
+  { id: "changes", icon: "event", title: "See what was added or changed", steps: [
+    press("Menu", { dock: "Menu" }),
+    press("What changed", { button: "What changed" }),
+    ["Search a name, or choose a family, who did it, or a time.", { field: "Search", typed: true }],
+    ["“{button}” shows who signed in, and what changed about accounts and who can edit.", { button: "Accounts and sign-ins" }, { button: { word: "Accounts and sign-ins" } }],
+  ] },
   { id: "reset", icon: "key", title: "When someone forgets their password", steps: [
     press("Menu", { dock: "Menu" }),
     press("Accounts", { button: "Accounts" }),

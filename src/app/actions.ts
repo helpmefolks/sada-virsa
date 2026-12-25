@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/access";
+import { noteAccess } from "@/lib/access-log";
 import { auth } from "@/lib/auth";
 import { getT } from "@/lib/server-language";
 
@@ -15,7 +16,7 @@ export async function signOut() {
 }
 
 export async function changePassword(_: Result, form: FormData): Promise<Result> {
-  await requireUser();
+  const me = await requireUser();
   const t = await getT();
   const currentPassword = String(form.get("current") ?? "");
   const newPassword = String(form.get("new") ?? "");
@@ -26,6 +27,7 @@ export async function changePassword(_: Result, form: FormData): Promise<Result>
       headers: await headers(),
       body: { currentPassword, newPassword, revokeOtherSessions: true },
     });
+    await noteAccess({ by: me.id, did: "password-changed", whom: me.id });
     return { done: true };
   } catch (e) {
     if (e instanceof APIError && e.body?.code === "INVALID_PASSWORD") return { error: t("Your current password is not right.") };

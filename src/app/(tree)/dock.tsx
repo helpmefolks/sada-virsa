@@ -59,6 +59,7 @@ function Menu({ admin, some }: { admin: boolean; some: boolean }) {
         <LanguageSwitch />
         {admin && <Link href="/family/new">{t("Add a family")}</Link>}
         {admin && <Link href="/accounts">{t("Accounts")}</Link>}
+        {admin && <Link href="/changes">{t("What changed")}</Link>}
         {(admin || some) && <a href="/export" download>{t(admin ? "Download all data" : "Download my families")}</a>}
         <Link href="/password">{t("Change password")}</Link>
         <form action={signOut}>

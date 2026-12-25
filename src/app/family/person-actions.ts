@@ -2,12 +2,11 @@
 
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
 import { event, marriage, media, parentChild, person, source } from "@/db/schema";
 import { requireRights } from "@/lib/access";
 import { attempt, Refused } from "@/lib/attempt";
 import { isBefore, readDate } from "@/lib/dates";
-import { addPerson, checkFamily, choice, chosenFamily, type Gender, keepInTrees, linkNewChild, linkParent, marry, removeMarriages, saveMoment, savePlace, text, together } from "@/lib/save";
+import { addPerson, checkFamily, choice, chosenFamily, type Gender, keepInTrees, linkNewChild, linkParent, marry, removeMarriages, saveMoment, savePlace, saving, text, together } from "@/lib/save";
 import { nameOf } from "@/lib/world";
 
 const relationships = ["father", "mother", "husband", "wife", "son", "daughter", "brother", "sister"] as const;
@@ -45,7 +44,7 @@ export async function addRelative(personId: string, form: FormData) {
       return valid.map((p) => p.id);
     };
 
-    await db.transaction(async (tx) => {
+    await saving(user.id, async (tx) => {
       if (relationship === "father" || relationship === "mother") {
         if (!from.homeFamilyId) throw new Refused("First choose the family {name} was born into, so their parents have a tree to stand in.", { name: nameOf(from) });
         if (parents.length >= 2) throw new Refused("{name} already has two parents.", { name: nameOf(from) });
@@ -100,7 +99,7 @@ export async function updatePerson(personId: string, form: FormData) {
 
     const lifeStatus = death || text(form, "death-place") ? "deceased" : (choice(form, "life", ["living", "deceased", "unknown"]) ?? before.lifeStatus);
 
-    await db.transaction(async (tx) => {
+    await saving(user.id, async (tx) => {
       const birthPlace = await savePlace(tx, rights, form, "birth-place");
       const deathPlace = await savePlace(tx, rights, form, "death-place");
       const homePlace = lifeStatus === "living" ? await savePlace(tx, rights, form, "home-place") : null;
@@ -134,12 +133,14 @@ export async function updatePerson(personId: string, form: FormData) {
 // For fixing a wrong parent. Both people stay.
 export async function unlinkParent(personId: string, parentId: string) {
   return attempt(async () => {
-    const { world } = await allowed(personId);
+    const { user, world } = await allowed(personId);
     keepInTrees(world, { ...world, links: world.links.filter((l) => l.childId !== personId || l.parentId !== parentId) });
-    await db
-      .update(parentChild)
-      .set({ deletedAt: new Date() })
-      .where(and(eq(parentChild.childId, personId), eq(parentChild.parentId, parentId), isNull(parentChild.deletedAt)));
+    await saving(user.id, async (tx) =>
+      tx
+        .update(parentChild)
+        .set({ deletedAt: new Date() })
+        .where(and(eq(parentChild.childId, personId), eq(parentChild.parentId, parentId), isNull(parentChild.deletedAt))),
+    );
     revalidatePath("/", "layout");
   });
 }
@@ -162,10 +163,10 @@ async function leaving(personId: string) {
 // Hides them. Their record stays in the database.
 export async function removePerson(personId: string) {
   return attempt(async () => {
-    const { marriages } = await leaving(personId);
+    const { user, marriages } = await leaving(personId);
     const gone = { deletedAt: new Date() };
     const links = or(eq(parentChild.childId, personId), eq(parentChild.parentId, personId));
-    await db.transaction((tx) =>
+    await saving(user.id, (tx) =>
       together([
         removeMarriages(tx, marriages),
         tx.update(event).set(gone).where(and(eq(event.personId, personId), isNull(event.deletedAt))),
@@ -181,10 +182,10 @@ export async function removePerson(personId: string) {
 export async function erasePerson(personId: string, form: FormData) {
   return attempt(async () => {
     if (!(await requireRights()).admin) throw new Refused("Only the admin can delete someone permanently.");
-    const { person: found } = await leaving(personId);
+    const { user, person: found } = await leaving(personId);
     const same = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
     if (same(text(form, "confirm")) !== same(nameOf(found))) throw new Refused("Type {name} to confirm.", { name: nameOf(found) });
-    await db.transaction(async (tx) => {
+    await saving(user.id, async (tx) => {
       const theirs = await tx.select({ id: marriage.id }).from(marriage).where(or(eq(marriage.partner1Id, personId), eq(marriage.partner2Id, personId)));
       const weddings = theirs.map((m) => m.id);
       const about = or(eq(event.personId, personId), inArray(event.marriageId, weddings));

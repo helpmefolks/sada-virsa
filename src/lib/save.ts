@@ -1,6 +1,6 @@
 // The writes shared by the family, person and marriage actions. Call them inside a transaction.
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import type { db } from "@/db";
+import { db } from "@/db";
 import { event, family, familyOwner, marriage, parentChild, person, place } from "@/db/schema";
 import type { Rights } from "./access";
 import { Refused } from "./attempt";
@@ -8,6 +8,13 @@ import type { LooseDate } from "./dates";
 import { leftOut, nameOf, placeParts, type World } from "./world";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// One save: all of it or none, with the database told who is saving, for the change log. Every write to the trees goes through here.
+export const saving = <T>(userId: string, work: (tx: Tx) => Promise<T>) =>
+  db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.user', ${userId}, true)`);
+    return work(tx);
+  });
 
 // Sends several questions or writes in one trip, in no certain order, so only those that don't depend on each other.
 // Waits for every one, so none can arrive after a rollback.
@@ -26,7 +33,7 @@ export function choice<T extends string>(form: FormData, name: string, allowed: 
 }
 
 // Name, and living or deceased: all that a new person needs
-export async function addPerson(tx: Tx | typeof db, userId: string, form: FormData, gender: Gender, homeFamilyId: string | null) {
+export async function addPerson(tx: Tx, userId: string, form: FormData, gender: Gender, homeFamilyId: string | null) {
   const birthName = text(form, "name");
   const lifeStatus = choice(form, "life", ["living", "deceased"]);
   if (!birthName) throw new Refused("Add a name.");
@@ -106,7 +113,7 @@ export async function marry(tx: Tx, userId: string, a: string, b: string) {
 }
 
 // A place chosen from the list comes with its id. A new one needs a village and a state.
-export async function savePlace(tx: Tx | typeof db, { user, admin, places }: Rights, form: FormData, field: string) {
+export async function savePlace(tx: Tx, { user, admin, places }: Rights, form: FormData, field: string) {
   const read = (key: string) => {
     const value = text(form, key).replace(/\s+/g, " ");
     if (value.length > 120) throw new Refused("That place name is too long.");

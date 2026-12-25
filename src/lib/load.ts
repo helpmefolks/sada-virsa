@@ -1,9 +1,9 @@
 // The one place that reads family data. Deleted rows are always left out.
-import { and, asc, eq, getTableColumns, getTableName, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, getTableName, isNull, notInArray, sql } from "drizzle-orm";
 import { alias, type PgTable } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, oneTrip } from "@/db";
-import { account as login, event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, source, story, storyPerson, user } from "@/db/schema";
+import { accessLog, account as login, changeLog, event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, source, story, storyPerson, user } from "@/db/schema";
 import type { LooseDate, Precision } from "./dates";
 import { photoLinks } from "./files";
 import { connect, type World } from "./world";
@@ -141,6 +141,8 @@ const WHOLE: [table: PgTable, later?: string[], secret?: string[]][] = [
   [storyPerson],
   [source],
   [familyOwner],
+  [changeLog],
+  [accessLog],
 ];
 
 // SQL that fills an empty database with exactly what this one holds, deleted rows too, since others may point at them. No passwords.
@@ -156,7 +158,7 @@ async function rebuildSql(tx: Pick<typeof db, "execute">) {
     first.push(`insert into ${name} select * from ${await read(["to_jsonb(t)", ...[...later, ...secret].map((c) => `'${c}'`)].join(" - "))};`);
     if (later.length) last.push(`update ${name} t set ${later.map((c) => `${c} = r.${c}`).join(", ")} from ${await read(`jsonb_build_object(${["id", ...later].map((c) => `'${c}', t.${c}`).join(", ")})`)} r where r.id = t.id;`);
   }
-  return ["begin;", ...first, ...last, "commit;", ""].join("\n");
+  return ["begin;", "set local app.quiet = 'on'; -- the logs come with it, so filling it is not logged again", ...first, ...last, "commit;", ""].join("\n");
 }
 
 // Every row that isn't deleted, as it is stored, with names beside the ids. For the admin's download.
@@ -229,3 +231,27 @@ export async function loadEverything() {
     { isolationLevel: "repeatable read", accessMode: "read only" }, // one moment in time, and it can't change anything
   );
 }
+
+// Every save ever made, with the names of what it was about, deleted rows too. For the admin's page of changes.
+export async function loadChanges() {
+  const [log, families, people, marriages, links, events, places, photos, inPhotos, stories, sources] = await oneTrip((ask) => Promise.all([
+    ask
+      .select({ at: changeLog.at, savedAt: changeLog.savedAt, byId: changeLog.byId, byName: changeLog.byName, table: changeLog.tableName, recordId: changeLog.recordId, did: changeLog.did, before: changeLog.before, after: changeLog.after })
+      .from(changeLog)
+      .orderBy(asc(changeLog.at)),
+    ask.select({ id: family.id, surname: family.surname, deleted: family.deletedAt }).from(family),
+    ask.select({ id: person.id, birthName: person.birthName, currentName: person.currentName, familyId: person.homeFamilyId }).from(person),
+    ask.select({ id: marriage.id, a: marriage.partner1Id, b: marriage.partner2Id, deleted: marriage.deletedAt }).from(marriage),
+    ask.select({ id: parentChild.id, a: parentChild.parentId, b: parentChild.childId }).from(parentChild),
+    ask.select({ id: event.id, type: event.type, title: event.title, personId: event.personId, marriageId: event.marriageId, familyId: event.familyId }).from(event),
+    ask.select({ id: place.id, name: place.name, district: place.district, state: place.state, country: place.country }).from(place),
+    ask.select({ id: media.id, caption: media.caption, familyId: media.familyId, deleted: media.deletedAt }).from(media),
+    ask.select().from(mediaPerson),
+    ask.select({ id: story.id, title: story.title, familyId: story.familyId, deleted: story.deletedAt }).from(story),
+    ask.select({ id: source.id, storyId: source.recordId }).from(source).where(eq(source.recordType, "story")),
+  ]));
+  return { log, families, people, marriages, links, events, places, photos, inPhotos, stories, sources };
+}
+
+// Sign-ins, accounts, who can edit, and downloads. For the admin only.
+export const loadAccessLog = () => db.select().from(accessLog).orderBy(desc(accessLog.at));
