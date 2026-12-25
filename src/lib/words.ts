@@ -599,4 +599,19 @@ export const words = {
   "When someone forgets their password": ["ਜਦੋਂ ਕੋਈ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਵੇ", "जब कोई पासवर्ड भूल जाए"],
   "Beside their name, press “{button}”.": ["ਉਨ੍ਹਾਂ ਦੇ ਨਾਮ ਕੋਲ “{button}” ਦਬਾਓ।", "उनके नाम के पास “{button}” दबाएँ।"],
   "Type a new password, save it, and tell it to them.": ["ਨਵਾਂ ਪਾਸਵਰਡ ਲਿਖੋ, ਸੰਭਾਲੋ, ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਦੱਸੋ।", "नया पासवर्ड लिखें, सहेजें, और उन्हें बताएँ।"],
+
+  // The download
+  "Download my families": ["ਮੇਰੇ ਪਰਿਵਾਰ ਡਾਊਨਲੋਡ ਕਰੋ", "मेरे परिवार डाउनलोड करें"],
+  "Keep a copy of the families and photos": ["ਪਰਿਵਾਰਾਂ ਅਤੇ ਫੋਟੋਆਂ ਦੀ ਕਾਪੀ ਰੱਖੋ", "परिवारों और फ़ोटो की कॉपी रखें"],
+  "A ZIP file is saved on your phone or computer. Open it to find the photos, and lists for Excel.": ["ਤੁਹਾਡੇ ਫੋਨ ਜਾਂ ਕੰਪਿਊਟਰ ਵਿੱਚ ਇੱਕ ZIP ਫਾਈਲ ਆ ਜਾਂਦੀ ਹੈ। ਉਸ ਨੂੰ ਖੋਲ੍ਹੋ, ਅੰਦਰ ਫੋਟੋਆਂ ਅਤੇ Excel ਲਈ ਸੂਚੀਆਂ ਹਨ।", "आपके फ़ोन या कंप्यूटर में एक ZIP फ़ाइल आ जाती है। उसे खोलें, अंदर फ़ोटो और Excel के लिए सूचियाँ हैं।"],
+  "Share it only with family.": ["ਇਹ ਸਿਰਫ਼ ਪਰਿਵਾਰ ਨਾਲ ਹੀ ਸਾਂਝੀ ਕਰੋ।", "इसे सिर्फ़ परिवार के साथ ही साझा करें।"],
+  "The photos are in a folder for each family. The other files are lists that open in Excel or Google Sheets.": ["ਫੋਟੋਆਂ ਹਰ ਪਰਿਵਾਰ ਦੇ ਆਪਣੇ ਫੋਲਡਰ ਵਿੱਚ ਹਨ। ਬਾਕੀ ਫਾਈਲਾਂ ਸੂਚੀਆਂ ਹਨ, ਜੋ Excel ਜਾਂ Google Sheets ਵਿੱਚ ਖੁੱਲ੍ਹਦੀਆਂ ਹਨ।", "फ़ोटो हर परिवार के अपने फ़ोल्डर में हैं। बाकी फ़ाइलें सूचियाँ हैं, जो Excel या Google Sheets में खुलती हैं।"],
+  "This has your relatives’ details, so share it only with family.": ["ਇਸ ਵਿੱਚ ਤੁਹਾਡੇ ਰਿਸ਼ਤੇਦਾਰਾਂ ਦੀ ਜਾਣਕਾਰੀ ਹੈ, ਇਸ ਲਈ ਇਹ ਸਿਰਫ਼ ਪਰਿਵਾਰ ਨਾਲ ਹੀ ਸਾਂਝੀ ਕਰੋ।", "इसमें आपके रिश्तेदारों की जानकारी है, इसलिए इसे सिर्फ़ परिवार के साथ ही साझा करें।"],
+  "These photos could not be saved. Download again to get them:": ["ਇਹ ਫੋਟੋਆਂ ਨਹੀਂ ਆ ਸਕੀਆਂ। ਇਨ੍ਹਾਂ ਲਈ ਦੁਬਾਰਾ ਡਾਊਨਲੋਡ ਕਰੋ:", "ये फ़ोटो नहीं आ सकीं। इनके लिए फिर से डाउनलोड करें:"],
+  "People": ["ਲੋਕ", "लोग"],
+  "Events": ["ਘਟਨਾਵਾਂ", "घटनाएँ"],
+  "Story": ["ਕਹਾਣੀ", "कहानी"],
+  "Who": ["ਕੌਣ", "कौन"],
+  "About it": ["ਇਸ ਬਾਰੇ", "इसके बारे में"],
+  "File": ["ਫਾਈਲ", "फ़ाइल"],
 } as const satisfies Record<string, readonly [pa: string, hi: string]>;

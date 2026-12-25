@@ -56,6 +56,14 @@ const everyone: Guide[] = [
   ] },
 ];
 
+// The admin's download has everything, and is called so
+const keep = (button: Key): Guide => ({ id: "download", icon: "download", title: "Keep a copy of the families and photos", steps: [
+  press("Menu", { dock: "Menu" }),
+  press(button, { button }),
+  ["A ZIP file is saved on your phone or computer. Open it to find the photos, and lists for Excel."],
+  ["Share it only with family."],
+] });
+
 const owners: Guide[] = [
   { id: "child", icon: "person", title: "Add a son or daughter", steps: [
     ["Press the picture of the father or mother.", { tree: "father" }],
@@ -131,7 +139,7 @@ const admins: Guide[] = [
 export function Help({ owner, admin, leave }: { owner: boolean; admin: boolean; leave: () => void }) {
   const t = useT();
   const id = useSearchParams().get("guide");
-  const groups: [Key, Guide[]][] = [["For everyone", everyone]];
+  const groups: [Key, Guide[]][] = [["For everyone", [...everyone, keep(admin ? "Download all data" : "Download my families")]]];
   if (owner || admin) groups.push(["Adding and changing", owners]);
   if (admin) groups.push(["Only for you", admins]);
   const all = groups.flatMap(([, list]) => list);

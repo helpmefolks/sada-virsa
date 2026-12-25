@@ -1,9 +1,9 @@
 // The one place that reads family data. Deleted rows are always left out.
-import { and, asc, eq, getTableColumns, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, getTableName, isNull, notInArray, sql } from "drizzle-orm";
 import { alias, type PgTable } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, oneTrip } from "@/db";
-import { event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, source, story, storyPerson, user } from "@/db/schema";
+import { account as login, event, family, familyOwner, marriage, media, mediaPerson, parentChild, person, place, source, story, storyPerson, user } from "@/db/schema";
 import type { LooseDate, Precision } from "./dates";
 import { photoLinks } from "./files";
 import { connect, type World } from "./world";
@@ -120,8 +120,44 @@ export const load = cache(async () => {
     places: places.filter((p) => used.has(p.id)),
   };
   const linked = new Map(rows.flatMap(({ person: p }) => (p.linkedUserId ? [[p.linkedUserId, p.id] as const] : [])));
-  return { world, graph: connect(world), owners, linked, places, accounts };
+  // Where each photo is stored. For the server only.
+  const fileKeys = new Map(pictures.map((m) => [m.id, m.fileKey]));
+  return { world, graph: connect(world), owners, linked, places, accounts, fileKeys };
 });
+
+// Every table in the order an empty database can take it, with what has to wait or stay behind
+const WHOLE: [table: PgTable, later?: string[], secret?: string[]][] = [
+  [user],
+  [login, [], ["password", "access_token", "refresh_token", "id_token"]],
+  [place],
+  [family, ["photo_id"]], // the photos come after the families and people they belong to
+  [person, ["profile_photo_id", "young_photo_id"]],
+  [marriage],
+  [parentChild],
+  [event],
+  [media],
+  [mediaPerson],
+  [story],
+  [storyPerson],
+  [source],
+  [familyOwner],
+];
+
+// SQL that fills an empty database with exactly what this one holds, deleted rows too, since others may point at them. No passwords.
+async function rebuildSql(tx: Pick<typeof db, "execute">) {
+  const first: string[] = [];
+  const last: string[] = [];
+  for (const [table, later = [], secret = []] of WHOLE) {
+    const name = `"${getTableName(table)}"`;
+    const read = async (columns: string) => {
+      const { rows } = await tx.execute<{ all: string }>(sql.raw(`select coalesce(jsonb_agg(${columns}), '[]')::text as "all" from ${name} t`));
+      return `jsonb_populate_recordset(null::${name}, '${rows[0].all.replaceAll("'", "''")}')`;
+    };
+    first.push(`insert into ${name} select * from ${await read(["to_jsonb(t)", ...[...later, ...secret].map((c) => `'${c}'`)].join(" - "))};`);
+    if (later.length) last.push(`update ${name} t set ${later.map((c) => `${c} = r.${c}`).join(", ")} from ${await read(`jsonb_build_object(${["id", ...later].map((c) => `'${c}', t.${c}`).join(", ")})`)} r where r.id = t.id;`);
+  }
+  return ["begin;", ...first, ...last, "commit;", ""].join("\n");
+}
 
 // Every row that isn't deleted, as it is stored, with names beside the ids. For the admin's download.
 export async function loadEverything() {
@@ -188,7 +224,7 @@ export async function loadEverything() {
         })),
         accounts: { columns: ["id", "name", "email"], rows: accounts },
       };
-      return { tables, photoKeys: photos.map((p) => p.fileKey) };
+      return { tables, photoKeys: photos.map((p) => p.fileKey), rebuild: await rebuildSql(tx) };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }, // one moment in time, and it can't change anything
   );

@@ -6,7 +6,7 @@ import { Refused } from "./attempt";
 // The address and keys come from the AWS_ environment variables
 const s3 = new S3Client({ forcePathStyle: true });
 const Bucket = process.env.S3_BUCKET;
-const smallKey = (key: string) => key.replace(/\.jpg$/, "-small.jpg");
+export const smallKey = (key: string) => key.replace(/\.jpg$/, "-small.jpg");
 
 const MB = 1024 * 1024;
 
@@ -51,7 +51,7 @@ export async function photoLinks(key: string) {
   return { large, small };
 }
 
-// The full-size photo itself, for the download. Empty if it can't be fetched.
+// A photo file itself, for the download. Empty if it can't be fetched.
 export async function readPhoto(Key: string) {
   try {
     const { Body } = await s3.send(new GetObjectCommand({ Bucket, Key }), { abortSignal: AbortSignal.timeout(30_000) });

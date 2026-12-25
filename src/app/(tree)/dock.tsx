@@ -29,13 +29,13 @@ export function Dock({ graph, admin, own, path, hrefOf }: Props) {
         {place("/", "families", t("Families"))}
         <Finder graph={graph} hrefOf={hrefOf} />
         {place("/help", "help", t("Help"))}
-        <Menu admin={admin} />
+        <Menu admin={admin} some={graph.families.length > 0} />
       </nav>
     </div>
   );
 }
 
-function Menu({ admin }: { admin: boolean }) {
+function Menu({ admin, some }: { admin: boolean; some: boolean }) {
   const t = useT();
   const box = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -59,7 +59,7 @@ function Menu({ admin }: { admin: boolean }) {
         <LanguageSwitch />
         {admin && <Link href="/family/new">{t("Add a family")}</Link>}
         {admin && <Link href="/accounts">{t("Accounts")}</Link>}
-        {admin && <a href="/export" download>{t("Download all data")}</a>}
+        {(admin || some) && <a href="/export" download>{t(admin ? "Download all data" : "Download my families")}</a>}
         <Link href="/password">{t("Change password")}</Link>
         <form action={signOut}>
           <button className="link">{t("Sign out")}</button>
