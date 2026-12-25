@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BackButton } from "@/components/back";
 import { useT } from "@/components/language";
+import { at as address, swap } from "@/lib/address";
 import { type LooseDate, showDate, yearOf } from "@/lib/dates";
 import type { T } from "@/lib/language";
 import { type Graph, nameOf, type Photo, wholePlace } from "@/lib/world";
@@ -29,7 +30,7 @@ export function Shot({ photo }: { photo: Photo }) {
   const t = useT();
   const href = usePhotoHref()(photo.id);
   return (
-    <a className="shot" href={href} data-photo={photo.id} onClick={(e) => plain(e) && go(location.pathname + href)}>
+    <a className="shot" href={href} data-photo={photo.id} onClick={(e) => plain(e) && go(address().path + href)}>
       <img src={photo.small} alt={photo.caption ? "" : t("Photo")} loading="lazy" />
       {(photo.caption || photo.date) && <span>{[photo.caption, photo.date && yearOf(photo.date, t)].filter(Boolean).join(", ")}</span>}
     </a>
@@ -50,7 +51,7 @@ export function Album({ photos }: { photos: Photo[] }) {
     <div className="album">
       {latest(photos).slice(0, more ? FEW : undefined).map((p) => <Shot key={p.id} photo={p} />)}
       {more > 0 && (
-        <a className="rest" href={href} aria-label={t("See all {n} photos", { n: photos.length })} onClick={(e) => plain(e) && go(location.pathname + href)}>
+        <a className="rest" href={href} aria-label={t("See all {n} photos", { n: photos.length })} onClick={(e) => plain(e) && go(address().path + href)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M3 12H21" /></svg>
           {t("{n} more", { n: more })}
         </a>
@@ -64,7 +65,7 @@ export function AlbumView({ photos, title }: { photos: Photo[]; title: string })
   const t = useT();
   const box = useRef<HTMLDialogElement>(null);
   const back = usePhotoHref("album")(null);
-  const close = () => go(location.pathname + back);
+  const close = () => go(address().path + back);
   useEffect(() => {
     const dialog = box.current!;
     dialog.showModal();
@@ -105,12 +106,12 @@ export function PhotoView({ photo, photos, graph, can, hrefOf }: { photo: Photo;
   const box = useRef<HTMLDialogElement>(null);
   const hrefTo = usePhotoHref();
   const back = hrefTo(null);
-  const close = () => go(location.pathname + (back === "?" ? "" : back));
+  const close = () => go(address().path + (back === "?" ? "" : back));
   const all = latest(photos);
   const at = all.findIndex((p) => p.id === photo.id);
   const many = at >= 0 && all.length > 1;
   // Takes the place of this photo in the address, so going back closes the photo rather than walking through them all
-  const turn = (step: number) => window.history.replaceState(null, "", location.pathname + hrefTo(all[(at + step + all.length) % all.length].id));
+  const turn = (step: number) => swap(address().path + hrefTo(all[(at + step + all.length) % all.length].id));
   // On a phone the photo follows the finger, and far enough sideways turns to the next one
   const finger = useRef<{ x: number; y: number } | null>(null);
   const slide = (e: React.TouchEvent, by: number) => {

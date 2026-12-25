@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pack": "tsx src/saved/pack.ts",
+    "predev": "npm run pack",
     "dev": "next dev",
+    "prebuild": "npm run pack",
     "build": "next build",
     "start": "next start",
     "db:generate": "drizzle-kit generate",
@@ -26,6 +29,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }

@@ -667,4 +667,19 @@ export const words = {
   "{by} downloaded everything": ["{by} ਨੇ ਸਭ ਕੁਝ ਡਾਊਨਲੋਡ ਕੀਤਾ", "{by} ने सब कुछ डाउनलोड किया"],
   "For what was changed or deleted before this record began, only the date is known.": ["ਇਹ ਰਿਕਾਰਡ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਜੋ ਬਦਲਿਆ ਜਾਂ ਮਿਟਾਇਆ ਗਿਆ, ਉਸ ਦੀ ਸਿਰਫ਼ ਤਾਰੀਖ ਪਤਾ ਹੈ।", "यह रिकॉर्ड शुरू होने से पहले जो बदला या मिटाया गया, उसकी सिर्फ़ तारीख पता है।"],
   "Sign-ins, passwords and downloads from before this record began are not known.": ["ਇਹ ਰਿਕਾਰਡ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਦੇ ਸਾਈਨ ਇਨ, ਪਾਸਵਰਡ ਅਤੇ ਡਾਊਨਲੋਡ ਪਤਾ ਨਹੀਂ ਹਨ।", "यह रिकॉर्ड शुरू होने से पहले के साइन इन, पासवर्ड और डाउनलोड पता नहीं हैं।"],
+
+  // Save as website
+  "Save as website": ["ਵੈੱਬਸਾਈਟ ਵਜੋਂ ਸੰਭਾਲੋ", "वेबसाइट के रूप में सहेजें"],
+  "Saved by {name} on {date}": ["{name} ਵੱਲੋਂ {date} ਨੂੰ ਸੰਭਾਲਿਆ", "{name} द्वारा {date} को सहेजा गया"],
+  "{by} saved their families as a website": ["{by} ਨੇ ਆਪਣੇ ਪਰਿਵਾਰ ਵੈੱਬਸਾਈਟ ਵਜੋਂ ਸੰਭਾਲੇ", "{by} ने अपने परिवार वेबसाइट के रूप में सहेजे"],
+  "Change the language": ["ਭਾਸ਼ਾ ਬਦਲੋ", "भाषा बदलें"],
+  "Choose your language.": ["ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ।", "अपनी भाषा चुनें।"],
+  "Keep the tree as a website": ["ਰੁੱਖ ਨੂੰ ਵੈੱਬਸਾਈਟ ਵਜੋਂ ਰੱਖੋ", "वृक्ष को वेबसाइट के रूप में रखें"],
+  "A ZIP file is saved. On a computer, unpack it, then open “index.html” from the folder. It works without the internet.": ["ਇੱਕ ZIP ਫਾਈਲ ਆ ਜਾਂਦੀ ਹੈ। ਕੰਪਿਊਟਰ ’ਤੇ ਉਸ ਨੂੰ ਖੋਲ੍ਹ ਕੇ ਸਭ ਕੁਝ ਬਾਹਰ ਕੱਢੋ, ਫਿਰ ਫੋਲਡਰ ਵਿੱਚੋਂ “index.html” ਖੋਲ੍ਹੋ। ਇਹ ਇੰਟਰਨੈੱਟ ਤੋਂ ਬਿਨਾਂ ਚੱਲਦੀ ਹੈ।", "एक ZIP फ़ाइल आ जाती है। कंप्यूटर पर उसे खोलकर सब कुछ बाहर निकालें, फिर फ़ोल्डर में से “index.html” खोलें। यह इंटरनेट के बिना चलती है।"],
+  "It has no password, so share it only with family.": ["ਇਸ ’ਤੇ ਕੋਈ ਪਾਸਵਰਡ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਸਿਰਫ਼ ਪਰਿਵਾਰ ਨਾਲ ਹੀ ਸਾਂਝੀ ਕਰੋ।", "इस पर कोई पासवर्ड नहीं है, इसलिए इसे सिर्फ़ परिवार के साथ ही साझा करें।"],
+  "It opens best on a computer. Phones often can’t open it.": ["ਇਹ ਕੰਪਿਊਟਰ ’ਤੇ ਸਭ ਤੋਂ ਵਧੀਆ ਖੁੱਲ੍ਹਦੀ ਹੈ। ਫੋਨ ਅਕਸਰ ਇਸ ਨੂੰ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦੇ।", "यह कंप्यूटर पर सबसे अच्छी खुलती है। फ़ोन अक्सर इसे नहीं खोल पाते।"],
+  "First unpack the whole ZIP file into a folder. Then open index.html from that folder.": ["ਪਹਿਲਾਂ ਪੂਰੀ ZIP ਫਾਈਲ ਨੂੰ ਇੱਕ ਫੋਲਡਰ ਵਿੱਚ ਕੱਢੋ। ਫਿਰ ਉਸ ਫੋਲਡਰ ਵਿੱਚੋਂ index.html ਖੋਲ੍ਹੋ।", "पहले पूरी ZIP फ़ाइल को एक फ़ोल्डर में निकालें। फिर उस फ़ोल्डर में से index.html खोलें।"],
+  "Hide the bar": ["ਪੱਟੀ ਲੁਕਾਓ", "पट्टी छिपाएँ"],
+  "Show the bar": ["ਪੱਟੀ ਦਿਖਾਓ", "पट्टी दिखाएँ"],
+  "On a phone, the small arrow above the bar at the bottom hides it, and brings it back.": ["ਫੋਨ ’ਤੇ ਹੇਠਲੀ ਪੱਟੀ ਉੱਪਰਲਾ ਛੋਟਾ ਤੀਰ ਉਸ ਨੂੰ ਲੁਕਾਉਂਦਾ ਹੈ, ਅਤੇ ਮੁੜ ਦਿਖਾਉਂਦਾ ਹੈ।", "फ़ोन पर नीचे की पट्टी के ऊपर का छोटा तीर उसे छिपाता है, और फिर दिखाता है।"],
 } as const satisfies Record<string, readonly [pa: string, hi: string]>;

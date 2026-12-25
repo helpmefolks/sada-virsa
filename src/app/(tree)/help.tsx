@@ -17,11 +17,12 @@ const press = (word: Key, picture: Pic): Step => ["Press “{button}”.", pictu
 const deed = (word: Key, icon: IconName) => press(word, { tile: word, icon });
 const adding = deed("Add family member", "person");
 
-const everyone: Guide[] = [
+const looking: Guide[] = [
   { id: "look", icon: "hand", title: "Look around the tree", steps: [
     ["Move the tree with one finger, or with the mouse.", { tree: "move" }],
     ["Make it bigger or smaller with two fingers, or with + and −.", { zoom: true }],
     ["The small round button under a couple hides their children, or shows them again.", { tree: "knot" }],
+    ["On a phone, the small arrow above the bar at the bottom hides it, and brings it back."],
   ] },
   { id: "person", icon: "tree", title: "Know about a person", steps: [
     person,
@@ -50,11 +51,16 @@ const everyone: Guide[] = [
     deed("Print the tree", "print"),
     ["Choose the paper, then press “{button}”.", { button: "Print or save as PDF" }, { button: { word: "Print or save as PDF" } }],
   ] },
-  { id: "settings", icon: "words", title: "Change the language or your password", steps: [
-    press("Menu", { dock: "Menu" }),
-    ["Choose your language, or press “{button}”.", { languages: true }, { button: { word: "Change password" } }],
-  ] },
 ];
+const settings: Guide = { id: "settings", icon: "words", title: "Change the language or your password", steps: [
+  press("Menu", { dock: "Menu" }),
+  ["Choose your language, or press “{button}”.", { languages: true }, { button: { word: "Change password" } }],
+] };
+// In a website saved to a folder there is no password
+const language: Guide = { id: "language", icon: "words", title: "Change the language", steps: [
+  press("Menu", { dock: "Menu" }),
+  ["Choose your language.", { languages: true }],
+] };
 
 // The admin's download has everything, and is called so
 const keep = (button: Key): Guide => ({ id: "download", icon: "download", title: "Keep a copy of the families and photos", steps: [
@@ -63,6 +69,13 @@ const keep = (button: Key): Guide => ({ id: "download", icon: "download", title:
   ["A ZIP file is saved on your phone or computer. Open it to find the photos, and lists for Excel."],
   ["Share it only with family."],
 ] });
+
+const website: Guide = { id: "website", icon: "families", title: "Keep the tree as a website", steps: [
+  press("Menu", { dock: "Menu" }),
+  press("Save as website", { button: "Save as website" }),
+  ["A ZIP file is saved. On a computer, unpack it, then open “index.html” from the folder. It works without the internet."],
+  ["It has no password, so share it only with family."],
+] };
 
 const owners: Guide[] = [
   { id: "child", icon: "person", title: "Add a son or daughter", steps: [
@@ -142,10 +155,10 @@ const admins: Guide[] = [
 ];
 
 // How to use the site: a list of short guides, and one guide at a time. Only the guides for what this person can do.
-export function Help({ owner, admin, leave }: { owner: boolean; admin: boolean; leave: () => void }) {
+export function Help({ owner, admin, saved, leave }: { owner: boolean; admin: boolean; saved?: boolean; leave: () => void }) {
   const t = useT();
   const id = useSearchParams().get("guide");
-  const groups: [Key, Guide[]][] = [["For everyone", [...everyone, keep(admin ? "Download all data" : "Download my families")]]];
+  const groups: [Key, Guide[]][] = [["For everyone", saved ? [...looking, language] : [...looking, settings, keep(admin ? "Download all data" : "Download my families"), website]]];
   if (owner || admin) groups.push(["Adding and changing", owners]);
   if (admin) groups.push(["Only for you", admins]);
   const all = groups.flatMap(([, list]) => list);

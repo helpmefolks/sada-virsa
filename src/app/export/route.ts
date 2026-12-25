@@ -1,4 +1,5 @@
 // One ZIP file to keep. For the admin everything, enough to build the site again. For everyone else the families they can see.
+// With ?website, for anyone: the families they can see, as a website that opens from its folder without a server.
 import { requireRights, requireUser } from "@/lib/access";
 import { noteAccess } from "@/lib/access-log";
 import { readPhoto, smallKey } from "@/lib/files";
@@ -6,6 +7,7 @@ import { keepsake } from "@/lib/keepsake";
 import { loadEverything } from "@/lib/load";
 import { getT } from "@/lib/server-language";
 import { Zip } from "@/lib/zip";
+import { dataFile, packed, page, withFiles } from "@/saved/site";
 
 // Text that a spreadsheet would run as a formula gets a ' in front
 function cell(value: unknown) {
@@ -94,10 +96,33 @@ async function theirs(): Promise<Contents> {
   };
 }
 
-export async function GET() {
+async function website(): Promise<Contents> {
+  const [{ user, view, seen, linked, fileKeys }, t, tree] = await Promise.all([requireRights(), getT(), packed()]);
+  const { world, files } = withFiles(view, fileKeys);
+  const you = seen.person(linked.get(user.id) ?? "")?.id ?? null;
+  return {
+    first: [
+      ["index.html", page(t)],
+      ["site/data.js", dataFile({ world, you, saved: { by: user.name, on: { date: today(), precision: "exact" } }, lang: t.lang })],
+      ...tree,
+    ],
+    photos: files.flatMap(({ key, large, small }) => [{ key, as: large }, { key: smallKey(key), as: small }]),
+    note: (missing) => [
+      `${t("Family Tree")}, ${today()}`,
+      "",
+      t("First unpack the whole ZIP file into a folder. Then open index.html from that folder."),
+      t("It opens best on a computer. Phones often can’t open it."),
+      t("It has no password, so share it only with family."),
+      ...(missing.length ? ["", t("These photos could not be saved. Download again to get them:"), ...missing] : []),
+    ],
+  };
+}
+
+export async function GET(request: Request) {
   const user = await requireUser();
-  await noteAccess({ by: user.id, did: "downloaded", about: user.role === "admin" ? "everything" : undefined });
-  const parts = pieces(await (user.role === "admin" ? everything() : theirs()));
+  const asWebsite = new URL(request.url).searchParams.has("website");
+  const parts = pieces(await (asWebsite ? website() : user.role === "admin" ? everything() : theirs()));
+  await noteAccess({ by: user.id, did: "downloaded", about: asWebsite ? "website" : user.role === "admin" ? "everything" : undefined });
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       const { value, done } = await parts.next();
@@ -111,7 +136,7 @@ export async function GET() {
   return new Response(body, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="family-tree-${today()}.zip"`,
+      "Content-Disposition": `attachment; filename="family-tree-${asWebsite ? "website-" : ""}${today()}.zip"`,
       "Cache-Control": "no-store",
     },
   });

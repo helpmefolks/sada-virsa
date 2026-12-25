@@ -423,14 +423,14 @@
   .title h1 { font-size: 30px; }
   .title small { font-size: 16px; line-height: 1.15; }
   .title .pill { margin-top: 8px; }
-  .first-tip { bottom: calc(var(--dock) + 14px); width: calc(100% - 100px); left: 14px; translate: none; font-size: 17px; }
+  .first-tip { bottom: calc(var(--dock) + var(--tab) + 8px); width: calc(100% - 100px); left: 14px; translate: none; font-size: 17px; }
   .finder { margin-top: 14px; }
   .begin { top: 59%; max-height: 76%; }
   /* Printing is under About this family */
   .zoom [data-tip] { display: none; }
   .zoom { right: 14px; bottom: calc(var(--dock) + 14px); }
   .panel, .panel.full, .all-photos > div { --pad: 20px; }
-  .panel { top: auto; bottom: var(--dock); left: 0; width: auto; height: 60vh; height: 60dvh; padding: 0 20px 40px; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
+  .panel { top: auto; bottom: var(--dock); left: 0; width: auto; height: 60vh; height: 60dvh; padding: 0 20px calc(var(--tab) + 26px); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(34, 48, 74, .25); animation-name: slide-up; }
   .panel header { margin: 0 -20px 16px; padding: 28px 20px 0; gap: 24px; }
   .bar { padding: 0 12px; }
   .panel header > .frame, .panel header .portrait .frame { width: 94px; height: 105px; }
@@ -461,7 +461,7 @@
   .all-photos { width: 100%; height: 100%; border-radius: 0; }
   .all-photos > div { padding: 0 20px 40px; }
   .all-photos h2 { font-size: 29px; }
-  .also { left: 14px; bottom: calc(var(--dock) + 14px); max-width: calc(100% - 84px); }
+  .also { left: 14px; bottom: calc(var(--dock) + var(--tab) + 8px); max-width: calc(100% - 84px); }
   .full .homeland { min-height: 190px; padding: 26px 20px 16px; }
   .full .homeland .scene-strip svg { width: 1020px; margin-left: -505px; }
   .panel .two { padding-top: 34px; }

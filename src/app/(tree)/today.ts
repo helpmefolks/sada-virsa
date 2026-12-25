@@ -45,6 +45,26 @@ export function tapped() {
   watchers.forEach((changed) => changed());
 }
 
+// Whether the bar at the bottom of a phone is put away on this device
+const FOLD = "bar-hidden";
+let away = false;
+const isAway = () => {
+  try {
+    return !!localStorage.getItem(FOLD);
+  } catch {
+    return away;
+  }
+};
+export const useAway = () => useSyncExternalStore(watch, isAway, () => false);
+export function putAway(hide: boolean) {
+  away = hide;
+  try {
+    if (hide) localStorage.setItem(FOLD, "1");
+    else localStorage.removeItem(FOLD);
+  } catch {}
+  watchers.forEach((changed) => changed());
+}
+
 // Birthdays crossed away on this device: who, and on which day. They come back next year.
 const KEY = "hidden-birthdays";
 let unsaved = "{}"; // if the browser keeps nothing, at least until the page is closed

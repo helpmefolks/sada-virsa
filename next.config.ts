@@ -16,6 +16,8 @@ const config: NextConfig = {
     { source: "/land/:file", headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" }] },
     { source: "/:path*", headers: Object.entries(safety).map(([key, value]) => ({ key, value })) },
   ],
+  // The packed tree for “Save as website” (src/saved) is read when someone saves one, so it goes along to the server
+  outputFileTracingIncludes: { "/export": ["./.saved-site/**/*"] },
   // Photos are shrunk in the browser first, so this is plenty
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
 };

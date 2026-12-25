@@ -228,7 +228,7 @@ export const listAccess = (log: Awaited<ReturnType<typeof loadAccessLog>>, t: T)
   log.map((l) => {
     const [action, words] = said[l.did];
     const about = action === "editing" ? familyName({ surname: l.about ?? "" }, t) : (l.about ?? "");
-    const sentence = l.did === "downloaded" && l.about ? "{by} downloaded everything" : words;
+    const sentence: Key = l.did !== "downloaded" || !l.about ? words : l.about === "website" ? "{by} saved their families as a website" : "{by} downloaded everything";
     // Said already in the sentence
     const self = !l.whomId || l.whomId === l.byId;
     return { key: l.id, at: l.at.getTime(), action, kinds: [], name: t(sentence, { by: l.byName ?? "", whom: l.whomName ?? "", about }), details: [], familyIds: [], by: l.byId ?? undefined, byName: self ? undefined : (l.byName ?? undefined), whom: l.whomId ?? undefined, also: [] };

@@ -67,7 +67,7 @@
   .ocean h1 { left: 14px; top: 14px; font-size: min(23px, 6vw); }
   .ocean h1 small { font-size: 16px; }
   .sea { bottom: var(--dock); }
-  .ocean > .maker { bottom: calc(var(--dock) + 10px); }
+  .ocean > .maker { bottom: calc(var(--dock) + var(--tab) + 6px); }
   .small b { font-size: 15px; }
   .small small { top: calc(100% + 20px); font-size: 14px; }
   .faces .frame, .busy .faces .frame { width: 25px; height: 28px; margin: 0; }

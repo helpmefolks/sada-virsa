@@ -2,26 +2,29 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { at, show } from "@/lib/address";
 import { landscapeDefs } from "@/lib/draw-land";
 import { connect, type World } from "@/lib/world";
 import { layout } from "@/lib/layout";
-import { Dock } from "./dock";
+import { Dock, type Saved } from "./dock";
 import { FrameDefs } from "./frame";
 import { Help } from "./help";
 import { Peek } from "./peek";
 import { Sea } from "./sea";
 import { type Can, Tree } from "./tree";
 
-type Props = { world: World; you: string | null; can: Can; admin: boolean; children: React.ReactNode };
+// saved: who saved this as a website, and when. Only in a saved one.
+type Props = { world: World; you: string | null; can: Can; admin: boolean; saved?: Saved; children?: React.ReactNode };
 
 // How many windows were opened from one another, so Back can return through them. Closing starts again.
 let deep = 0;
 export function go(href: string) {
-  if (href === location.pathname + location.search) return;
-  deep = location.search && href.includes("?") ? deep + 1 : 0;
-  window.history.pushState(null, "", href);
+  const { path, query } = at();
+  if (href === path + query) return;
+  deep = query && href.includes("?") ? deep + 1 : 0;
+  show(href);
 }
-if (typeof window !== "undefined") addEventListener("popstate", () => (deep = location.search ? Math.max(0, deep - 1) : 0));
+if (typeof window !== "undefined") addEventListener("popstate", () => (deep = at().query ? Math.max(0, deep - 1) : 0));
 
 // Back to the window this one was opened from, or closes it
 export const goBack = (close: () => void) => (deep ? window.history.back() : close());
@@ -34,7 +37,7 @@ export function plain(e: React.MouseEvent) {
 }
 
 // Shows the sea at the home address and a tree at a family's address. While one opens into the other, both are on screen.
-export function Shell({ world, you, can, admin, children }: Props) {
+export function Shell({ world, you, can, admin, saved, children }: Props) {
   const path = usePathname();
   const graph = useMemo(() => connect(world), [world]);
   const here = path === "/" ? null : (path.match(/^\/family\/([^/]+)$/)?.[1] ?? "");
@@ -60,8 +63,8 @@ export function Shell({ world, you, can, admin, children }: Props) {
   const own = you && graph.familyOf(you);
   // Someone in the tree that is open is shown there, and anyone else in their own family's
   const hrefOf = (id: string) => `/family/${here && graph.family(here) && layout(graph, here, new Set()).at[id] ? here : graph.familyOf(id)}?person=${id}`;
-  const dock = <Dock {...{ graph, admin, own, path, hrefOf }} />;
-  if (path === "/help") return <>{dock}<Help admin={admin} owner={can.edit.length > 0 || can.families.length > 0} leave={() => go(before.current)} /></>;
+  const dock = <Dock {...{ graph, admin, own, path, hrefOf, saved }} />;
+  if (path === "/help") return <>{dock}<Help saved={!!saved} admin={admin} owner={can.edit.length > 0 || can.families.length > 0} leave={() => go(before.current)} /></>;
   if (here !== null && !graph.family(here)) return children;
 
   const treeId = here ?? (from && graph.family(from) ? from : null);
