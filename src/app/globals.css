@@ -41,6 +41,13 @@ form { display: grid; gap: 16px; }
 label { display: grid; gap: 5px; font-weight: 600; }
 small { font-weight: 400; }
 input, select, textarea { width: 100%; padding: 11px 12px 9px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1.5px solid var(--edge); border-radius: 8px; }
+/* A password with an eye to see it */
+.secret { position: relative; }
+.secret input { padding-right: 54px; }
+.secret input::-ms-reveal { display: none; }
+.secret button { position: absolute; right: 1px; bottom: 0; display: grid; place-items: center; width: 50px; height: 48px; padding: 0; color: var(--quiet); background: none; border: 0; border-radius: 8px; }
+.secret button:hover { color: var(--deep); }
+.secret svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 input:hover, select:hover, textarea:hover { border-color: var(--ink); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--deep); outline: 3px solid color-mix(in srgb, var(--deep) 28%, transparent); outline-offset: 0; border-radius: 8px; }
 textarea { resize: vertical; }

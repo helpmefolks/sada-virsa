@@ -361,6 +361,8 @@ export const words = {
 
   // Signing in and passwords
   "Email": ["ਈਮੇਲ", "ईमेल"],
+  "Show password": ["ਪਾਸਵਰਡ ਦਿਖਾਓ", "पासवर्ड दिखाएँ"],
+  "Hide password": ["ਪਾਸਵਰਡ ਲੁਕਾਓ", "पासवर्ड छिपाएँ"],
   "Password": ["ਪਾਸਵਰਡ", "पासवर्ड"],
   "Sign in": ["ਸਾਈਨ ਇਨ", "साइन इन करें"],
   "Signing in": ["ਸਾਈਨ ਇਨ ਹੋ ਰਿਹਾ ਹੈ", "साइन इन हो रहा है"],
