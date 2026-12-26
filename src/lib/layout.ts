@@ -298,6 +298,23 @@ export function layout(graph: Graph, familyId: string, folded: Set<string>, hold
   };
 }
 
+// The same tree with more room between people and generations, to fill a sheet of paper
+export function spread(tree: Layout, across: number, row: number): Layout {
+  const more = row - ROW;
+  return {
+    ...tree,
+    at: Object.fromEntries(Object.entries(tree.at).map(([id, s]) => [id, { ...s, x: s.x * across, y: s.y + s.gen * more }])),
+    hills: tree.hills.map((h, gen) => ({
+      y: h.y + gen * more,
+      busy: h.busy.map(([l, r]) => [l, r].map((x) => x + ((l + r) / 2) * (across - 1))),
+    })),
+    centre: tree.centre * across,
+    x0: (tree.x0 + 74) * across - 74,
+    x1: (tree.x1 - 74) * across + 74,
+    y1: tree.y1 + ((tree.y1 - 168) / ROW) * more,
+  };
+}
+
 // Where a couple's line to their children starts
 export function knotX(u: Union, at: Record<string, { x: number }>) {
   const a = at[u.a].x;

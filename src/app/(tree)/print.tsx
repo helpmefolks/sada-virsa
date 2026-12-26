@@ -8,14 +8,16 @@ import { Speak, useT } from "@/components/language";
 import { ground, landscape, sky } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
 import { type Lang, languages, translator } from "@/lib/language";
-import { layout, type Union } from "@/lib/layout";
+import { knotX, type Layout, layout, ROW, spread, type Union } from "@/lib/layout";
 import { type Family, familyName, type Graph, shortPlace } from "@/lib/world";
 import { Drawing, withHistory } from "./tree";
 import "./print.css";
 
 const MM = 96 / 25.4;
-const papers = { A4: [210, 297], A3: [297, 420] } as const;
+const papers = { A4: [210, 297], A3: [297, 420], album: [203.2, 304.8] } as const; // an album page is 12 by 8 inches
 const K = 1.15; // the words a little larger beside the portraits
+const PAD = 10 * MM;
+const MOST = 3.5; // how far a small family is enlarged on one sheet. On a poster 2, or it would take too many.
 const never = () => {};
 const no = () => false;
 
@@ -25,6 +27,58 @@ const watch = (changed: () => void) => {
 };
 const screenSize = () => `${innerWidth} ${innerHeight}`;
 
+// How far a drawing reaches: portraits, “Daughter” beside a line, windows onto other families with their names, and lines that go over people's heads
+function reach({ at, doors, unions, y1 }: Layout) {
+  const people = Object.values(at);
+  const windows = doors.flatMap((d) => {
+    const u = unions.find((u) => u.key === d.at);
+    return d.place === "down" ? (u ? [knotX(u, at)] : []) : (at[d.place === "up" ? d.at : d.key]?.x ?? []);
+  });
+  const tops = [
+    ...people.map(({ x, y }) => ({ x: x - 67, y: y - 10 })),
+    ...doors.flatMap((d) => (d.place === "up" && at[d.at] ? [{ x: at[d.at].x - 30, y: at[d.at].y - 76 }] : [])),
+    ...unions.flatMap((u) => (u.shape === "far" && u.b ? [{ x: Math.min(at[u.a].x, at[u.b].x), y: Math.min(at[u.a].y, at[u.b].y) - 84 }] : [])),
+  ];
+  const x0 = Math.min(...people.map((p) => p.x - 74));
+  const x1 = Math.max(...people.map((p) => p.x + 74), ...unions.flatMap((u) => u.kids.map((id) => at[id].x + 92)), ...windows.map((x) => x + 150));
+  const y0 = Math.min(...tops.map((p) => p.y));
+  return { tops, x0, y0, middle: (x0 + x1) / 2, wide: x1 - x0, tall: y1 - y0 };
+}
+
+// Makes the tree as large as the paper allows, then shares out the room that is left between people and generations
+function fill(plain: Layout, [w, h]: number[], across: number, border: number, title: string, line: string) {
+  // One sheet is painted to its edges. Sheets to join have a white border to trim or overlap.
+  const [inW, inH] = [w - border * 2, h - border * 2];
+  const width = across * inW;
+  const size = Math.max(24, Math.min(width * 0.045, 150));
+  const top = PAD + size * (line ? 1.75 : 1.3);
+  const named = PAD + Math.max(title.length * 0.55, line.length * 0.19) * size;
+  const first = reach(plain);
+  const fit = Math.min(across > 1 ? 2 : MOST, (width - PAD * 2) / first.wide);
+  const down = across > 1 ? Math.max(1, Math.ceil((first.tall * fit + top + PAD) / inH - 0.04)) : 1;
+  const height = down * inH;
+  // The family's name only needs room from those who would stand under it
+  const place = (r: typeof first, s: number) => {
+    const left = width / 2 - r.middle * s;
+    const free = height - PAD * 2 - r.tall * s;
+    const need = Math.max(0, ...r.tops.filter((p) => p.x * s + left < named).map((p) => top - PAD - (p.y - r.y0) * s));
+    return { left, free, need, fits: need <= free + 0.01 };
+  };
+  let s = Math.min(fit, (height - PAD * 2) / first.tall);
+  while (!place(first, s).fits) s *= 0.99;
+
+  const between = plain.x1 - plain.x0 - 148; // from the first person to the last
+  let apart = between ? Math.max(1, Math.min(1.4, 1 + ((width - PAD * 2) / s - first.wide) / between)) : 1;
+  while (apart > 1 && !place(reach(spread(plain, apart, ROW)), s).fits) apart = Math.max(1, apart - 0.05);
+  const { free, need } = place(reach(spread(plain, apart, ROW)), s);
+  const rows = (plain.y1 - 168) / ROW;
+  const tree = spread(plain, apart, rows ? Math.floor(ROW * Math.max(1, Math.min(1.6, 1 + (free - need) / (rows * ROW * s)))) : ROW);
+  const last = reach(tree);
+  const at = place(last, s);
+  const view = `translate(${at.left}px, ${PAD + Math.max(at.need, at.free / 2) - last.y0 * s}px) scale(${s})`;
+  return { tree, w, h, inW, inH, width, height, down, size, s, view };
+}
+
 type Props = { family: Family; graph: Graph; also: string[]; folded: Set<string>; close: () => void };
 
 // A preview of the tree on paper. The browser's own print window saves it as a PDF, where everything drawn stays sharp.
@@ -33,7 +87,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
   const [lang, setLang] = useState<Lang>(t.lang === "pa" ? "pa" : "en");
   const say = translator(lang); // the words on the paper
   const [paper, setPaper] = useState<keyof typeof papers>("A4");
-  const [turned, setTurned] = useState("sideways");
+  const [chosen, setChosen] = useState<"sideways" | "upright" | null>(null);
   const [across, setAcross] = useState(1);
   const [folded, setFolded] = useState(start);
   const [show, setShow] = useState({ years: true, places: true, photos: true, land: true });
@@ -41,44 +95,23 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
   const [screenW, screenH] = useSyncExternalStore(watch, screenSize, () => "1280 800").split(" ").map(Number);
   const box = useRef<HTMLDivElement>(null);
 
-  const tree = useMemo(() => layout(graph, family.id, folded, undefined, also), [graph, family, folded, also]);
-  // Its own names for the lines the history is written along, apart from those of the tree behind
-  const land = useMemo(() => landscape(family.landscape, tree.centre, withHistory(tree, graph, family.id, say), tree.x0, tree.x1).replaceAll("hill-", "paper-hill-"), [tree, graph, family, say]);
-  const { at, x0, x1, y1 } = tree;
-  // How high the drawing reaches: portraits, windows above them, and lines that go over people's heads
-  const tops = [
-    ...Object.values(at).map(({ x, y }) => ({ x: x - 67, y: y - 10 })),
-    ...tree.doors.flatMap((d) => (d.place === "up" && at[d.at] ? [{ x: at[d.at].x - 30, y: at[d.at].y - 76 }] : [])),
-    ...tree.unions.flatMap((u) => (u.shape === "far" && u.b ? [{ x: Math.min(at[u.a].x, at[u.b].x), y: Math.min(at[u.a].y, at[u.b].y) - 84 }] : [])),
-  ];
-  const y0 = Math.min(...tops.map((p) => p.y));
-  const [wide, tall] = [x1 - x0 + 90, y1 - y0]; // names of joined families stand out to the right
-
-  // One sheet is painted to its edges. Sheets to join have a white border to trim or overlap.
-  const [w, h] = (turned === "sideways" ? [...papers[paper]].reverse() : [...papers[paper]]).map((mm) => mm * MM);
+  const plain = useMemo(() => layout(graph, family.id, folded, undefined, also), [graph, family, folded, also]);
   const poster = across > 1;
   const border = poster ? 7 * MM : 0;
-  const pad = 10 * MM;
-  const [inW, inH] = [w - border * 2, h - border * 2];
-  const width = across * inW;
-  const size = Math.max(24, Math.min(width * 0.045, 150));
-  const top = pad + size * (family.origin || family.from ? 1.75 : 1.3);
-  const fit = (width - pad * 2) / wide;
-  const down = poster ? Math.max(1, Math.ceil((tall * Math.min(fit, 2) + top + pad) / inH - 0.04)) : 1;
-  const height = down * inH;
-  // As large as the page allows, in its middle. The family's name only needs room from those who would stand under it.
   const line = family.origin || (family.from && say("From {place}", { place: [family.from.name, family.from.state, shortPlace(family.from).slice(family.from.name.length + 2)].filter(Boolean).join(", ") }));
-  const named = pad + Math.max(familyName(family, say).length * 0.55, (line || "").length * 0.19) * size;
-  const placed = (s: number) => {
-    const left = (width - (x1 - x0) * s) / 2 - x0 * s;
-    const free = height - pad * 2 - tall * s;
-    const need = Math.max(0, ...tops.filter((p) => p.x * s + left < named).map((p) => top - pad - (p.y - y0) * s));
-    return { left, free, need };
-  };
-  let s = Math.min(2, fit, (height - pad * 2) / tall);
-  while (placed(s).need > placed(s).free + 0.01) s *= 0.99;
-  const { left, free, need } = placed(s);
-  const view = `translate(${left}px, ${pad + Math.max(need, free / 2) - y0 * s}px) scale(${s})`;
+  const title = familyName(family, say);
+  const best = useMemo(() => {
+    const [sideways, upright] = [true, false].map((wide) => {
+      const [short, long] = papers[paper].map((mm) => mm * MM);
+      return fill(plain, wide ? [long, short] : [short, long], across, border, title, line || "");
+    });
+    return { sideways, upright, turned: upright.s > sideways.s ? "upright" : "sideways" } as const;
+  }, [plain, paper, across, border, title, line]);
+  const usual = paper === "album" ? "sideways" : best.turned; // whichever shows the family larger. Albums are wide.
+  const turned = chosen ?? usual;
+  const { tree, w, h, inW, inH, width, height, down, size, s, view } = best[turned];
+  // Its own names for the lines the history is written along, apart from those of the tree behind
+  const land = useMemo(() => landscape(family.landscape, tree.centre, withHistory(tree, graph, family.id, say), tree.x0, tree.x1).replaceAll("hill-", "paper-hill-"), [tree, graph, family, say]);
   const points = 17.5 * K * s * 0.75;
   // Portraits this big on paper need the large photos to be sharp. In a big tree the small ones are, and keep the PDF light.
   const large = s > 0.7;
@@ -121,9 +154,9 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
     }));
     setBusy(false);
     // The name the PDF is saved under
-    const title = document.title;
-    document.title = `${familyName(family, say)}, ${say("Family Tree")}`;
-    addEventListener("afterprint", () => (document.title = title), { once: true });
+    const before = document.title;
+    document.title = `${title}, ${say("Family Tree")}`;
+    addEventListener("afterprint", () => (document.title = before), { once: true });
     window.print();
   }
 
@@ -146,13 +179,13 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
         if (e.key === "Escape") close();
       }}
     >
-      <style>{`@page { size: ${paper} ${turned === "sideways" ? "landscape" : "portrait"}; margin: 0; }${show.land && !poster ? ` @media print { html { background: ${ground(family.landscape, tree.hills.length)} !important; } }` : ""}`}</style>
+      <style>{`@page { size: ${w / MM}mm ${h / MM}mm; margin: 0; }${show.land && !poster ? ` @media print { html { background: ${ground(family.landscape, tree.hills.length)} !important; } }` : ""}`}</style>
       <aside>
         <BackButton back={close} />
         <h2 tabIndex={-1}>{t("Print the tree")}</h2>
         <Choices legend={t("Language")} name="lang" value={lang} change={(v) => setLang(v as Lang)} options={(["en", "pa"] as const).map((l) => ({ value: l, label: languages[l].name }))} />
-        <Choices legend={t("Paper")} name="paper" value={paper} change={(v) => setPaper(v as keyof typeof papers)} options={[{ value: "A4", label: "A4" }, { value: "A3", label: "A3" }]} />
-        <Choices legend={t("Direction")} name="turned" value={turned} change={setTurned} options={[{ value: "sideways", label: t("Sideways") }, { value: "upright", label: t("Upright") }]} />
+        <Choices legend={t("Paper")} name="paper" value={paper} change={(v) => setPaper(v as keyof typeof papers)} options={[{ value: "A4", label: "A4" }, { value: "A3", label: "A3" }, { value: "album", label: t("Photo album, 12 × 8 inch") }]} />
+        <Choices key={usual} legend={t("Direction")} name="turned" value={turned} change={(v) => setChosen(v as "sideways" | "upright")} options={[{ value: "sideways", label: t("Sideways") }, { value: "upright", label: t("Upright") }]} />
         <div>
           <Choices legend={t("Sheets side by side")} name="across" value={String(across)} change={(v) => setAcross(Number(v))} options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))} />
           <small>{poster ? t("{n} sheets in all. Trim the white borders and join them into a poster.", { n: sheets.length }) : t("Everything on one sheet")}</small>
@@ -190,8 +223,8 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
                       </div>
                     )}
                     <Speak lang={lang}><Drawing {...{ tree, graph, fold, also }} familyId={family.id} you={null} openId={null} lit={null} before={tree.at} hub={null} move={null} hrefOf={() => "#"} openHere={never} canOpen={no} paper={{ photos: show.photos, large }} /></Speak>
-                    <div className="heading" style={{ left: pad, top: pad, fontSize: size, maxWidth: width - pad * 2 }}>
-                      {familyName(family, say)}
+                    <div className="heading" style={{ left: PAD, top: PAD, fontSize: size, maxWidth: width - PAD * 2 }}>
+                      {title}
                       {line && <small>{line}</small>}
                     </div>
                   </div>
