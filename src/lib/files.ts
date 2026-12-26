@@ -51,6 +51,14 @@ export async function photoLinks(key: string) {
   return { large, small };
 }
 
+// The photo behind one of our own links, and never anything else
+export async function openLink(text: string) {
+  const [asked, ours] = [URL.parse(text), new URL(await link("photos/"))];
+  if (!asked || asked.origin !== ours.origin || !asked.pathname.startsWith(ours.pathname)) return null;
+  const answer = await fetch(asked, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  return answer?.ok ? answer.body : null;
+}
+
 // A photo file itself, for the download. Empty if it can't be fetched.
 export async function readPhoto(Key: string) {
   try {

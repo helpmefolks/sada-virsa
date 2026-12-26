@@ -5,16 +5,19 @@ import { createPortal } from "react-dom";
 import { BackButton } from "@/components/back";
 import { Choices } from "@/components/fields";
 import { Speak, useT } from "@/components/language";
+import { useSay } from "@/components/notices";
 import { ground, landscape, sky } from "@/lib/draw-land";
+import { canFetch } from "@/lib/address";
 import { landscapes } from "@/lib/landscapes";
 import { type Lang, languages, translator } from "@/lib/language";
 import { knotX, type Layout, layout, ROW, spread, type Union } from "@/lib/layout";
 import { type Family, familyName, type Graph, shortPlace } from "@/lib/world";
+import { jpeg } from "./jpeg";
 import { Drawing, withHistory } from "./tree";
 import "./print.css";
 
 const MM = 96 / 25.4;
-const papers = { A4: [210, 297], A3: [297, 420], album: [203.2, 304.8] } as const; // an album page is 12 by 8 inches
+const papers = { A4: [210, 297], A3: [297, 420], album: [304.8, 457.2] } as const; // an album page is 12 by 18 inches
 const K = 1.15; // the words a little larger beside the portraits
 const PAD = 10 * MM;
 const MOST = 3.5; // how far a small family is enlarged on one sheet. On a poster 2, or it would take too many.
@@ -91,7 +94,8 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
   const [across, setAcross] = useState(1);
   const [folded, setFolded] = useState(start);
   const [show, setShow] = useState({ years: true, places: true, photos: true, land: true });
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"photo" | "print" | null>(null);
+  const tell = useSay();
   const [screenW, screenH] = useSyncExternalStore(watch, screenSize, () => "1280 800").split(" ").map(Number);
   const box = useRef<HTMLDivElement>(null);
 
@@ -142,8 +146,25 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
     setFolded(next);
   }
 
+  async function photo() {
+    setBusy("photo");
+    try {
+      const { file, missing } = await jpeg(box.current!.querySelector(".paper")!, w, h, s);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = `${title}, ${{ A4: "A4", A3: "A3", album: turned === "sideways" ? "18 x 12 inch" : "12 x 18 inch" }[paper]}.jpg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      tell(missing ? t("Saved, but some photos could not be added. Please try once more.") : t("Saved"));
+    } catch (e) {
+      console.error(e);
+      tell(t("The photo could not be made here. Please try on a computer, in Chrome or Edge."));
+    }
+    setBusy(null);
+  }
+
   async function print() {
-    setBusy(true);
+    setBusy("print");
     const photos = new Set([...box.current!.querySelectorAll("image")].map((i) => i.getAttribute("href")!));
     await Promise.all([...photos].map((src) => {
       const img = new Image();
@@ -152,7 +173,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
         img.src = src;
       });
     }));
-    setBusy(false);
+    setBusy(null);
     // The name the PDF is saved under
     const before = document.title;
     document.title = `${title}, ${say("Family Tree")}`;
@@ -184,7 +205,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
         <BackButton back={close} />
         <h2 tabIndex={-1}>{t("Print the tree")}</h2>
         <Choices legend={t("Language")} name="lang" value={lang} change={(v) => setLang(v as Lang)} options={(["en", "pa"] as const).map((l) => ({ value: l, label: languages[l].name }))} />
-        <Choices legend={t("Paper")} name="paper" value={paper} change={(v) => setPaper(v as keyof typeof papers)} options={[{ value: "A4", label: "A4" }, { value: "A3", label: "A3" }, { value: "album", label: t("Photo album, 12 × 8 inch") }]} />
+        <Choices legend={t("Paper")} name="paper" value={paper} change={(v) => setPaper(v as keyof typeof papers)} options={[{ value: "A4", label: "A4" }, { value: "A3", label: "A3" }, { value: "album", label: t("Photo album, 12 × 18 inch") }]} />
         <Choices key={usual} legend={t("Direction")} name="turned" value={turned} change={(v) => setChosen(v as "sideways" | "upright")} options={[{ value: "sideways", label: t("Sideways") }, { value: "upright", label: t("Upright") }]} />
         <div>
           <Choices legend={t("Sheets side by side")} name="across" value={String(across)} change={(v) => setAcross(Number(v))} options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))} />
@@ -200,9 +221,11 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
         </fieldset>
         <small>{t("Press a round button on the tree to fold a branch away, or to open it again.")}</small>
         <div className="go">
-          <button className="button" onClick={print} disabled={busy} aria-busy={busy}>{t("Print or save as PDF")}</button>
+          {canFetch && !poster && <button className="button" onClick={photo} disabled={!!busy} aria-busy={busy === "photo"}>{t("Save as a photo (JPG)")}</button>}
+          <button className="button" onClick={print} disabled={!!busy} aria-busy={busy === "print"}>{t("Print or save as PDF")}</button>
           <button className="link" onClick={close}>{t("Close")}</button>
         </div>
+        {canFetch && !poster && <small>{t("For a photo lab, save as a photo.")}</small>}
         <small>{t("For a PDF, choose “Save as PDF” as the printer in the next window.")}</small>
       </aside>
       <div className="desk">

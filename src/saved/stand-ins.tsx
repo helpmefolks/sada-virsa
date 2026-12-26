@@ -2,6 +2,9 @@
 // What is open stands after the # in the address, the only part a browser lets a page opened from a folder change.
 import { useMemo, useSyncExternalStore } from "react";
 
+// A page opened from a folder may not read the files beside it, only show them
+export const canFetch = location.protocol !== "file:";
+
 const now = () => location.hash.slice(1) || "/";
 export function at() {
   const [path, ...rest] = now().split("?");

@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { BackButton } from "@/components/back";
 import { useT } from "@/components/language";
+import { canFetch } from "@/lib/address";
 import type { Key, Values } from "@/lib/language";
 import { Icon, type IconName } from "./icons";
 import { type Pic, Picture } from "./help-pictures";
@@ -15,6 +16,8 @@ type Guide = { id: string; icon: IconName; title: Key; steps: Step[] };
 const person: Step = ["Press their picture.", { tree: "son" }];
 const press = (word: Key, picture: Pic): Step => ["Press “{button}”.", picture, { button: { word } }];
 const deed = (word: Key, icon: IconName) => press(word, { tile: word, icon });
+// A website opened from a folder cannot make one
+const lab: Step = ["For a photo lab, press “{button}” and give them that file.", { button: "Save as a photo (JPG)" }, { button: { word: "Save as a photo (JPG)" } }];
 const adding = deed("Add family member", "person");
 
 const looking: Guide[] = [
@@ -50,6 +53,7 @@ const looking: Guide[] = [
     press("About this family", { button: "About this family", icon: "info" }),
     deed("Print the tree", "print"),
     ["Choose the paper, then press “{button}”.", { button: "Print or save as PDF" }, { button: { word: "Print or save as PDF" } }],
+    ...(canFetch ? [lab] : []),
   ] },
 ];
 const settings: Guide = { id: "settings", icon: "words", title: "Change the language or your password", steps: [
