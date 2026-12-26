@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { BackButton } from "@/components/back";
 import { Choices } from "@/components/fields";
 import { Speak, useT } from "@/components/language";
-import { landscape, sky } from "@/lib/draw-land";
+import { ground, landscape, sky } from "@/lib/draw-land";
 import { landscapes } from "@/lib/landscapes";
 import { type Lang, languages, translator } from "@/lib/language";
 import { layout, type Union } from "@/lib/layout";
@@ -80,6 +80,8 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
   const { left, free, need } = placed(s);
   const view = `translate(${left}px, ${pad + Math.max(need, free / 2) - y0 * s}px) scale(${s})`;
   const points = 17.5 * K * s * 0.75;
+  // Portraits this big on paper need the large photos to be sharp. In a big tree the small ones are, and keep the PDF light.
+  const large = s > 0.7;
   const sheets = Array.from({ length: across * down }, (_, i) => ({ col: i % across, row: Math.floor(i / across) }));
 
   const gap = 14;
@@ -112,8 +114,10 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
     const photos = new Set([...box.current!.querySelectorAll("image")].map((i) => i.getAttribute("href")!));
     await Promise.all([...photos].map((src) => {
       const img = new Image();
-      img.src = src;
-      return img.decode().catch(never);
+      return new Promise((done) => {
+        img.onload = img.onerror = done;
+        img.src = src;
+      });
     }));
     setBusy(false);
     // The name the PDF is saved under
@@ -142,7 +146,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
         if (e.key === "Escape") close();
       }}
     >
-      <style>{`@page { size: ${paper} ${turned === "sideways" ? "landscape" : "portrait"}; margin: 0; }`}</style>
+      <style>{`@page { size: ${paper} ${turned === "sideways" ? "landscape" : "portrait"}; margin: 0; }${show.land && !poster ? ` @media print { html { background: ${ground(family.landscape, tree.hills.length)} !important; } }` : ""}`}</style>
       <aside>
         <BackButton back={close} />
         <h2 tabIndex={-1}>{t("Print the tree")}</h2>
@@ -185,7 +189,7 @@ export function Print({ family, graph, also, folded: start, close }: Props) {
                         <svg width="10" height="10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: land }} />
                       </div>
                     )}
-                    <Speak lang={lang}><Drawing {...{ tree, graph, fold, also }} familyId={family.id} you={null} openId={null} lit={null} before={tree.at} hub={null} move={null} hrefOf={() => "#"} openHere={never} canOpen={no} paper={{ photos: show.photos }} /></Speak>
+                    <Speak lang={lang}><Drawing {...{ tree, graph, fold, also }} familyId={family.id} you={null} openId={null} lit={null} before={tree.at} hub={null} move={null} hrefOf={() => "#"} openHere={never} canOpen={no} paper={{ photos: show.photos, large }} /></Speak>
                     <div className="heading" style={{ left: pad, top: pad, fontSize: size, maxWidth: width - pad * 2 }}>
                       {familyName(family, say)}
                       {line && <small>{line}</small>}

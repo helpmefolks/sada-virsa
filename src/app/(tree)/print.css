@@ -30,7 +30,8 @@
 }
 
 @media print {
-  html, body { background: none; }
+  /* A sheet stops a hair before the edge of the page, so print.tsx colours what is behind it like the ground */
+  html, body { background: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   /* Kept on the page but out of sight, because the portraits use colours defined there */
   body:has(> .printer) > :not(.printer) { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
   body:has(> .printer) defs * { visibility: visible; }

@@ -80,9 +80,13 @@ export function vignette(f: Landscape, w = 120, h = 120, seed = 1) {
   <path fill="${blend(l.far, l.near, .12)}" d="${ridge(g, seed, l.amp * k, 0, w + 26, h)}"/>${put(l.kit[0], w * .4, crest(w * .4, g, seed, l.amp * k) + 3, k * 1.05, paint(l, l.kit[0], l.near, .3))}${w > 200 ? put(l.kit[1], w * .85, crest(w * .85, g, seed, l.amp * k) + 3, k * .8, paint(l, l.kit[1], l.near, .22)) : ''}
   <path fill="${mid}" d="${ridge(h * .73, seed + 2, l.amp * k, 0, w + 26, h)}"/>${crop(l, h * .73, seed + 2, l.amp * k, 0, w + 26, k)}${put(l.kit[2], w * .77, crest(w * .77, h * .73, seed + 2, l.amp * k) + 3, k * .72, paint(l, l.kit[2], l.near, .42))}<path fill="${l.near}" d="${ridge(h * .88, seed + 5, l.amp * k, 0, w + 26, h)}"/>${crop(l, h * .88, seed + 5, l.amp * k, 0, w + 26, k)}</svg>`;
 }
+// The colour of the hill the generation numbered i stands on
+const hill = (l: Land, i: number, rows: number) => blend(l.far, l.near, i / Math.max(3, rows - 1));
+export const ground = (f: Landscape, rows: number) => hill(LAND[f], rows - 1, rows);
+
 // The full landscape behind a tree. rows: [{ y, busy: [[x0, x1]...] }], one per generation
 export function landscape(f: Landscape, cx: number, rows: { y: number; busy: number[][]; line?: string }[], x0: number, x1: number) {
-  const l = LAND[f], rnd = chance(f.length * 7 + f.charCodeAt(0)), X0 = x0 - 2600, X1 = x1 + 2600, n = Math.max(3, rows.length - 1), top = rows[0].y;
+  const l = LAND[f], rnd = chance(f.length * 7 + f.charCodeAt(0)), X0 = x0 - 2600, X1 = x1 + 2600, top = rows[0].y;
   let s = `<circle cx="${cx + 390}" cy="${top - 190}" r="185" fill="url(#sun-${f})"/><circle cx="${cx + 390}" cy="${top - 190}" r="56" fill="${l.sun}"/>`;
   // Clouds, and birds going home
   s += '<g fill="#fff" fill-opacity=".55">'; for (let x = cx - 1700; x < cx + 1800; x += 420 + rnd() * 260) s += cloud(x, top - 330 + rnd() * 150, .7 + rnd() * .75); s += '</g>';
@@ -94,7 +98,7 @@ export function landscape(f: Landscape, cx: number, rows: { y: number; busy: num
   for (let i = -5; i <= 5; i++) if (i) { const x = cx + i * 285 + (rnd() - .5) * 90; s += `<g fill="${l.leaf && leafy.has(l.kit[Math.abs(i - 1) % 3]) ? blend(back, l.leaf, .3) : blend(back, l.near, .5)}" transform="translate(${x.toFixed(0)} ${(crest(x, by, 9, l.amp * 1.5) + 5).toFixed(0)}) scale(${(1 + rnd() * .5).toFixed(2)})">${SHAPES[l.kit[Math.abs(i - 1) % 3]]()}</g>`; }
   rows.forEach((r, i) => {
     const busy = [...r.busy];
-    const fill = blend(l.far, l.near, i / n), base = i === rows.length - 1 ? r.y + 3200 : rows[i + 1].y + 160, shade = `hill-${f}-${i}-${r.y.toFixed(0)}`;
+    const fill = hill(l, i, rows.length), base = i === rows.length - 1 ? r.y + 3200 : rows[i + 1].y + 160, shade = `hill-${f}-${i}-${r.y.toFixed(0)}`;
     // Light falls on the top of each hill
     s += `<linearGradient id="${shade}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${(r.y - l.amp).toFixed(0)}" y2="${(r.y + 230).toFixed(0)}"><stop stop-color="${blend(fill, '#ffffff', .24)}"/><stop offset="1" stop-color="${fill}"/></linearGradient><path fill="url(#${shade})" d="${ridge(r.y, i + 1, l.amp, X0, X1, base)}"/><path fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.500" d="${ridge(r.y, i + 1, l.amp, X0, X1, base).replace(/^M[^L]+L/, 'M').replace(/V[^V]+$/, '')}"/>${crop(l, r.y, i + 1, l.amp, X0 + 1200, X1 - 1200)}`;
     if (r.line) {

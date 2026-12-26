@@ -345,7 +345,7 @@ type DrawingProps = {
   openHere: (id: string, near?: string) => void;
   canOpen: (id: string) => boolean;
   hrefOf: (id: string) => string;
-  paper?: { photos: boolean }; // for printing: nothing that will soon be out of date, such as an age
+  paper?: { photos: boolean; large: boolean }; // for printing, with the large photos if they are needed: nothing that will soon be out of date, such as an age
 };
 
 export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf, before, hub, move, also, openHere, canOpen, paper }: DrawingProps) {
@@ -514,7 +514,7 @@ export function Drawing({ tree, graph, familyId, you, openId, lit, fold, hrefOf,
       {people.map((p) => {
         const name = shorten(nameOf(p), graph.family(familyId)!.surname);
         const hint = hintOf(p, name, graph, hidden.has(p.id) ? "" : today, t);
-        const face = paper && !paper.photos ? { ...p, photo: null } : p;
+        const face = !paper ? p : { ...p, photo: !paper.photos ? null : (paper.large && graph.photo(p.photoId)?.large) || p.photo };
         return (
           <div key={p.id} className={`spot node${on(p.id)}${p.id === openId ? " open" : ""}${before[p.id] ? "" : " fresh"}${near.has(p.id) ? " warm" : ""}`} style={{ ...shift(at[p.id].x, at[p.id].y), ...later(tree.at[p.id].y) }}>
             <div
